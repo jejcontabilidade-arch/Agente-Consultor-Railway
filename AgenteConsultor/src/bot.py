@@ -295,7 +295,7 @@ async def get_dashboard_html(instance_id: str):
             <div class="actions">
                 <button onclick="window.close()" class="button continue">✅ Continuar Logado</button>
                 <button onclick="confirmLogout()" class="button logout">🎥 Desconectar e Usar Novo Número</button>
-                <a href="{panel_url}" target="_blank" class="button panel">⚙️ Abrir Painel Evolution</a>
+                <a href="{panel_url}" target="_blank" class="button panel">⚙️ Abrir Painel WhatsApp</a>
             </div>
         """
     else:
