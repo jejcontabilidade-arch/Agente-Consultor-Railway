@@ -11,7 +11,7 @@ from typing import List
 from langchain.schema import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-_PROMPT_DIR = os.path.join(os.path.dirname(__file__), "..", "Prompt")
+_BASE_PROMPT_DIR = os.path.join(os.path.dirname(__file__), "..", "Prompt")
 
 # Arquivos de comportamento que serão indexados no FAISS (não mais no prompt fixo)
 _BEHAVIOR_FILES = {
@@ -20,7 +20,7 @@ _BEHAVIOR_FILES = {
 }
 
 
-def load_behavior_documents() -> List[Document]:
+def load_behavior_documents(instance_id: str) -> List[Document]:
     """
     Carrega os arquivos de comportamento como documentos LangChain.
 
@@ -46,12 +46,17 @@ def load_behavior_documents() -> List[Document]:
         ],
     )
 
+    from src.prompt_builder import _get_prompt_dir
+    prompt_dir = _get_prompt_dir(instance_id)
+
     docs: List[Document] = []
     for filename, doc_type in _BEHAVIOR_FILES.items():
-        path = os.path.join(_PROMPT_DIR, f"{filename}.md")
+        path = os.path.join(prompt_dir, f"{filename}.md")
         if not os.path.exists(path):
-            print(f"[knowledge_indexer] Arquivo não encontrado: {path}")
-            continue
+            path = os.path.join(_BASE_PROMPT_DIR, f"{filename}.md")
+            if not os.path.exists(path):
+                print(f"[knowledge_indexer] Arquivo não encontrado: {path}")
+                continue
 
         with open(path, "r", encoding="utf-8") as f:
             content = f.read()

@@ -1,7 +1,31 @@
 {
-  "event": "connection.update",
+  "event": "messages.upsert",
   "data": {
-    "connection": "connecting",
-    "receivedPendingNotifications": false
+    "message": {
+      "key": {
+        "remoteJid": "69668748431583@lid",
+        "remoteJidAlt": "556186221356@s.whatsapp.net",
+        "fromMe": false,
+        "id": "ACEE47928241DB194C6FB68D30FADEF9",
+        "participant": "",
+        "addressingMode": "lid"
+      },
+      "messageTimestamp": 1774893342,
+      "pushName": "Willian",
+      "broadcast": false,
+      "message": {
+        "conversation": "qual nome do s\u00edndico",
+        "messageContextInfo": {
+          "deviceListMetadata": {
+            "senderTimestamp": "1774891684",
+            "recipientKeyHash": "jvWkqctLF0bWng==",
+            "recipientTimestamp": "1774892732"
+          },
+          "deviceListMetadataVersion": 2,
+          "messageSecret": "YoFyrpj3kte4INPGjHeyuk3oU5fiWkuS8LvVu2IfcD0="
+        }
+      }
+    },
+    "pushName": "Willian"
   }
 }

@@ -9,7 +9,24 @@ import os
 import time
 from functools import lru_cache
 
-_PROMPT_DIR = os.path.join(os.path.dirname(__file__), "..", "Prompt")
+_BASE_PROMPT_DIR = os.path.join(os.path.dirname(__file__), "..", "Prompt")
+
+def _get_prompt_dir(instance_id: str) -> str:
+    from src.instances_db import get_instance_by_id
+    import re
+    try:
+        inst = get_instance_by_id(int(instance_id))
+        if inst and inst.get("name"):
+            name = re.sub(r'[^a-zA-Z0-9]', '', inst["name"])
+            custom_dir = os.path.join(os.path.dirname(__file__), "..", f"Prompt_{name}")
+            if os.path.exists(custom_dir):
+                return custom_dir
+            # Create the custom dir if it doesn't exist so they can put files there
+            os.makedirs(custom_dir, exist_ok=True)
+            return custom_dir
+    except Exception:
+        pass
+    return _BASE_PROMPT_DIR
 
 # Arquivos que compõem o system prompt fixo (leves: ~21KB total / ~5K tokens)
 _SYSTEM_FILES = [
@@ -18,9 +35,13 @@ _SYSTEM_FILES = [
     "03_segurança",
 ]
 
-def _read_md(name: str) -> str:
+def _read_md(name: str, instance_id: str) -> str:
     """Lê um arquivo .md da pasta Prompt, escapa chaves para uso em PromptTemplate."""
-    path = os.path.join(_PROMPT_DIR, f"{name}.md")
+    prompt_dir = _get_prompt_dir(instance_id)
+    path = os.path.join(prompt_dir, f"{name}.md")
+    if not os.path.exists(path):
+        # Fallback to default Prompt if missing in custom folder
+        path = os.path.join(_BASE_PROMPT_DIR, f"{name}.md")
     try:
         with open(path, "r", encoding="utf-8") as f:
             return f.read().replace("{", "{{").replace("}", "}}")
@@ -39,16 +60,21 @@ def invalidate_prompt_cache():
     print("[Prompt] Cache invalidado. Ser\u00e1 recarregado na pr\u00f3xima mensagem.")
 
 
-def build_system_prompt() -> str:
+def build_system_prompt(instance_id: str) -> str:
     """Retorna o system prompt fixo do JOTA (cache com TTL de 30 min).
 
-    BUG 14 fix: lru_cache n\u00e3o invalidava quando prompt era editado pelo painel.
-    Agora usa cache por tempo, e invalidate_prompt_cache() pode for\u00e7ar recarga.
+    BUG 14 fix: lru_cache não invalidava quando prompt era editado pelo painel.
+    Agora usa cache por tempo, e invalidate_prompt_cache() pode forçar recarga.
     """
     now = time.time()
-    if _PROMPT_CACHE["content"] is not None and (now - _PROMPT_CACHE["ts"]) < _PROMPT_TTL:
-        return _PROMPT_CACHE["content"]
-    partes = [_read_md(name) for name in _SYSTEM_FILES]
+    # Cache key por instance_id
+    cache_key = f"content_{instance_id}"
+    ts_key = f"ts_{instance_id}"
+    
+    if _PROMPT_CACHE.get(cache_key) is not None and (now - _PROMPT_CACHE.get(ts_key, 0.0)) < _PROMPT_TTL:
+        return _PROMPT_CACHE[cache_key]
+        
+    partes = [_read_md(name, instance_id) for name in _SYSTEM_FILES]
     content = "\n\n".join(p for p in partes if p)
 
     # Adiciona as regras críticas de resposta (compactas)
@@ -62,17 +88,17 @@ def build_system_prompt() -> str:
         "5. Cite a fonte (nome do documento) quando trouxer dados específicos.\n"
     )
     result = content + regras
-    _PROMPT_CACHE["content"] = result
-    _PROMPT_CACHE["ts"] = time.time()
+    _PROMPT_CACHE[cache_key] = result
+    _PROMPT_CACHE[ts_key] = time.time()
     return result
 
 
-def build_full_template() -> str:
+def build_full_template(instance_id: str) -> str:
     """
     Monta o template completo do PromptTemplate do LangChain.
     Variáveis: {context}, {query}, {chat_history}, {user_name}
     """
-    system = build_system_prompt()
+    system = build_system_prompt(instance_id)
     return (
         system
         + "\n\nUSUÁRIO: {user_name}\n\n"

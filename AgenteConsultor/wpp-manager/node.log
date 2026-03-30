@@ -1,0 +1,8 @@
+🚀 [WPP-Manager] Serviço Node-Baileys rodando na porta 8080
+Pronto para emular a Evolution API para Python!
+[Baileys] Starting session for 1
+[Baileys] Usando versão do WA: 2.3000.1035194821. isLatest: true
+⚠️ The printQRInTerminal option has been deprecated. You will no longer receive QR codes in the terminal automatically. Please listen to the connection.update event yourself and handle the QR your way. You can remove this message by removing this opttion. This message will be removed in a future version.
+[Baileys] Conexão ESTABELECIDA para 1
+[Baileys] Mensagem recebida de 69668748431583@lid: 1
+[API] SendText 1 -> 69668748431583@lid

@@ -11,9 +11,20 @@ class UIHandler(logging.Handler):
         log_entry = self.format(record)
         logs_queue.append(log_entry)
 
+class EndpointFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        msg = record.getMessage()
+        if "/api/logs" in msg or "/api/status" in msg or "/api/index-status" in msg or "/api/index-local-status" in msg or "/api/reindex-progress" in msg:
+            return False
+        return True
+
 def setup_logger(name="jota_bot"):
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
+    logger.propagate = False
+
+    # Aplica filtro para despoluir logs do uvicorn
+    logging.getLogger("uvicorn.access").addFilter(EndpointFilter())
     
     # Formato do log
     formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')

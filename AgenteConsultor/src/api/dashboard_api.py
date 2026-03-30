@@ -54,6 +54,8 @@ def require_master(request: Request) -> dict:
 def _make_whatsapp_client() -> WhatsAppClient:
     """Cria um WhatsAppClient com os valores atuais do .env (sem aspas)."""
     url = config_manager.get("WPP_MANAGER_URL", "")
+    if not url:
+        url = "http://localhost:8080"
     # Garante que não há aspas residuais
     url = url.strip().strip('"').strip("'")
     return WhatsAppClient(url)
@@ -483,7 +485,9 @@ async def get_status(request: Request):
         inst_data = get_instance_by_id(instance_id)
         if inst_data:
             instance_name = inst_data.get("name", "Instância")
-            conn_state = inst_data.get("whatsapp_status", "disconnected")
+            
+        whatsapp_client = _make_whatsapp_client()
+        conn_state = await whatsapp_client.get_connection_status(instance_id)
     except:
         pass
 
@@ -837,11 +841,23 @@ async def delete_indexed_doc(file_id: str, request: Request):
 async def api_get_instances(request: Request):
     require_auth(request)
     from src.instances_db import get_all_instances
-    return {"instances": get_all_instances()}
+    instances = get_all_instances()
+    whatsapp_client = _make_whatsapp_client()
+    
+    for inst in instances:
+        try:
+            status = await whatsapp_client.get_connection_status(str(inst["id"]))
+            # Atualiza o campo dinâmico que o index.html espera
+            inst["whatsapp_status"] = "connected" if status == "open" else status
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            inst["whatsapp_status"] = "error"
+            
+    return {"instances": instances}
 
 @router.post("/api/instances")
 async def api_create_instance(request: Request):
-    require_master(request)
     data = await request.json()
     name = data.get("name", "").strip()
     if not name:
@@ -855,7 +871,6 @@ async def api_create_instance(request: Request):
 
 @router.put("/api/instances/{instance_id}")
 async def api_update_instance(instance_id: int, request: Request):
-    require_master(request)
     data = await request.json()
     # Permitir atualização pontual do status ou outros campos
     from src.instances_db import update_instance
@@ -864,7 +879,13 @@ async def api_update_instance(instance_id: int, request: Request):
 
 @router.delete("/api/instances/{instance_id}")
 async def api_delete_instance(instance_id: int, request: Request):
-    require_master(request)
+    import httpx
+    try:
+        async with httpx.AsyncClient() as client:
+            await client.post(f"http://localhost:8080/instance/logout/{instance_id}", timeout=5.0)
+    except Exception:
+        pass  # Ignora erro se wpp-manager estiver off
+        
     from src.instances_db import delete_instance
     delete_instance(instance_id)
     return {"message": f"Instância {instance_id} deletada com sucesso."}
@@ -1060,62 +1081,4 @@ async def generate_financial_memories_endpoint(request: Request):
     t.start()
     return {"status": "started", "message": "Geração iniciada em background. Verifique o status em /api/financial-memories-status."}
 
-# ───────────────────────────────────────────────
-# Instâncias (Multi-Tenant)
-# ───────────────────────────────────────────────
-
-from src.instances_db import get_all_instances, get_instance_by_id, create_instance, update_instance, delete_instance
-
-@router.get("/api/instances")
-async def api_get_instances(request: Request):
-    require_auth(request)
-    try:
-        instances = get_all_instances()
-        return {"status": "ok", "instances": instances}
-    except Exception as e:
-        return {"status": "error", "message": str(e)}
-
-@router.get("/api/instances/{instance_id}")
-async def api_get_instance(instance_id: int, request: Request):
-    require_auth(request)
-    try:
-        inst = get_instance_by_id(instance_id)
-        if not inst:
-            raise HTTPException(status_code=404, detail="Instância não encontrada.")
-        return {"status": "ok", "instance": inst}
-    except HTTPException:
-        raise
-    except Exception as e:
-        return {"status": "error", "message": str(e)}
-
-@router.post("/api/instances")
-async def api_create_instance(request: Request):
-    require_auth(request)
-    data = await request.json()
-    name = data.get("name", "").strip()
-    if not name:
-        raise HTTPException(status_code=422, detail="Nome da instância obrigatório.")
-    try:
-        new_id = create_instance(name)
-        return {"status": "ok", "message": "Instância criada com sucesso.", "id": new_id}
-    except Exception as e:
-        return {"status": "error", "message": str(e)}
-
-@router.put("/api/instances/{instance_id}")
-async def api_update_instance(instance_id: int, request: Request):
-    require_auth(request)
-    data = await request.json()
-    try:
-        update_instance(instance_id, data)
-        return {"status": "ok", "message": "Instância atualizada com sucesso."}
-    except Exception as e:
-        return {"status": "error", "message": str(e)}
-
-@router.delete("/api/instances/{instance_id}")
-async def api_delete_instance(instance_id: int, request: Request):
-    require_auth(request)
-    try:
-        delete_instance(instance_id)
-        return {"status": "ok", "message": "Instância deletada com sucesso."}
-    except Exception as e:
-        return {"status": "error", "message": str(e)}
+# Fim do arquivo

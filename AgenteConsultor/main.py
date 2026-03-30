@@ -37,7 +37,7 @@ def run_bot():
 
     # 2. Configurações do servidor Python
     host = "0.0.0.0"
-    port = 5000
+    port = 5001
     
     logger.info(f"Dashboard disponível em: http://localhost:{port}")
     logger.info(f"Webhook aguardando em: http://localhost:{port}/webhook")

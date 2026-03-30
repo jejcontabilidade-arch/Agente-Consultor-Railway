@@ -1127,8 +1127,9 @@
         <nav class="sidebar">
             <div class="logo">⚡ JOTA</div>
             <div class="nav">
-                <span class="nav-group-label" style="color:#6ee7b7;">JOTA Multi-Condomínio</span>
-                <div class="nav-item" onclick="show('instances',this); loadInstances();"><span class="icon">🏢</span> Instâncias</div>
+                <span class="nav-group-label" style="color:#6ee7b7;">JOTA Agente Consultor</span>
+                <div class="nav-item" onclick="show('instances',this); loadInstances();"><span class="icon">🏢</span>
+                    Instâncias</div>
 
                 <span class="nav-group-label" style="margin-top:10px;">Geral da Instância</span>
                 <div class="nav-item active" onclick="show('dashboard',this)"><span class="icon">🖥️</span> Dashboard
@@ -1137,7 +1138,8 @@
 
                 <span class="nav-group-label">Configurações</span>
                 <div class="nav-item" onclick="show('drive',this)"><span class="icon">📁</span> Google Drive & RAG</div>
-                <div class="nav-item" onclick="show('whatsapp',this)"><span class="icon">💬</span> WhatsApp Connect</div>
+                <div class="nav-item" onclick="show('whatsapp',this)"><span class="icon">💬</span> WhatsApp Connect
+                </div>
                 <div class="nav-item" onclick="show('openai',this)"><span class="icon">🤖</span> OpenAI & Embeddings
                 </div>
                 <div class="nav-item" onclick="show('ocr',this)"><span class="icon">🔍</span> OCR</div>
@@ -1173,7 +1175,8 @@
                 <div class="card">
                     <h3 style="display:flex; justify-content: space-between; align-items:center;">
                         <span>🏢 Meus Condomínios / Agentes</span>
-                        <button class="btn-primary" style="padding: .4rem 1rem; border-radius: 6px;" onclick="createNewInstance()">+ Nova Instância</button>
+                        <button class="btn-primary" style="padding: .4rem 1rem; border-radius: 6px;"
+                            onclick="createNewInstance()">+ Nova Instância</button>
                     </h3>
                     <div style="overflow-x:auto; margin-top:15px;">
                         <table class="users-table" style="width: 100%;">
@@ -1220,7 +1223,8 @@
                         </div>
                     </div>
                     <div class="instance-actions">
-                        <button class="btn btn-reconnect" id="btn-dash-reconnect" onclick="show('whatsapp', document.querySelectorAll('.nav-item')[1])">📱
+                        <button class="btn btn-reconnect" id="btn-dash-reconnect"
+                            onclick="show('whatsapp', document.querySelectorAll('.nav-item')[1])">📱
                             Ler QR Code WhatsApp</button>
                         <button class="btn btn-danger btn-sm" id="btn-dash-disconnect" onclick="disconnectWpp()">⛔
                             Desconectar</button>
@@ -1470,15 +1474,19 @@
                     <h1>WhatsApp Connect (QR Code)</h1>
                     <p>Conecte o número desta instância via celular.</p>
                 </div>
-                
+
                 <div class="card">
                     <h3>📱 Escaneie o QR Code para Conectar</h3>
                     <div id="wpp-qr-container" style="text-align:center; padding: 2rem;">
                         <button class="btn btn-save" onclick="generateWppQR()" id="btn-gen-qr">📡 Gerar QR Code</button>
-                        <button class="btn btn-danger" onclick="disconnectWpp()" id="btn-disc-wpp" style="display:none; margin: 0 auto;">⛔ Desconectar</button>
+                        <button class="btn btn-danger" onclick="disconnectWpp()" id="btn-disc-wpp"
+                            style="display:none; margin: 0 auto;">⛔ Desconectar</button>
                         <br><br>
-                        <img id="wpp-qrcode" src="" style="display:none; margin: 0 auto; max-width: 250px; border-radius: 12px; border: 2px solid var(--border); padding: 5px; background: white;" />
-                        <div id="wpp-status-text" style="margin-top: 1rem; color: var(--muted); font-weight: bold; font-size: 1.1rem;">Status: Carregando...</div>
+                        <img id="wpp-qrcode" src=""
+                            style="display:none; margin: 0 auto; max-width: 250px; border-radius: 12px; border: 2px solid var(--border); padding: 5px; background: white;" />
+                        <div id="wpp-status-text"
+                            style="margin-top: 1rem; color: var(--muted); font-weight: bold; font-size: 1.1rem;">Status:
+                            Carregando...</div>
                     </div>
                 </div>
             </div>
@@ -2006,9 +2014,9 @@
             const btn = document.getElementById('btn-gen-qr');
             const btnd = document.getElementById('btn-disc-wpp');
             const img = document.getElementById('wpp-qrcode');
-            
+
             if (!el) return;
-            
+
             if (status === 'open' || status === 'connected') {
                 el.style.color = '#10b981';
                 el.innerText = '✅ Conectado!';
@@ -2055,10 +2063,10 @@
                 updateWppStatusText('closed');
             }
         }
-        
+
         async function fetchWppStatus() {
             const res = await api('POST', '/api/whatsapp/connect');
-            if(res && res.ok) {
+            if (res && res.ok) {
                 const data = await res.json();
                 if (data.status === 'open') {
                     updateWppStatusText('open');
@@ -2070,7 +2078,7 @@
                 }
             }
         }
-        
+
         function startWppStatusPoll() {
             clearInterval(wppQrPoll);
             wppQrPoll = setInterval(() => {
@@ -2754,16 +2762,16 @@
         }
 
         // ── GERENCIADOR DE INSTANCIAS (FRONTEND) ───────────────────────────
-        
+
         let currentInstanceId = localStorage.getItem('jota_active_instance') || '1'; // Default
-        
+
         async function loadInstances() {
             const tbody = document.getElementById('instances-tbody');
             try {
                 const res = await api('GET', '/api/instances');
                 if (res && res.ok) {
                     const data = await res.json();
-                    if(data.instances) {
+                    if (data.instances) {
                         tbody.innerHTML = data.instances.map(inst => `
                         <tr>
                             <td>#${inst.id}</td>
@@ -2778,6 +2786,12 @@
                                 <button class="btn btn-save" style="background:var(--primary);color:var(--text);border:none;padding:5px 12px;cursor:pointer;" onclick="selectInstance(${inst.id}, '${inst.name}')">
                                     Abrir Painel
                                 </button>
+                                <button class="btn" style="background:#f59e0b;color:#fff;border:none;padding:5px 12px;cursor:pointer;margin-left:5px;" onclick="editInstance(${inst.id}, '${inst.name}')">
+                                    ✏️
+                                </button>
+                                <button class="btn" style="background:#ef4444;color:#fff;border:none;padding:5px 12px;cursor:pointer;margin-left:5px;" onclick="deleteInstance(${inst.id})">
+                                    🗑️
+                                </button>
                             </td>
                         </tr>
                         `).join('');
@@ -2787,7 +2801,7 @@
                 console.error("Erro ao carregar instâncias", e);
             }
         }
-        
+
         async function createNewInstance() {
             const name = prompt("Nome do novo Condomínio / Instância:");
             if (!name) return;
@@ -2796,24 +2810,47 @@
                 toast('Instância criada!', 'success');
                 loadInstances();
             } else {
-                toast('Erro ao criar instância.', 'error');
+                toast('Erro ao criar instância. Você tem permissão de Mestre?', 'error');
             }
         }
-        
+
+        async function editInstance(id, currentName) {
+            const newName = prompt("Novo nome para a Instância:", currentName);
+            if (!newName || newName === currentName) return;
+            const res = await api('PUT', `/api/instances/${id}`, { name: newName });
+            if (res && res.ok) {
+                toast('Instância atualizada!', 'success');
+                loadInstances();
+            } else {
+                toast('Erro ao editar instância. Você tem permissão de Mestre?', 'error');
+            }
+        }
+
+        async function deleteInstance(id) {
+            if (!confirm(`Tem certeza que deseja APAGAR a instância #${id}? Isso removerá também todos os contatos e mensagens associados a ela!`)) return;
+            const res = await api('DELETE', `/api/instances/${id}`);
+            if (res && res.ok) {
+                toast('Instância apagada!', 'success');
+                loadInstances();
+            } else {
+                toast('Erro ao excluir instância.', 'error');
+            }
+        }
+
         function selectInstance(id, name) {
             currentInstanceId = String(id);
             localStorage.setItem('jota_active_instance', currentInstanceId);
             document.getElementById('dash-instance-name').innerHTML = `⚡ JOTA - <strong>${name}</strong>`;
             toast(`Contexto alterado para Instância: ${name}`, 'info');
-            
+
             // Redireciona para o dashboard
             document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
             const dashNavItem = document.querySelector('.nav-item:nth-child(3)'); // Dashboard (verificar index correto na UI)
-            if(dashNavItem) {
+            if (dashNavItem) {
                 dashNavItem.classList.add('active');
             }
             show('dashboard', dashNavItem);
-            
+
             // Chama atualizacao completa de contexto
             fetchStatus();
             pollIndex();

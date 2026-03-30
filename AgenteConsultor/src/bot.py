@@ -65,7 +65,7 @@ async def process_incoming_message(instance_id: str, data: dict):
         if "conversation" in message or "extendedTextMessage" in message:
             user_query = message.get("conversation") or message.get("extendedTextMessage", {}).get("text", "")
             logger.info(f"Texto: '{user_query[:80]}'")
-            await handle_text_query(instance_id, user_id, push_name, user_query)
+            await handle_text_query(instance_id, user_id, push_name, user_query, remote_jid=remote_jid)
 
         # 2. Imagem
         elif "imageMessage" in message:
@@ -82,12 +82,12 @@ async def process_incoming_message(instance_id: str, data: dict):
                         query = f"Imagem com legenda '{caption}'. Descrição: {description}. Responda baseando-se nos documentos e na imagem."
                     else:
                         query = f"Imagem enviada. Descrição: {description}. Responda cordialmente."
-                    await handle_text_query(instance_id, user_id, push_name, query, prefix="🖼️ *Analisando imagem...*\n\n")
+                    await handle_text_query(instance_id, user_id, push_name, query, prefix="🖼️ *Analisando imagem...*\n\n", remote_jid=remote_jid)
                 finally:
                     if os.path.exists(file_path):
                         os.remove(file_path)
             else:
-                await whatsapp_client.send_text(instance_id, user_id, "Não consegui processar a imagem. Tente novamente.")
+                await whatsapp_client.send_text(instance_id, remote_jid, "Não consegui processar a imagem. Tente novamente.")
 
         # 3. Áudio
         elif "audioMessage" in message:
@@ -101,12 +101,12 @@ async def process_incoming_message(instance_id: str, data: dict):
                         f.write(base64.b64decode(res["base64"]))
                     transcription = speech_to_text(file_path)
                     logger.info(f"Transcrição: {transcription[:80]}")
-                    await handle_text_query(instance_id, user_id, push_name, transcription, prefix="🎤 *Ouvi seu áudio:*\n\n")
+                    await handle_text_query(instance_id, user_id, push_name, transcription, prefix="🎤 *Ouvi seu áudio:*\n\n", remote_jid=remote_jid)
                 finally:
                     if os.path.exists(file_path):
                         os.remove(file_path)
             else:
-                await whatsapp_client.send_text(instance_id, user_id, "Não consegui processar o áudio. Tente novamente.")
+                await whatsapp_client.send_text(instance_id, remote_jid, "Não consegui processar o áudio. Tente novamente.")
 
         # 4. Documento
         elif "documentMessage" in message or "documentWithCaptionMessage" in message:
@@ -130,14 +130,14 @@ async def process_incoming_message(instance_id: str, data: dict):
                             query = f"Documento '{filename}' com legenda: '{caption}'.\n\n{extracted_text[:3000]}\n\nAnalise e responda."
                         else:
                             query = f"Documento '{filename}':\n\n{extracted_text[:3000]}\n\nFaça um resumo com os pontos principais."
-                        await handle_text_query(instance_id, user_id, push_name, query, prefix=f"📄 *Analisando '{filename}'...*\n\n")
+                        await handle_text_query(instance_id, user_id, push_name, query, prefix=f"📄 *Analisando '{filename}'...*\n\n", remote_jid=remote_jid)
                     else:
-                        await whatsapp_client.send_text(instance_id, user_id, f"Não consegui extrair texto de '{filename}'.")
+                        await whatsapp_client.send_text(instance_id, remote_jid, f"Não consegui extrair texto de '{filename}'.")
                 finally:
                     if os.path.exists(file_path):
                         os.remove(file_path)
             else:
-                await whatsapp_client.send_text(instance_id, user_id, "Não consegui baixar o documento. Tente novamente.")
+                await whatsapp_client.send_text(instance_id, remote_jid, "Não consegui baixar o documento. Tente novamente.")
 
 def find_file_link(query):
     import json
@@ -160,12 +160,14 @@ def find_file_link(query):
     
     return None, None
 
-async def handle_text_query(instance_id, user_id, user_name, user_query, prefix=""):
+async def handle_text_query(instance_id, user_id, user_name, user_query, prefix="", remote_jid=""):
     try:
+        target_jid = remote_jid if remote_jid else user_id
+
         # Recupera a chain singleton para a instância correspondente
         qa = get_qa_chain(instance_id)
         if not qa:
-            await whatsapp_client.send_text(instance_id, user_id, "O sistema ainda não está pronto. Por favor, aguarde.")
+            await whatsapp_client.send_text(instance_id, target_jid, "O sistema ainda não está pronto. Por favor, aguarde.")
             return
 
         # Histórico reduzido: 10 mensagens = contexto suficiente + menos tokens
@@ -176,7 +178,7 @@ async def handle_text_query(instance_id, user_id, user_name, user_query, prefix=
         save_message(user_id, user_name, user_name, "user", user_query, instance_id=instance_id)
 
         if user_query.startswith("/"):
-            await handle_commands(instance_id, user_id, user_name, user_query)
+            await handle_commands(instance_id, target_jid, user_name, user_query)
             return
 
         logger.info(f"RAG query de {user_name}: '{user_query[:80]}'")
@@ -225,8 +227,8 @@ async def handle_text_query(instance_id, user_id, user_name, user_query, prefix=
         if len(final_response) > 3000:
             final_response = final_response[:2950] + "...\n_(Resposta truncada)_"
 
-        logger.info(f"Enviando resposta para {user_id} ({len(final_response)} chars)")
-        response_api = await whatsapp_client.send_text(instance_id, user_id, final_response)
+        logger.info(f"Enviando resposta para {target_jid} ({len(final_response)} chars)")
+        response_api = await whatsapp_client.send_text(instance_id, target_jid, final_response)
         save_message(user_id, user_name, user_name, "assistant", final_response, instance_id=instance_id)
 
         # TTS Every 4 messages (DESABILITADO CONFORME SOLICITAÇÃO)
@@ -245,13 +247,13 @@ async def handle_text_query(instance_id, user_id, user_name, user_query, prefix=
                 
     except asyncio.TimeoutError:
         logger.error(f"Timeout (45s) ao processar query de {user_name}")
-        await whatsapp_client.send_text(instance_id, user_id, "Desculpe, demorei demais para processar. Tente novamente com uma pergunta mais curta.")
+        await whatsapp_client.send_text(instance_id, target_jid, "Desculpe, demorei demais para processar. Tente novamente com uma pergunta mais curta.")
     except Exception as e:
         import traceback
         error_details = traceback.format_exc()
         logger.error(f"ERRO CR\u00cdTICO no handle_text_query:\n{error_details}")  # log interno completo
         # BUG 8 fix: n\u00e3o expor detalhes t\u00e9cnicos ao usu\u00e1rio
-        await whatsapp_client.send_text(instance_id, user_id, "Desculpe, ocorreu um erro interno. Por favor, tente novamente em alguns instantes.")
+        await whatsapp_client.send_text(instance_id, target_jid, "Desculpe, ocorreu um erro interno. Por favor, tente novamente em alguns instantes.")
 
 async def handle_commands(instance_id, user_id, user_name, command):
     if command == "/start":

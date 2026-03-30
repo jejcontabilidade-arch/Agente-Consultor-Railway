@@ -44,6 +44,15 @@ from src.prompt_builder import build_full_template
 
 
 def get_vector_store_path(instance_id: str) -> str:
+    from src.instances_db import get_instance_by_id
+    import re
+    try:
+        inst = get_instance_by_id(int(instance_id))
+        if inst and inst.get("name"):
+            name = re.sub(r'[^a-zA-Z0-9]', '', inst["name"])
+            return f"faiss_index_{name}"
+    except Exception:
+        pass
     return f"faiss_index_{instance_id}"
 
 # ─────────────────────────────────────────────
@@ -226,7 +235,7 @@ def build_brain(instance_id: str, rebuild: bool = False) -> Tuple[FAISS | None, 
     # Fontes de documentos
     docs_drive = load_documents_from_drive() # TODO: pass instance_id in future
     docs_locais = load_local_knowledge(instance_id)
-    docs_comportamento = load_behavior_documents()   # ← exemplos.md + refinamento.md
+    docs_comportamento = load_behavior_documents(instance_id)   # ← exemplos.md + refinamento.md
 
     docs = docs_drive + docs_locais
     all_docs = docs + docs_comportamento
@@ -451,49 +460,10 @@ def _rerank_docs(query: str, docs: List[Document], top_n: int = 5) -> List[Docum
 
 def _compress_docs(query: str, docs: List[Document], llm: ChatOpenAI) -> List[Document]:
     """
-    Comprime os chunks selecionados com LLMChainFilter.
-
-    IMPORTANTE: chunks de memória financeira (tabelas numéricas) e de comportamento
-    são SEMPRE preservados sem filtragem — o LLMChainFilter não consegue avaliar
-    corretamente dados tabulares e tende a descartá-los, causando respostas incorretas.
+    Desabilitado para melhorar drasticamente a performance de resposta.
+    O FlashRank já faz a seleção de relevância (reranking) muito bem.
     """
-    if len(docs) <= 2:
-        return docs
-
-    # Tipos que NUNCA devem ser filtrados
-    TIPOS_PROTEGIDOS = {"comportamento_interno", "memoria_financeira"}
-
-    protegidos = [d for d in docs if d.metadata.get("type") in TIPOS_PROTEGIDOS]
-    filtraveis = [d for d in docs if d.metadata.get("type") not in TIPOS_PROTEGIDOS]
-
-    if not filtraveis:
-        # Só tem chunks protegidos — retorna tudo sem filtrar
-        return docs
-
-    try:
-        from langchain.retrievers.document_compressors import LLMChainFilter
-
-        compressor = LLMChainFilter.from_llm(llm)
-        compressed = compressor.compress_documents(filtraveis, query)
-
-        if not compressed:
-            print("[ContextCompression] Chunks filtráveis eliminados — usando originais.")
-            compressed = filtraveis
-
-        print(
-            f"[ContextCompression] {len(filtraveis)} filtraveis → {len(compressed)} | "
-            f"{len(protegidos)} protegidos preservados"
-        )
-
-        # Protegidos primeiro (prioridade), depois filtrados
-        return protegidos + list(compressed)
-
-    except ImportError:
-        print("[ContextCompression] LLMChainFilter não disponível, pulando compressão.")
-        return docs
-    except Exception as e:
-        print(f"[ContextCompression] Erro: {e}. Usando chunks originais.")
-        return docs
+    return docs
 
 
 # ─────────────────────────────────────────────
@@ -574,8 +544,8 @@ def _hybrid_search(
 
     print(f"[HybridSearch] {len(candidates)} candidatos únicos antes do reranking")
 
-    # Reranking final com FlashRank
-    reranked = _rerank_docs(query, candidates, top_n=12)
+    # Reranking final com FlashRank, trazendo os 5 mais relevantes
+    reranked = _rerank_docs(query, candidates, top_n=5)
 
     # ── Busca explícita de chunks financeiros ─────────────────────────────────
     # O FlashRank (treinado em inglês) penaliza tabelas numéricas PT-BR.
@@ -585,7 +555,7 @@ def _hybrid_search(
         fin_novos = [d for d in fin_docs if d.page_content[:200] not in {r.page_content[:200] for r in reranked}]
         if fin_novos:
             print(f"[HybridSearch] +{len(fin_novos)} chunks financeiros adicionados explicitamente")
-            reranked = fin_novos + reranked  # financeiro primeiro
+            reranked = fin_novos[:3] + reranked  # financeiro primeiro (limitado a 3 p/ nao explodir tokens)
     except Exception as e:
         # Fallback se o vectorstore não suportar filter
         try:
@@ -597,7 +567,7 @@ def _hybrid_search(
             ]
             if fin_novos:
                 print(f"[HybridSearch] +{len(fin_novos)} chunks financeiros via fallback")
-                reranked = fin_novos + reranked
+                reranked = fin_novos[:3] + reranked
         except Exception as e2:
             print(f"[HybridSearch] Busca financeira falhou: {e2}")
 
@@ -691,7 +661,7 @@ def get_qa_chain(instance_id: str) -> Optional["JotaChain"]:
     )
 
     # Template enxuto: ~5K tokens fixos (vs ~60K antes)
-    full_template = build_full_template()
+    full_template = build_full_template(instance_id)
     PROMPT = PromptTemplate(
         template=full_template,
         input_variables=["context", "query", "chat_history", "user_name"]

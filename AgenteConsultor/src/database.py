@@ -5,6 +5,15 @@ from datetime import datetime
 def _get_db_path(instance_id: int):
     # Se None, assume a instância base '1'
     idx = instance_id if instance_id else 1
+    from src.instances_db import get_instance_by_id
+    import re
+    try:
+        inst = get_instance_by_id(int(idx))
+        if inst and inst.get("name"):
+            name = re.sub(r'[^a-zA-Z0-9]', '', inst["name"])
+            return f"chat_history_{name}.db"
+    except Exception:
+        pass
     return f"chat_history_{idx}.db"
 
 def _connect(instance_id: int = 1, timeout: float = 10.0) -> sqlite3.Connection:
