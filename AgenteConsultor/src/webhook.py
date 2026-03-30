@@ -13,15 +13,16 @@ app.include_router(dashboard_router)
 
 @app.get("/logout")
 async def logout_route():
-    from src.bot import evo_client
+    from src.bot import whatsapp_client
     logger.info("Efetuando logout da instância...")
-    await evo_client.logout()
+    # NOTE: /logout needs to specify instance_id, assuming default "1" for top-level logout
+    await whatsapp_client.logout("1")
     import asyncio
     await asyncio.sleep(2)
     return RedirectResponse(url="/")
 
-@app.post("/webhook")
-async def evolution_webhook(request: Request, background_tasks: BackgroundTasks):
+@app.post("/webhook/{instance_id}")
+async def whatsapp_webhook(instance_id: str, request: Request, background_tasks: BackgroundTasks):
     try:
         data = await request.json()
         # BUG 7 fix: dump apenas em modo debug (não expor dados de usuários em produção)
@@ -54,7 +55,7 @@ async def evolution_webhook(request: Request, background_tasks: BackgroundTasks)
         if event_clean == "messages.upsert":
             if isinstance(payload_data, dict):
                 from src.bot import process_incoming_message
-                # Evolution v2 handling
+                # Baileys / WPP-Manager handling
                 if "message" in payload_data and isinstance(payload_data["message"], dict) and "key" in payload_data["message"]:
                     msg_to_process = payload_data["message"]
                     msg_to_process["pushName"] = payload_data.get("pushName", "Usuário")
@@ -81,8 +82,8 @@ async def evolution_webhook(request: Request, background_tasks: BackgroundTasks)
                 elif not msg_content:
                     logger.warning(f"[Webhook] Conteudo vazio de {push_name} — descartada")
                 else:
-                    logger.info(f"[Webhook] Despachando para bot: {push_name} | tipos={msg_types}")
-                    background_tasks.add_task(process_incoming_message, msg_to_process)
+                    logger.info(f"[Webhook] Despachando para bot da intancia {instance_id}: {push_name} | tipos={msg_types}")
+                    background_tasks.add_task(process_incoming_message, instance_id, msg_to_process)
             else:
                 logger.warning(f"[Webhook] payload_data nao e dict: {type(payload_data)} — ignorado")
         

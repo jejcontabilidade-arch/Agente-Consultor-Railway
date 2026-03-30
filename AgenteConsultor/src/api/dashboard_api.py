@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 
 from src.utils.logger_manager import get_recent_logs
 from src.utils.config_manager import config_manager
-from src.evolution import EvolutionClient
+from src.whatsapp_client import WhatsAppClient
 from src.auth.auth_manager import (
     is_setup_done, create_master_user, verify_user,
     list_users, add_guest, remove_guest, change_password
@@ -51,16 +51,12 @@ def require_master(request: Request) -> dict:
     return payload
 
 
-def _make_evo_client() -> EvolutionClient:
-    """Cria um EvolutionClient com os valores atuais do .env (sem aspas)."""
-    url = config_manager.get("EVOLUTION_API_URL", "")
-    key = config_manager.get("EVOLUTION_API_KEY", "")
-    instance = config_manager.get("EVOLUTION_INSTANCE_NAME", "")
+def _make_whatsapp_client() -> WhatsAppClient:
+    """Cria um WhatsAppClient com os valores atuais do .env (sem aspas)."""
+    url = config_manager.get("WPP_MANAGER_URL", "")
     # Garante que não há aspas residuais
     url = url.strip().strip('"').strip("'")
-    key = key.strip().strip('"').strip("'")
-    instance = instance.strip().strip('"').strip("'")
-    return EvolutionClient(url, key, instance)
+    return WhatsAppClient(url)
 
 
 # ───────────────────────────────────────────────
@@ -71,13 +67,13 @@ _reindex_status = {"running": False, "last_result": None}
 _single_status = {"running": False, "last_result": None}
 
 
-def _run_reindex(rebuild: bool):
+def _run_reindex(instance_id: str, rebuild: bool):
     global _reindex_status
     _reindex_status["running"] = True
     _reindex_status["last_result"] = None
     try:
         from src.rag import build_brain
-        vs, meta = build_brain(rebuild=rebuild)
+        vs, meta = build_brain(instance_id=instance_id, rebuild=rebuild)
         _reindex_status["last_result"] = {"success": True, "docs": len(meta)}
     except Exception as e:
         _reindex_status["last_result"] = {"success": False, "error": str(e)}
@@ -85,8 +81,7 @@ def _run_reindex(rebuild: bool):
         _reindex_status["running"] = False
 
 
-
-def _run_reindex_single(file_ids_raw: str):
+def _run_reindex_single(instance_id: str, file_ids_raw: str):
     """
     Indexa UM ou VÁRIOS arquivos do Drive e adiciona ao índice FAISS existente.
     file_ids_raw: IDs ou URLs do Google Drive separados por vírgula.
@@ -161,9 +156,9 @@ def _run_reindex_single(file_ids_raw: str):
             print(f"[SingleFile] ✓ '{file_name}' — {len(chunks)} chunks")
 
         if vs is not None:
-            _salvar_vectorstore(vs)
-            _salvar_meta(meta)
-            invalidate_cache()
+            _salvar_vectorstore(instance_id, vs)
+            _salvar_meta(instance_id, meta)
+            invalidate_cache(instance_id)
 
         sucesso = sum(1 for r in resultados if r.get("success"))
         falha = total - sucesso
@@ -475,37 +470,32 @@ async def scheduler_interval(request: Request):
 @router.get("/api/status")
 async def get_status(request: Request):
     require_auth(request)
-    evo_client = _make_evo_client()
-    conn_state = await evo_client.get_connection_status()
+    
+    instance_id = request.headers.get("X-Instance-ID")
+    if not instance_id:
+        instance_id = "1"
+        
+    instance_name = "Instância Desconhecida"
+    conn_state = "disconnected"
+    
+    try:
+        from src.instances_db import get_instance_by_id
+        inst_data = get_instance_by_id(instance_id)
+        if inst_data:
+            instance_name = inst_data.get("name", "Instância")
+            conn_state = inst_data.get("whatsapp_status", "disconnected")
+    except:
+        pass
+
     is_connected = conn_state in ("open", "connected")
 
-    # Busca estatísticas da instância (contatos, chats, mensagens)
+    # TODO: Integrar a busca de estatísticas real do wpp-manager ou banco local
     contacts = 0
     chats = 0
     messages = 0
-    try:
-        instance_data = await evo_client.get_instance()
-        if isinstance(instance_data, list) and len(instance_data) > 0:
-            info = instance_data[0]
-        elif isinstance(instance_data, dict):
-            info = instance_data
-        else:
-            info = {}
-
-        # Evolution API v2: campos dentro de instance_data
-        contacts = info.get("_count", {}).get("Contact", 0) or \
-                   info.get("contacts", 0) or 0
-        chats = info.get("_count", {}).get("Chat", 0) or \
-                info.get("chats", 0) or 0
-        messages = info.get("_count", {}).get("Message", 0) or \
-                   info.get("messages", 0) or 0
-    except Exception:
-        pass
-
-    instance_name = config_manager.get("EVOLUTION_INSTANCE_NAME", "").strip().strip('"').strip("'")
 
     return {
-        "evolution_api": "Online" if is_connected else "Offline",
+        "whatsapp_api": "Online" if is_connected else "Offline",
         "instance_status": conn_state if conn_state else "disconnected",
         "instance_name": instance_name,
         "contacts": contacts,
@@ -520,53 +510,62 @@ async def get_status(request: Request):
 # Reconexão / Desconexão de Instância
 # ───────────────────────────────────────────────
 
-@router.post("/api/evolution/reconnect")
-async def evolution_reconnect(request: Request):
-    """Reconecta a instância ativa sem reiniciar o servidor."""
+@router.post("/api/whatsapp/connect")
+async def whatsapp_connect(request: Request):
+    """Conecta a instância atual ou recupera o QR Code do provedor Node (Baileys)."""
     require_auth(request)
-    evo_client = _make_evo_client()
+    instance_id = request.headers.get("X-Instance-ID", "1")
+    import httpx
     try:
-        # Tenta buscar dados de conexão (QR ou estado)
-        result = await evo_client.get_connect_data()
-        # Re-configura o webhook também
-        await evo_client.set_webhook()
-        return {"success": True, "data": result}
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(f"http://localhost:8080/instance/connect/{instance_id}", timeout=15.0)
+            return resp.json()
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao reconectar: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro ao contatar Node WhatsApp Manager: {str(e)}")
 
-
-@router.post("/api/evolution/disconnect")
-async def evolution_disconnect(request: Request):
-    """Desconecta (logout) a instância ativa."""
+@router.post("/api/whatsapp/disconnect")
+async def whatsapp_disconnect(request: Request):
+    """Desconecta a instância ativa do provedor Node (Baileys)."""
     require_auth(request)
-    evo_client = _make_evo_client()
+    instance_id = request.headers.get("X-Instance-ID", "1")
+    import httpx
     try:
-        result = await evo_client.logout()
-        return {"success": True, "data": result}
+        async with httpx.AsyncClient() as client:
+            resp = await client.post(f"http://localhost:8080/instance/logout/{instance_id}", timeout=10.0)
+            
+            # Atualiza banco de dados
+            try:
+                from src.instances_db import update_instance
+                update_instance(instance_id, {"whatsapp_status": "disconnected"})
+            except:
+                pass
+                
+            return resp.json()
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao desconectar: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro ao contatar Node WhatsApp Manager: {str(e)}")
 
 
-@router.post("/api/evolution/apply")
-async def evolution_apply(request: Request):
-    """Salva as configurações da Evolution e reconecta a instância imediatamente."""
+@router.post("/api/whatsapp/apply")
+async def whatsapp_apply(request: Request):
+    """Salva as configurações do WhatsApp Manager e reconecta a instância imediatamente."""
     require_auth(request)
     data = await request.json()
 
     # Salva cada campo sem aspas
-    fields = ["EVOLUTION_API_URL", "EVOLUTION_API_KEY", "EVOLUTION_INSTANCE_NAME", "WEBHOOK_URL"]
+    fields = ["WPP_MANAGER_URL", "WEBHOOK_URL"]
     for field in fields:
         if field in data and data[field].strip():
             config_manager.set(field, data[field].strip())
 
     # Usa a URL recém-salva (já atualizada em os.environ pelo config_manager.set)
     webhook_url = config_manager.get("WEBHOOK_URL", "").strip().strip('"').strip("'")
+    instance_id = request.headers.get("X-Instance-ID", "1")
 
     # Reconecta com as novas configurações
-    evo_client = _make_evo_client()
+    whatsapp_client = _make_whatsapp_client()
     try:
-        await evo_client.set_webhook(webhook_url=webhook_url)
-        conn = await evo_client.get_connection_status()
+        await whatsapp_client.set_webhook(instance_id, webhook_url=webhook_url)
+        conn = await whatsapp_client.get_connection_status(instance_id)
         return {
             "success": True,
             "message": f"✅ Configurações aplicadas! Webhook atualizado para: {webhook_url}",
@@ -594,12 +593,13 @@ async def update_config(request: Request):
         for key, value in data.items():
             config_manager.set(key, str(value))
 
-        # Se WEBHOOK_URL foi alterado, aplica imediatamente na Evolution API (sem reiniciar)
+        # Se WEBHOOK_URL foi alterado, aplica imediatamente no WhatsApp Manager (sem reiniciar)
         if "WEBHOOK_URL" in data and data["WEBHOOK_URL"].strip():
             try:
-                evo = _make_evo_client()
+                whatsapp_client = _make_whatsapp_client()
                 new_webhook = data["WEBHOOK_URL"].strip()
-                await evo.set_webhook(webhook_url=new_webhook)
+                instance_id = request.headers.get("X-Instance-ID", "1")
+                await whatsapp_client.set_webhook(instance_id, webhook_url=new_webhook)
                 return {"status": "success", "message": f"✅ Configurações salvas! Webhook aplicado imediatamente: {new_webhook}"}
             except Exception as e:
                 return {"status": "success", "message": f"Configurações salvas. Aviso ao aplicar webhook: {str(e)}"}
@@ -616,11 +616,13 @@ async def update_config(request: Request):
 @router.get("/api/index-status")
 async def index_status(request: Request):
     require_auth(request)
+    instance_id = request.headers.get("x-instance-id", "default")
     doc_count = 0
     try:
         import json
-        from src.config import VECTOR_STORE_PATH, INDEX_META_FILENAME
-        meta_path = os.path.join(VECTOR_STORE_PATH, INDEX_META_FILENAME)
+        from src.rag import get_vector_store_path
+        from src.config import INDEX_META_FILENAME
+        meta_path = os.path.join(get_vector_store_path(instance_id), INDEX_META_FILENAME)
         if os.path.exists(meta_path):
             with open(meta_path, "r", encoding="utf-8") as f:
                 meta = json.load(f)
@@ -637,11 +639,13 @@ async def index_status(request: Request):
 @router.post("/api/reindex")
 async def reindex(request: Request):
     require_auth(request)
+    instance_id = request.headers.get("x-instance-id", "default")
+    
     if _reindex_status["running"]:
         return {"message": "Reindexação já em andamento."}
     data = await request.json()
     rebuild = data.get("rebuild", False)
-    thread = threading.Thread(target=_run_reindex, args=(rebuild,), daemon=True)
+    thread = threading.Thread(target=_run_reindex, args=(instance_id, rebuild,), daemon=True)
     thread.start()
     return {"message": "Reindexação iniciada em background.", "rebuild": rebuild}
 
@@ -654,20 +658,21 @@ async def reindex_single(request: Request):
     Body: { "file_ids": "id1,id2,..." }  ou  "url1,url2,..."
     """
     require_auth(request)
+    instance_id = request.headers.get("x-instance-id", "default")
     if _single_status["running"]:
         return {"message": "Indexação de arquivo já em andamento."}
     data = await request.json()
     raw = data.get("file_ids", "").strip()
     if not raw:
         raise HTTPException(status_code=422, detail="Informe ao menos um file_id ou URL.")
-    thread = threading.Thread(target=_run_reindex_single, args=(raw,), daemon=True)
+    thread = threading.Thread(target=_run_reindex_single, args=(instance_id, raw,), daemon=True)
     thread.start()
     return {"message": "Indexação iniciada.", "file_ids": raw}
 
 
 
 
-def _process_upload_sync(filepath: str, filename: str, mime: str):
+def _process_upload_sync(instance_id: str, filepath: str, filename: str, mime: str):
     # Processa o arquivo
     from src.drive_loader import load_single_local_file
     doc = load_single_local_file(filepath, filename, mime)
@@ -693,8 +698,8 @@ def _process_upload_sync(filepath: str, filename: str, mime: str):
             from src.config import OPENAI_API_KEY
             embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY)
 
-        vs = _carregar_vectorstore()
-        meta = _carregar_meta()
+        vs = _carregar_vectorstore(instance_id)
+        meta = _carregar_meta(instance_id)
 
         chunks = _split_em_chunks([doc])
         if len(chunks) == 0:
@@ -714,9 +719,9 @@ def _process_upload_sync(filepath: str, filename: str, mime: str):
                 "uploaded": True
             }
 
-        _salvar_vectorstore(vs)
-        _salvar_meta(meta)
-        invalidate_cache()
+        _salvar_vectorstore(instance_id, vs)
+        _salvar_meta(instance_id, meta)
+        invalidate_cache(instance_id)
 
         return {"status": "success", "message": "Conteúdo aprendido pronto pra RAG!"}
     except Exception as e:
@@ -741,9 +746,10 @@ async def api_upload(request: Request):
     print(f"[Upload] Recebido: {filename}")
 
     # Salva na pasta uploads
-    from src.config import VECTOR_STORE_PATH
+    from src.rag import get_vector_store_path
     import os
-    upload_dir = os.path.join(VECTOR_STORE_PATH, "uploads")
+    instance_id = request.headers.get("x-instance-id", "default")
+    upload_dir = os.path.join(get_vector_store_path(instance_id), "uploads")
     os.makedirs(upload_dir, exist_ok=True)
     filepath = os.path.join(upload_dir, filename)
 
@@ -752,7 +758,7 @@ async def api_upload(request: Request):
         f.write(content)
 
     from starlette.concurrency import run_in_threadpool
-    return await run_in_threadpool(_process_upload_sync, filepath, filename, file.content_type)
+    return await run_in_threadpool(_process_upload_sync, instance_id, filepath, filename, file.content_type)
 
 
 @router.get("/api/reindex-single-status")
@@ -768,8 +774,10 @@ async def get_indexed_docs(request: Request):
     require_auth(request)
     try:
         import json
-        from src.config import VECTOR_STORE_PATH, INDEX_META_FILENAME
-        meta_path = os.path.join(VECTOR_STORE_PATH, INDEX_META_FILENAME)
+        from src.rag import get_vector_store_path
+        from src.config import INDEX_META_FILENAME
+        instance_id = request.headers.get("x-instance-id", "default")
+        meta_path = os.path.join(get_vector_store_path(instance_id), INDEX_META_FILENAME)
         if not os.path.exists(meta_path):
             return {"docs": []}
         with open(meta_path, "r", encoding="utf-8") as f:
@@ -795,9 +803,10 @@ async def delete_indexed_doc(file_id: str, request: Request):
     require_auth(request)
     try:
         import json
-        from src.config import VECTOR_STORE_PATH, INDEX_META_FILENAME
-        from src.rag import invalidate_cache
-        meta_path = os.path.join(VECTOR_STORE_PATH, INDEX_META_FILENAME)
+        from src.rag import invalidate_cache, get_vector_store_path
+        from src.config import INDEX_META_FILENAME
+        instance_id = request.headers.get("x-instance-id", "default")
+        meta_path = os.path.join(get_vector_store_path(instance_id), INDEX_META_FILENAME)
         if not os.path.exists(meta_path):
             raise HTTPException(status_code=404, detail="Índice não encontrado.")
         with open(meta_path, "r", encoding="utf-8") as f:
@@ -808,7 +817,7 @@ async def delete_indexed_doc(file_id: str, request: Request):
         del meta[file_id]
         with open(meta_path, "w", encoding="utf-8") as f:
             json.dump(meta, f, ensure_ascii=False, indent=2)
-        invalidate_cache()
+        invalidate_cache(instance_id)
         return {
             "success": True,
             "message": f"'{source}' removido do índice. Faça Rebuild para efeito imediato no FAISS."
@@ -818,6 +827,47 @@ async def delete_indexed_doc(file_id: str, request: Request):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+
+
+# ───────────────────────────────────────────────
+# Instâncias (Multi-Tenant)
+# ───────────────────────────────────────────────
+
+@router.get("/api/instances")
+async def api_get_instances(request: Request):
+    require_auth(request)
+    from src.instances_db import get_all_instances
+    return {"instances": get_all_instances()}
+
+@router.post("/api/instances")
+async def api_create_instance(request: Request):
+    require_master(request)
+    data = await request.json()
+    name = data.get("name", "").strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="O nome da instância é obrigatório.")
+    
+    from src.instances_db import create_instance
+    inst_id = create_instance(name)
+    if not inst_id:
+        raise HTTPException(status_code=500, detail="Erro ao criar instância.")
+    return {"id": inst_id, "name": name, "message": "Instância criada com sucesso."}
+
+@router.put("/api/instances/{instance_id}")
+async def api_update_instance(instance_id: int, request: Request):
+    require_master(request)
+    data = await request.json()
+    # Permitir atualização pontual do status ou outros campos
+    from src.instances_db import update_instance
+    update_instance(instance_id, data)
+    return {"message": f"Instância {instance_id} atualizada com sucesso."}
+
+@router.delete("/api/instances/{instance_id}")
+async def api_delete_instance(instance_id: int, request: Request):
+    require_master(request)
+    from src.instances_db import delete_instance
+    delete_instance(instance_id)
+    return {"message": f"Instância {instance_id} deletada com sucesso."}
 
 
 # ───────────────────────────────────────────────
@@ -1009,3 +1059,63 @@ async def generate_financial_memories_endpoint(request: Request):
     t = threading.Thread(target=_run_generation, daemon=True)
     t.start()
     return {"status": "started", "message": "Geração iniciada em background. Verifique o status em /api/financial-memories-status."}
+
+# ───────────────────────────────────────────────
+# Instâncias (Multi-Tenant)
+# ───────────────────────────────────────────────
+
+from src.instances_db import get_all_instances, get_instance_by_id, create_instance, update_instance, delete_instance
+
+@router.get("/api/instances")
+async def api_get_instances(request: Request):
+    require_auth(request)
+    try:
+        instances = get_all_instances()
+        return {"status": "ok", "instances": instances}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@router.get("/api/instances/{instance_id}")
+async def api_get_instance(instance_id: int, request: Request):
+    require_auth(request)
+    try:
+        inst = get_instance_by_id(instance_id)
+        if not inst:
+            raise HTTPException(status_code=404, detail="Instância não encontrada.")
+        return {"status": "ok", "instance": inst}
+    except HTTPException:
+        raise
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@router.post("/api/instances")
+async def api_create_instance(request: Request):
+    require_auth(request)
+    data = await request.json()
+    name = data.get("name", "").strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="Nome da instância obrigatório.")
+    try:
+        new_id = create_instance(name)
+        return {"status": "ok", "message": "Instância criada com sucesso.", "id": new_id}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@router.put("/api/instances/{instance_id}")
+async def api_update_instance(instance_id: int, request: Request):
+    require_auth(request)
+    data = await request.json()
+    try:
+        update_instance(instance_id, data)
+        return {"status": "ok", "message": "Instância atualizada com sucesso."}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@router.delete("/api/instances/{instance_id}")
+async def api_delete_instance(instance_id: int, request: Request):
+    require_auth(request)
+    try:
+        delete_instance(instance_id)
+        return {"status": "ok", "message": "Instância deletada com sucesso."}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}

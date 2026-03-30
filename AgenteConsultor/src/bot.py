@@ -9,7 +9,7 @@ from src.database import init_db, save_message, get_user_count, get_chat_history
 from src.vision import analyze_image
 from src.audio import text_to_speech
 from src.stt import speech_to_text
-from src.evolution import EvolutionClient
+from src.whatsapp_client import WhatsAppClient
 from src.document_processor import extrair_texto_de_documento
 from src.utils.logger_manager import logger
 
@@ -21,7 +21,9 @@ import weakref
 # Usando dict simples com limite de tamanho para evitar memory leak (BUG 13 alternativo)
 _user_locks: dict = {}   # user_id -> asyncio.Lock
 _USER_LOCKS_MAX = 500    # Limite: evita crescimento ilimitado em produção longa
-evo_client = EvolutionClient()
+
+MANAGER_URL = config_manager.get("WPP_MANAGER_URL", "http://localhost:8080").strip('"\'')
+whatsapp_client = WhatsAppClient(MANAGER_URL)
 
 def _get_user_lock(user_id: str) -> asyncio.Lock:
     """Retorna um Lock único por usuário para evitar processamento paralelo."""
@@ -34,7 +36,7 @@ def _get_user_lock(user_id: str) -> asyncio.Lock:
         _user_locks[user_id] = asyncio.Lock()
     return _user_locks[user_id]
 
-async def process_incoming_message(data: dict):
+async def process_incoming_message(instance_id: str, data: dict):
     # Ignora mensagens do próprio bot
     if data.get("key", {}).get("fromMe", False):
         return
@@ -63,13 +65,12 @@ async def process_incoming_message(data: dict):
         if "conversation" in message or "extendedTextMessage" in message:
             user_query = message.get("conversation") or message.get("extendedTextMessage", {}).get("text", "")
             logger.info(f"Texto: '{user_query[:80]}'")
-            await handle_text_query(user_id, push_name, user_query)
+            await handle_text_query(instance_id, user_id, push_name, user_query)
 
         # 2. Imagem
         elif "imageMessage" in message:
             logger.info(f"Imagem de {push_name}")
             caption = message.get("imageMessage", {}).get("caption", "")
-            res = await evo_client.download_media(message_key, data)
             if res and "base64" in res:
                 os.makedirs("temp", exist_ok=True)
                 file_path = f"temp/img_{message_id}.jpg"
@@ -81,17 +82,17 @@ async def process_incoming_message(data: dict):
                         query = f"Imagem com legenda '{caption}'. Descrição: {description}. Responda baseando-se nos documentos e na imagem."
                     else:
                         query = f"Imagem enviada. Descrição: {description}. Responda cordialmente."
-                    await handle_text_query(user_id, push_name, query, prefix="🖼️ *Analisando imagem...*\n\n")
+                    await handle_text_query(instance_id, user_id, push_name, query, prefix="🖼️ *Analisando imagem...*\n\n")
                 finally:
                     if os.path.exists(file_path):
                         os.remove(file_path)
             else:
-                await evo_client.send_text(user_id, "Não consegui processar a imagem. Tente novamente.")
+                await whatsapp_client.send_text(instance_id, user_id, "Não consegui processar a imagem. Tente novamente.")
 
         # 3. Áudio
         elif "audioMessage" in message:
             logger.info(f"Áudio de {push_name}")
-            res = await evo_client.download_media(message_key, data)
+            res = await whatsapp_client.download_media(instance_id, message_key, data)
             if res and "base64" in res:
                 os.makedirs("temp", exist_ok=True)
                 file_path = f"temp/audio_{message_id}.ogg"
@@ -100,12 +101,12 @@ async def process_incoming_message(data: dict):
                         f.write(base64.b64decode(res["base64"]))
                     transcription = speech_to_text(file_path)
                     logger.info(f"Transcrição: {transcription[:80]}")
-                    await handle_text_query(user_id, push_name, transcription, prefix="🎤 *Ouvi seu áudio:*\n\n")
+                    await handle_text_query(instance_id, user_id, push_name, transcription, prefix="🎤 *Ouvi seu áudio:*\n\n")
                 finally:
                     if os.path.exists(file_path):
                         os.remove(file_path)
             else:
-                await evo_client.send_text(user_id, "Não consegui processar o áudio. Tente novamente.")
+                await whatsapp_client.send_text(instance_id, user_id, "Não consegui processar o áudio. Tente novamente.")
 
         # 4. Documento
         elif "documentMessage" in message or "documentWithCaptionMessage" in message:
@@ -114,7 +115,7 @@ async def process_incoming_message(data: dict):
             caption = message.get("documentWithCaptionMessage", {}).get("message", {}).get("conversation", "") or doc_msg.get("caption", "")
             filename = doc_msg.get("fileName", "documento")
             mime_type = doc_msg.get("mimetype", "application/octet-stream")
-            res = await evo_client.download_media(message_key, data)
+            res = await whatsapp_client.download_media(instance_id, message_key, data)
             if res and "base64" in res:
                 os.makedirs("temp", exist_ok=True)
                 file_path = f"temp/doc_{message_id}_{filename}"
@@ -129,14 +130,14 @@ async def process_incoming_message(data: dict):
                             query = f"Documento '{filename}' com legenda: '{caption}'.\n\n{extracted_text[:3000]}\n\nAnalise e responda."
                         else:
                             query = f"Documento '{filename}':\n\n{extracted_text[:3000]}\n\nFaça um resumo com os pontos principais."
-                        await handle_text_query(user_id, push_name, query, prefix=f"📄 *Analisando '{filename}'...*\n\n")
+                        await handle_text_query(instance_id, user_id, push_name, query, prefix=f"📄 *Analisando '{filename}'...*\n\n")
                     else:
-                        await evo_client.send_text(user_id, f"Não consegui extrair texto de '{filename}'.")
+                        await whatsapp_client.send_text(instance_id, user_id, f"Não consegui extrair texto de '{filename}'.")
                 finally:
                     if os.path.exists(file_path):
                         os.remove(file_path)
             else:
-                await evo_client.send_text(user_id, "Não consegui baixar o documento. Tente novamente.")
+                await whatsapp_client.send_text(instance_id, user_id, "Não consegui baixar o documento. Tente novamente.")
 
 def find_file_link(query):
     import json
@@ -159,23 +160,23 @@ def find_file_link(query):
     
     return None, None
 
-async def handle_text_query(user_id, user_name, user_query, prefix=""):
+async def handle_text_query(instance_id, user_id, user_name, user_query, prefix=""):
     try:
-        # Reutiliza o singleton da chain
-        qa = get_qa_chain()
+        # Recupera a chain singleton para a instância correspondente
+        qa = get_qa_chain(instance_id)
         if not qa:
-            await evo_client.send_text(user_id, "O sistema ainda não está pronto. Por favor, aguarde.")
+            await whatsapp_client.send_text(instance_id, user_id, "O sistema ainda não está pronto. Por favor, aguarde.")
             return
 
         # Histórico reduzido: 10 mensagens = contexto suficiente + menos tokens
-        chat_history = get_chat_history(user_id, limit=10)
+        chat_history = get_chat_history(user_id, limit=10, instance_id=instance_id)
         if not chat_history:
             chat_history = "Sem histórico anterior."
 
-        save_message(user_id, user_name, user_name, "user", user_query)
+        save_message(user_id, user_name, user_name, "user", user_query, instance_id=instance_id)
 
         if user_query.startswith("/"):
-            await handle_commands(user_id, user_name, user_query)
+            await handle_commands(instance_id, user_id, user_name, user_query)
             return
 
         logger.info(f"RAG query de {user_name}: '{user_query[:80]}'")
@@ -225,8 +226,8 @@ async def handle_text_query(user_id, user_name, user_query, prefix=""):
             final_response = final_response[:2950] + "...\n_(Resposta truncada)_"
 
         logger.info(f"Enviando resposta para {user_id} ({len(final_response)} chars)")
-        response_api = await evo_client.send_text(user_id, final_response)
-        save_message(user_id, user_name, user_name, "assistant", final_response)
+        response_api = await whatsapp_client.send_text(instance_id, user_id, final_response)
+        save_message(user_id, user_name, user_name, "assistant", final_response, instance_id=instance_id)
 
         # TTS Every 4 messages (DESABILITADO CONFORME SOLICITAÇÃO)
         # count = get_user_count(user_id)
@@ -244,42 +245,42 @@ async def handle_text_query(user_id, user_name, user_query, prefix=""):
                 
     except asyncio.TimeoutError:
         logger.error(f"Timeout (45s) ao processar query de {user_name}")
-        await evo_client.send_text(user_id, "Desculpe, demorei demais para processar. Tente novamente com uma pergunta mais curta.")
+        await whatsapp_client.send_text(instance_id, user_id, "Desculpe, demorei demais para processar. Tente novamente com uma pergunta mais curta.")
     except Exception as e:
         import traceback
         error_details = traceback.format_exc()
         logger.error(f"ERRO CR\u00cdTICO no handle_text_query:\n{error_details}")  # log interno completo
         # BUG 8 fix: n\u00e3o expor detalhes t\u00e9cnicos ao usu\u00e1rio
-        await evo_client.send_text(user_id, "Desculpe, ocorreu um erro interno. Por favor, tente novamente em alguns instantes.")
+        await whatsapp_client.send_text(instance_id, user_id, "Desculpe, ocorreu um erro interno. Por favor, tente novamente em alguns instantes.")
 
-async def handle_commands(user_id, user_name, command):
+async def handle_commands(instance_id, user_id, user_name, command):
     if command == "/start":
         now = datetime.now()
         saudacao = "Bom dia" if now.hour < 12 else "Boa tarde" if now.hour < 18 else "Boa noite"
         msg = f"{saudacao}, {user_name}! Sou o Jota Agente Consultor. Pergunte algo sobre o condomínio Real Paris."
-        await evo_client.send_text(user_id, msg)
+        await whatsapp_client.send_text(instance_id, user_id, msg)
     elif command == "/refresh":
-        await evo_client.send_text(user_id, "Atualizando conhecimento... \u23f3 Pode demorar alguns minutos.")
+        await whatsapp_client.send_text(instance_id, user_id, "Atualizando conhecimento... ⏳ Pode demorar alguns minutos.")
         loop = asyncio.get_event_loop()
         # BUG 3 fix: run_in_executor evita bloquear o event loop do FastAPI
-        await loop.run_in_executor(None, lambda: build_brain(rebuild=False))
-        invalidate_cache()
-        await evo_client.send_text(user_id, "\u2705 Atualiza\u00e7\u00e3o conclu\u00edda!")
+        await loop.run_in_executor(None, lambda: build_brain(instance_id=instance_id, rebuild=False))
+        invalidate_cache(instance_id)
+        await whatsapp_client.send_text(instance_id, user_id, "✅ Atualização concluída!")
     elif command == "/rebuild":
-        await evo_client.send_text(user_id, "Reindexando tudo... \u23f3 Isso pode demorar bastante.")
+        await whatsapp_client.send_text(instance_id, user_id, "Reindexando tudo... ⏳ Isso pode demorar bastante.")
         loop = asyncio.get_event_loop()
         # BUG 3 fix: run_in_executor evita bloquear o event loop do FastAPI
-        await loop.run_in_executor(None, lambda: build_brain(rebuild=True))
-        invalidate_cache()
-        await evo_client.send_text(user_id, "\u2705 Rebuild conclu\u00eddo!")
+        await loop.run_in_executor(None, lambda: build_brain(instance_id=instance_id, rebuild=True))
+        invalidate_cache(instance_id)
+        await whatsapp_client.send_text(instance_id, user_id, "✅ Rebuild concluído!")
 
-async def get_dashboard_html():
+async def get_dashboard_html(instance_id: str):
     """
     Generates the HTML for the connection status dashboard.
     """
-    from src.config import EVOLUTION_API_URL
-    status = await evo_client.get_connection_status()
-    panel_url = EVOLUTION_API_URL.rstrip("/")
+    from src.config import WPP_MANAGER_URL
+    status = await whatsapp_client.get_connection_status(instance_id)
+    panel_url = WPP_MANAGER_URL.rstrip("/")
     
     qr_html = ""
     status_text = ""
@@ -300,8 +301,8 @@ async def get_dashboard_html():
     else:
         status_text = "Desconectado"
         status_color = "#ff3b30"
-        connect_data = await evo_client.get_connect_data()
-        if connect_data and "base64" in connect_data:
+        connect_data = await whatsapp_client.get_connect_data(instance_id)
+        if connect_data and "base64" in connect_data and connect_data["base64"]:
             qr_html = f'<img src="{connect_data["base64"]}" alt="QR Code" width="280" height="280">'
             buttons_html = f"""
                 <p>O seu WhatsApp não está conectado. Escaneie o QR Code acima para vincular o JOTA ao seu número.</p>
@@ -311,11 +312,11 @@ async def get_dashboard_html():
                 </div>
             """
         else:
-            qr_html = f"<p>⏳ Gerando novo QR Code...<br>Se demorar, você pode criar uma nova instância no painel.</p>"
+            qr_html = f"<p>⏳ Gerando novo QR Code...<br>Se demorar, você pode tentar atualizar a página.</p>"
             buttons_html = f"""
                 <div class="actions">
                     <a href="/" class="button run">Tentar Agora</a>
-                    <a href="{panel_url}" target="_blank" class="button panel">⚙️ Abrir Painel Evolution</a>
+                    <a href="{panel_url}" target="_blank" class="button panel">⚙️ Abrir Painel</a>
                 </div>
             """
 
@@ -386,9 +387,10 @@ def run_bot():
         import webbrowser
         webbrowser.open("http://localhost:5000/")
 
-        logger.info("Configurando webhook na Evolution API...")
-        await evo_client.set_webhook()
-        settings = await evo_client.get_webhook()
+        logger.info("Configurando webhook no WPP Manager...")
+        webhook_url = config_manager.get("WEBHOOK_URL", f"http://localhost:5000/webhook/1").strip('"\'')
+        await whatsapp_client.set_webhook(instance_id="1", webhook_url=webhook_url)
+        settings = await whatsapp_client.get_webhook(instance_id="1")
         logger.info(f"Webhook configurado: {settings}")
 
         # P1 fix: Inicia agendador de reindexação automática (a cada 6h por padrão)

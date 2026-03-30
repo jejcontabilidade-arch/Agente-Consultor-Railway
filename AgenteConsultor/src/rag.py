@@ -10,18 +10,24 @@ from langchain.prompts import PromptTemplate
 from langchain.chains import LLMChain
 
 # ── Singletons em memória (evitam recarregar do disco a cada mensagem) ──
-_vs_cache: Optional[FAISS] = None
-_chain_cache: Optional["JotaChain"] = None
-_bm25_cache = None  # BM25 index em memória
-_compressor_cache = None  # LLMChainFilter para Context Compression
+_vs_cache: Dict[str, FAISS] = {}
+_chain_cache: Dict[str, "JotaChain"] = {}
+_bm25_cache: Dict[str, any] = {}  # BM25 index em memória
+_compressor_cache: Dict[str, any] = {}  # LLMChainFilter para Context Compression
 
-def invalidate_cache():
+def invalidate_cache(instance_id: str = None):
     """Força recarga do vectorstore e chain após rebuild."""
     global _vs_cache, _chain_cache, _bm25_cache, _compressor_cache
-    _vs_cache = None
-    _chain_cache = None
-    _bm25_cache = None
-    _compressor_cache = None
+    if instance_id:
+        _vs_cache.pop(instance_id, None)
+        _chain_cache.pop(instance_id, None)
+        _bm25_cache.pop(instance_id, None)
+        _compressor_cache.pop(instance_id, None)
+    else:
+        _vs_cache.clear()
+        _chain_cache.clear()
+        _bm25_cache.clear()
+        _compressor_cache.clear()
 
 from src.config import (
     OPENAI_API_KEY,
@@ -37,11 +43,14 @@ from src.knowledge_indexer import load_behavior_documents
 from src.prompt_builder import build_full_template
 
 
+def get_vector_store_path(instance_id: str) -> str:
+    return f"faiss_index_{instance_id}"
+
 # ─────────────────────────────────────────────
 # Utilidades de indexação
 # ─────────────────────────────────────────────
 
-def load_local_knowledge() -> List[Document]:
+def load_local_knowledge(instance_id: str) -> List[Document]:
     """Carrega arquivos .json e .md locais da pasta faiss_index e subpastas para o RAG.
     
     Inclui automaticamente:
@@ -50,7 +59,7 @@ def load_local_knowledge() -> List[Document]:
     - Qualquer outra subpasta com .md ou .json
     """
     docs = []
-    local_dir = VECTOR_STORE_PATH
+    local_dir = get_vector_store_path(instance_id)
     if not os.path.exists(local_dir):
         return []
 
@@ -96,21 +105,21 @@ def load_local_knowledge() -> List[Document]:
     return docs
 
 
-def _meta_path() -> str:
-    return os.path.join(VECTOR_STORE_PATH, INDEX_META_FILENAME)
+def _meta_path(instance_id: str) -> str:
+    return os.path.join(get_vector_store_path(instance_id), INDEX_META_FILENAME)
 
 
-def _carregar_meta() -> Dict[str, Dict]:
-    path = _meta_path()
+def _carregar_meta(instance_id: str) -> Dict[str, Dict]:
+    path = _meta_path(instance_id)
     if not os.path.exists(path):
         return {}
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
 
 
-def _salvar_meta(meta: Dict[str, Dict]) -> None:
-    os.makedirs(VECTOR_STORE_PATH, exist_ok=True)
-    with open(_meta_path(), "w", encoding="utf-8") as f:
+def _salvar_meta(instance_id: str, meta: Dict[str, Dict]) -> None:
+    os.makedirs(get_vector_store_path(instance_id), exist_ok=True)
+    with open(_meta_path(instance_id), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
 
 
@@ -164,37 +173,40 @@ def _get_embeddings():
         return OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY)
 
 
-def _carregar_vectorstore() -> Optional[FAISS]:
+def _carregar_vectorstore(instance_id: str) -> Optional[FAISS]:
     global _vs_cache
-    if _vs_cache is not None:
-        return _vs_cache
+    if instance_id in _vs_cache:
+        return _vs_cache[instance_id]
     embeddings = _get_embeddings()  # BUG 2 fix: usa mesmo modelo do build_brain (768 dims)
-    if os.path.exists(VECTOR_STORE_PATH):
+    path = get_vector_store_path(instance_id)
+    if os.path.exists(path):
         try:
-            _vs_cache = FAISS.load_local(
-                VECTOR_STORE_PATH,
+            vs = FAISS.load_local(
+                path,
                 embeddings,
                 allow_dangerous_deserialization=True
             )
-            return _vs_cache
+            _vs_cache[instance_id] = vs
+            return vs
         except Exception as e:
             print(f"[FAISS] Erro ao carregar vectorstore: {e}")
             return None
     return None
 
 
-def _salvar_vectorstore(vs: FAISS) -> None:
+def _salvar_vectorstore(instance_id: str, vs: FAISS) -> None:
     global _vs_cache
-    os.makedirs(VECTOR_STORE_PATH, exist_ok=True)
-    vs.save_local(VECTOR_STORE_PATH)
-    _vs_cache = vs
+    path = get_vector_store_path(instance_id)
+    os.makedirs(path, exist_ok=True)
+    vs.save_local(path)
+    _vs_cache[instance_id] = vs
 
 
 # ─────────────────────────────────────────────
 # Build Brain (com documentos de comportamento)
 # ─────────────────────────────────────────────
 
-def build_brain(rebuild: bool = False) -> Tuple[FAISS | None, Dict]:
+def build_brain(instance_id: str, rebuild: bool = False) -> Tuple[FAISS | None, Dict]:
     """
     Constrói/atualiza o índice FAISS.
     Inclui documentos do Drive + locais + comportamento (exemplos e refinamento).
@@ -203,8 +215,8 @@ def build_brain(rebuild: bool = False) -> Tuple[FAISS | None, Dict]:
     # Modelo multilingual com suporte nativo ao português (BR e PT)
     # Download único de ~420MB, depois funciona 100% offline
     embeddings = _get_embeddings()  # Reutiliza a função centralizada de embeddings
-    print("[RAG] Embeddings inicializados via _get_embeddings()")
-    meta = _carregar_meta()
+    print(f"[RAG | {instance_id}] Embeddings inicializados")
+    meta = _carregar_meta(instance_id)
 
     # Em rebuild: limpa o cache de falhas ANTES de carregar os documentos
     # para que PDFs que falharam anteriormente sejam re-tentados via OCR
@@ -212,8 +224,8 @@ def build_brain(rebuild: bool = False) -> Tuple[FAISS | None, Dict]:
         clear_ocr_failed_cache()
 
     # Fontes de documentos
-    docs_drive = load_documents_from_drive()
-    docs_locais = load_local_knowledge()
+    docs_drive = load_documents_from_drive() # TODO: pass instance_id in future
+    docs_locais = load_local_knowledge(instance_id)
     docs_comportamento = load_behavior_documents()   # ← exemplos.md + refinamento.md
 
     docs = docs_drive + docs_locais
@@ -276,10 +288,10 @@ def build_brain(rebuild: bool = False) -> Tuple[FAISS | None, Dict]:
                         break  # erro não-recuperável, para o loop de lotes
 
         if vs is None:
-            print("❌ Nenhum embedding gerado. Rebuild falhou.")
+            print(f"❌ Nenhum embedding gerado. Rebuild falhou para {instance_id}.")
             return None, meta
 
-        _salvar_vectorstore(vs)
+        _salvar_vectorstore(instance_id, vs)
 
         novo_meta = {}
         for fid, info in drive_state.items():
@@ -287,15 +299,15 @@ def build_brain(rebuild: bool = False) -> Tuple[FAISS | None, Dict]:
                 "modifiedTime": info.get("modifiedTime"),
                 "source": info.get("source")
             }
-        _salvar_meta(novo_meta)
-        print("Rebuild concluído e meta atualizada.")
+        _salvar_meta(instance_id, novo_meta)
+        print(f"Rebuild concluído e meta atualizada para {instance_id}.")
         return vs, novo_meta
 
     # Incremental
-    vs_existente = _carregar_vectorstore()
+    vs_existente = _carregar_vectorstore(instance_id)
     if vs_existente is None:
-        print("Índice não encontrado. Fazendo rebuild inicial...")
-        return build_brain(rebuild=True)
+        print(f"Índice {instance_id} não encontrado. Fazendo rebuild inicial...")
+        return build_brain(instance_id, rebuild=True)
 
     novos_docs: List[Document] = []
     atualizados: List[str] = []
@@ -313,21 +325,21 @@ def build_brain(rebuild: bool = False) -> Tuple[FAISS | None, Dict]:
 
     if atualizados:
         nomes = [drive_state[f].get("source") for f in atualizados if f in drive_state]
-        print("Arquivos atualizados detectados. Fazendo REBUILD automático.")
+        print(f"[{instance_id}] Arquivos atualizados detectados. Fazendo REBUILD automático.")
         print("Atualizados:", nomes)
-        return build_brain(rebuild=True)
+        return build_brain(instance_id, rebuild=True)
 
     if not novos_docs:
         print("Nenhum arquivo novo para indexar. Índice já está atualizado.")
         return vs_existente, meta
 
-    print(f"Indexação incremental: {len(novos_docs)} documento(s) novo(s).")
+    print(f"[{instance_id}] Indexação incremental: {len(novos_docs)} documento(s) novo(s).")
     chunks_novos = _split_em_chunks(novos_docs)
     for i in range(0, len(chunks_novos), EMBED_BATCH_SIZE):
         lote = chunks_novos[i:i + EMBED_BATCH_SIZE]
         vs_existente.add_documents(lote)
 
-    _salvar_vectorstore(vs_existente)
+    _salvar_vectorstore(instance_id, vs_existente)
 
     for d in novos_docs:
         fid = d.metadata.get("id")
@@ -336,8 +348,8 @@ def build_brain(rebuild: bool = False) -> Tuple[FAISS | None, Dict]:
                 "modifiedTime": d.metadata.get("modifiedTime"),
                 "source": d.metadata.get("source")
             }
-    _salvar_meta(meta)
-    print("Indexação incremental concluída e meta atualizada.")
+    _salvar_meta(instance_id, meta)
+    print(f"[{instance_id}] Indexação incremental concluída e meta atualizada.")
     return vs_existente, meta
 
 
@@ -345,11 +357,11 @@ def build_brain(rebuild: bool = False) -> Tuple[FAISS | None, Dict]:
 # BM25 (Keyword Search)
 # ─────────────────────────────────────────────
 
-def _build_bm25_index(vs: FAISS):
+def _build_bm25_index(instance_id: str, vs: FAISS):
     """Constrói o índice BM25 com todos os documentos do vectorstore."""
     global _bm25_cache
-    if _bm25_cache is not None:
-        return _bm25_cache
+    if instance_id in _bm25_cache:
+        return _bm25_cache[instance_id]
 
     try:
         from rank_bm25 import BM25Okapi
@@ -361,18 +373,18 @@ def _build_bm25_index(vs: FAISS):
     try:
         all_docs = list(vs.docstore._dict.values())
         tokenized = [doc.page_content.lower().split() for doc in all_docs]
-        _bm25_cache = {"index": BM25Okapi(tokenized), "docs": all_docs}
-        print(f"[BM25] Índice construído com {len(all_docs)} documentos.")
+        _bm25_cache[instance_id] = {"index": BM25Okapi(tokenized), "docs": all_docs}
+        print(f"[BM25 | {instance_id}] Índice construído com {len(all_docs)} documentos.")
     except Exception as e:
         print(f"[BM25] Erro ao construir índice: {e}")
-        _bm25_cache = None
+        _bm25_cache.pop(instance_id, None)
 
-    return _bm25_cache
+    return _bm25_cache.get(instance_id)
 
 
-def _bm25_search(query: str, vs: FAISS, k: int = 10) -> List[Document]:
+def _bm25_search(instance_id: str, query: str, vs: FAISS, k: int = 10) -> List[Document]:
     """Busca por keywords usando BM25."""
-    bm25_data = _build_bm25_index(vs)
+    bm25_data = _build_bm25_index(instance_id, vs)
     if not bm25_data:
         return []
 
@@ -517,6 +529,7 @@ def _expand_query(query: str, llm: ChatOpenAI) -> List[str]:
 # ─────────────────────────────────────────────
 
 def _hybrid_search(
+    instance_id: str,
     query: str,
     vs: FAISS,
     llm: ChatOpenAI,
@@ -552,7 +565,7 @@ def _hybrid_search(
             print(f"[HybridSearch] Erro no FAISS para '{q}': {e}")
 
     # BM25 (keywords) apenas para a query principal
-    bm25_docs = _bm25_search(query, vs, k=bm25_k)
+    bm25_docs = _bm25_search(instance_id, query, vs, k=bm25_k)
     for d in bm25_docs:
         key = d.page_content[:200]
         if key not in seen_contents:
@@ -605,7 +618,8 @@ class JotaChain:
     3. Reranking: FlashRank (modelo local)
     4. Prompt enxuto: ~5K tokens fixo + ~2K contexto
     """
-    def __init__(self, vs: FAISS, llm: ChatOpenAI, llm_chain: LLMChain):
+    def __init__(self, instance_id: str, vs: FAISS, llm: ChatOpenAI, llm_chain: LLMChain):
+        self.instance_id = instance_id
         self.vs = vs
         self.llm = llm
         self.llm_chain = llm_chain
@@ -617,7 +631,7 @@ class JotaChain:
         user_name = inputs.get("user_name", "Usuário")
 
         # 1. Hybrid Search: expansão + FAISS + BM25 + reranking → até 6 candidatos
-        docs = _hybrid_search(query, self.vs, self.llm)
+        docs = _hybrid_search(self.instance_id, query, self.vs, self.llm)
 
         # 2. Context Compression: filtra trechos irrelevantes dentro de cada chunk
         docs = _compress_docs(query, docs, self.llm)
@@ -653,18 +667,18 @@ class JotaChain:
 # get_qa_chain — Singleton factory
 # ─────────────────────────────────────────────
 
-def get_qa_chain() -> Optional["JotaChain"]:
+def get_qa_chain(instance_id: str) -> Optional["JotaChain"]:
     """
-    Retorna a JotaChain singleton.
-    Na primeira chamada, carrega o vectorstore e cria a chain com o novo pipeline.
+    Retorna a JotaChain por instância.
+    Na primeira chamada, carrega o vectorstore específico.
     """
     global _chain_cache
-    if _chain_cache is not None:
-        return _chain_cache
+    if instance_id in _chain_cache:
+        return _chain_cache[instance_id]
 
-    vs = _carregar_vectorstore()
+    vs = _carregar_vectorstore(instance_id)
     if vs is None:
-        vs, _ = build_brain(rebuild=True)
+        vs, _ = build_brain(instance_id, rebuild=True)
         if vs is None:
             return None
 
@@ -685,6 +699,6 @@ def get_qa_chain() -> Optional["JotaChain"]:
 
     llm_chain = LLMChain(llm=llm, prompt=PROMPT)
 
-    _chain_cache = JotaChain(vs=vs, llm=llm, llm_chain=llm_chain)
-    print("[RAG] JotaChain inicializada com Hybrid Search + Reranker + Query Expansion")
-    return _chain_cache
+    _chain_cache[instance_id] = JotaChain(instance_id=instance_id, vs=vs, llm=llm, llm_chain=llm_chain)
+    print(f"[RAG | {instance_id}] JotaChain inicializada com Hybrid Search + Reranker + Query Expansion")
+    return _chain_cache[instance_id]

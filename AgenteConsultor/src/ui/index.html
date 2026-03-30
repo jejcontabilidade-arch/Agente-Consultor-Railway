@@ -1127,14 +1127,17 @@
         <nav class="sidebar">
             <div class="logo">⚡ JOTA</div>
             <div class="nav">
-                <span class="nav-group-label">Geral</span>
+                <span class="nav-group-label" style="color:#6ee7b7;">JOTA Multi-Condomínio</span>
+                <div class="nav-item" onclick="show('instances',this); loadInstances();"><span class="icon">🏢</span> Instâncias</div>
+
+                <span class="nav-group-label" style="margin-top:10px;">Geral da Instância</span>
                 <div class="nav-item active" onclick="show('dashboard',this)"><span class="icon">🖥️</span> Dashboard
                 </div>
                 <div class="nav-item" onclick="show('logs',this)"><span class="icon">📝</span> Logs do Sistema</div>
 
                 <span class="nav-group-label">Configurações</span>
                 <div class="nav-item" onclick="show('drive',this)"><span class="icon">📁</span> Google Drive & RAG</div>
-                <div class="nav-item" onclick="show('evolution',this)"><span class="icon">💬</span> Evolution API</div>
+                <div class="nav-item" onclick="show('whatsapp',this)"><span class="icon">💬</span> WhatsApp Connect</div>
                 <div class="nav-item" onclick="show('openai',this)"><span class="icon">🤖</span> OpenAI & Embeddings
                 </div>
                 <div class="nav-item" onclick="show('ocr',this)"><span class="icon">🔍</span> OCR</div>
@@ -1161,6 +1164,34 @@
         <!-- MAIN -->
         <main class="main">
 
+            <!-- INSTANCIAS -->
+            <div class="section" id="section-instances">
+                <div class="page-header">
+                    <h1>Gerenciamento de Instâncias</h1>
+                    <p>Controle os perfis de condomínios (instâncias autônomas).</p>
+                </div>
+                <div class="card">
+                    <h3 style="display:flex; justify-content: space-between; align-items:center;">
+                        <span>🏢 Meus Condomínios / Agentes</span>
+                        <button class="btn-primary" style="padding: .4rem 1rem; border-radius: 6px;" onclick="createNewInstance()">+ Nova Instância</button>
+                    </h3>
+                    <div style="overflow-x:auto; margin-top:15px;">
+                        <table class="users-table" style="width: 100%;">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nome</th>
+                                    <th>Status Whats</th>
+                                    <th>Telefone</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="instances-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
             <!-- DASHBOARD -->
             <div class="section active" id="section-dashboard">
                 <div class="page-header">
@@ -1168,7 +1199,7 @@
                     <p>Visão geral do sistema JOTA em tempo real.</p>
                 </div>
 
-                <!-- Card Rico da Instância Evolution -->
+                <!-- Card Rico da Instância WhatsApp -->
                 <div class="instance-card">
                     <div class="instance-header">
                         <div class="instance-name" id="dash-instance-name">⏳ Carregando…</div>
@@ -1189,9 +1220,9 @@
                         </div>
                     </div>
                     <div class="instance-actions">
-                        <button class="btn btn-reconnect" id="btn-dash-reconnect" onclick="doReconnect()">🔄
-                            Reconectar</button>
-                        <button class="btn btn-danger btn-sm" id="btn-dash-disconnect" onclick="doDisconnect()">⛔
+                        <button class="btn btn-reconnect" id="btn-dash-reconnect" onclick="show('whatsapp', document.querySelectorAll('.nav-item')[1])">📱
+                            Ler QR Code WhatsApp</button>
+                        <button class="btn btn-danger btn-sm" id="btn-dash-disconnect" onclick="disconnectWpp()">⛔
                             Desconectar</button>
                     </div>
                 </div>
@@ -1433,38 +1464,22 @@
 
 
             <!-- EVOLUTION API -->
-            <div class="section" id="section-evolution">
+            <!-- WHATSAPP CONNECTION (WPP-MANAGER) -->
+            <div class="section" id="section-whatsapp">
                 <div class="page-header">
-                    <h1>Evolution API</h1>
-                    <p>Configurações de conexão com o WhatsApp.</p>
+                    <h1>WhatsApp Connect (QR Code)</h1>
+                    <p>Conecte o número desta instância via celular.</p>
                 </div>
+                
                 <div class="card">
-                    <h3>💬 Credenciais</h3>
-                    <div class="form-grid two-col">
-                        <div class="form-field">
-                            <label>EVOLUTION_API_URL</label>
-                            <input type="text" id="cfg-evo-url" placeholder="https://api.exemplo.com.br">
-                        </div>
-                        <div class="form-field">
-                            <label>EVOLUTION_API_KEY</label>
-                            <input type="password" id="cfg-evo-key" placeholder="••••••••••••">
-                        </div>
-                        <div class="form-field">
-                            <label>EVOLUTION_INSTANCE_NAME</label>
-                            <input type="text" id="cfg-evo-instance" placeholder="JOTA">
-                        </div>
-                        <div class="form-field">
-                            <label>WEBHOOK_URL</label>
-                            <input type="text" id="cfg-webhook" placeholder="https://seu-dominio.ngrok.app/webhook">
-                        </div>
+                    <h3>📱 Escaneie o QR Code para Conectar</h3>
+                    <div id="wpp-qr-container" style="text-align:center; padding: 2rem;">
+                        <button class="btn btn-save" onclick="generateWppQR()" id="btn-gen-qr">📡 Gerar QR Code</button>
+                        <button class="btn btn-danger" onclick="disconnectWpp()" id="btn-disc-wpp" style="display:none; margin: 0 auto;">⛔ Desconectar</button>
+                        <br><br>
+                        <img id="wpp-qrcode" src="" style="display:none; margin: 0 auto; max-width: 250px; border-radius: 12px; border: 2px solid var(--border); padding: 5px; background: white;" />
+                        <div id="wpp-status-text" style="margin-top: 1rem; color: var(--muted); font-weight: bold; font-size: 1.1rem;">Status: Carregando...</div>
                     </div>
-                    <div class="restart-notice">⚠️ Alterações aqui exigem <strong>reiniciar o servidor</strong> para
-                        entrar em vigor.</div>
-                    <div class="btn-actions">
-                        <button class="btn btn-save" onclick="applyEvolution()">⚡ Salvar e Aplicar</button>
-                        <button class="btn btn-ghost" onclick="saveEvolution()">💾 Só Salvar</button>
-                    </div>
-                    <div id="evo-apply-notice" style="display:none" class="restart-notice"></div>
                 </div>
             </div>
 
@@ -1714,6 +1729,9 @@
         async function api(method, path, body = null) {
             const opts = { method, headers: { 'Content-Type': 'application/json' } };
             if (TOKEN) opts.headers['Authorization'] = `Bearer ${TOKEN}`;
+            if (typeof currentInstanceId !== 'undefined' && currentInstanceId) {
+                opts.headers['X-Instance-ID'] = currentInstanceId;
+            }
             if (body) opts.body = JSON.stringify(body);
             const res = await fetch(path, opts);
             if (res.status === 401) { doLogout(); return null; }
@@ -1878,7 +1896,7 @@
             // Badge de status
             const badge = document.getElementById('dash-status-badge');
             if (badge) {
-                const connected = d.evolution_api === 'Online';
+                const connected = d.whatsapp_api === 'Online';
                 badge.className = 'status-badge ' + (connected ? 'connected' : 'disconnected');
                 badge.textContent = connected ? '✅ Connected' : '❌ Disconnected';
             }
@@ -1917,10 +1935,10 @@
             // Drive
             set('cfg-drive-ids', d.GOOGLE_DRIVE_FOLDER_IDS);
             set('cfg-drive-file-ids', d.GOOGLE_DRIVE_FILE_IDS);
-            // Evolution
-            set('cfg-evo-url', d.EVOLUTION_API_URL);
-            set('cfg-evo-key', d.EVOLUTION_API_KEY);
-            set('cfg-evo-instance', d.EVOLUTION_INSTANCE_NAME);
+            // WhatsApp
+            set('cfg-evo-url', d.WPP_API_URL);
+            set('cfg-evo-key', d.WPP_API_KEY);
+            set('cfg-evo-instance', d.WPP_INSTANCE_NAME);
             set('cfg-webhook', d.WEBHOOK_URL);
             // OpenAI
             set('cfg-openai-key', d.OPENAI_API_KEY);
@@ -1981,61 +1999,96 @@
             postConfig({ GOOGLE_DRIVE_FILE_IDS: ids.join(',') });
         }
 
-        function saveEvolution() {
-            postConfig({
-                EVOLUTION_API_URL: document.getElementById('cfg-evo-url').value.trim(),
-                EVOLUTION_API_KEY: document.getElementById('cfg-evo-key').value.trim(),
-                EVOLUTION_INSTANCE_NAME: document.getElementById('cfg-evo-instance').value.trim(),
-                WEBHOOK_URL: document.getElementById('cfg-webhook').value.trim()
-            });
-        }
+        let wppQrPoll = null;
 
-        async function applyEvolution() {
-            const payload = {
-                EVOLUTION_API_URL: document.getElementById('cfg-evo-url').value.trim(),
-                EVOLUTION_API_KEY: document.getElementById('cfg-evo-key').value.trim(),
-                EVOLUTION_INSTANCE_NAME: document.getElementById('cfg-evo-instance').value.trim(),
-                WEBHOOK_URL: document.getElementById('cfg-webhook').value.trim()
-            };
-            const notice = document.getElementById('evo-apply-notice');
-            if (notice) { notice.style.display = 'flex'; notice.textContent = '⏳ Aplicando configurações…'; }
-            const res = await api('POST', '/api/evolution/apply', payload);
-            if (res && res.ok) {
-                const d = await res.json();
-                toast('⚡ Configurações aplicadas! ' + (d.message || ''), 'success');
-                if (notice) { notice.textContent = '✅ ' + (d.message || 'Aplicado com sucesso.'); }
-                setTimeout(() => fetchStatus(), 1500);
+        async function updateWppStatusText(status) {
+            const el = document.getElementById('wpp-status-text');
+            const btn = document.getElementById('btn-gen-qr');
+            const btnd = document.getElementById('btn-disc-wpp');
+            const img = document.getElementById('wpp-qrcode');
+            
+            if (!el) return;
+            
+            if (status === 'open' || status === 'connected') {
+                el.style.color = '#10b981';
+                el.innerText = '✅ Conectado!';
+                btn.style.display = 'none';
+                btnd.style.display = 'block';
+                img.style.display = 'none';
+                clearInterval(wppQrPoll);
+            } else if (status === 'qr') {
+                el.style.color = '#3b82f6';
+                el.innerText = 'Aguardando leitura do QR Code...';
+                btn.style.display = 'none';
+                btnd.style.display = 'none';
+                img.style.display = 'block';
+            } else if (status === 'connecting') {
+                el.style.color = '#f59e0b';
+                el.innerText = '⏳ Conectando...';
             } else {
-                toast('Erro ao aplicar configurações.', 'error');
-                if (notice) { notice.style.display = 'none'; }
+                el.style.color = '#ef4444';
+                el.innerText = '❌ Desconectado';
+                btn.style.display = 'block';
+                btnd.style.display = 'none';
+                img.style.display = 'none';
+                clearInterval(wppQrPoll);
             }
         }
 
-        async function doReconnect() {
-            const btn = document.getElementById('btn-dash-reconnect');
-            if (btn) { btn.disabled = true; btn.textContent = '⏳ Reconectando…'; }
-            const res = await api('POST', '/api/evolution/reconnect');
+        async function generateWppQR() {
+            toast('Solicitando QR Code...', 'info');
+            updateWppStatusText('connecting');
+            const res = await api('POST', '/api/whatsapp/connect');
             if (res && res.ok) {
-                toast('🔄 Reconexão iniciada!', 'success');
+                const data = await res.json();
+                if (data.status === 'open') {
+                    updateWppStatusText('open');
+                } else if (data.base64) {
+                    document.getElementById('wpp-qrcode').src = data.base64;
+                    updateWppStatusText('qr');
+                    startWppStatusPoll();
+                } else {
+                    startWppStatusPoll();
+                }
             } else {
-                toast('Erro ao reconectar.', 'error');
+                toast('Erro ao contatar servidor Baileys.', 'error');
+                updateWppStatusText('closed');
             }
-            setTimeout(() => {
-                if (btn) { btn.disabled = false; btn.textContent = '🔄 Reconectar'; }
-                fetchStatus();
-            }, 3000);
+        }
+        
+        async function fetchWppStatus() {
+            const res = await api('POST', '/api/whatsapp/connect');
+            if(res && res.ok) {
+                const data = await res.json();
+                if (data.status === 'open') {
+                    updateWppStatusText('open');
+                } else if (data.base64) {
+                    document.getElementById('wpp-qrcode').src = data.base64;
+                    updateWppStatusText('qr');
+                } else {
+                    updateWppStatusText(data.status || 'closed');
+                }
+            }
+        }
+        
+        function startWppStatusPoll() {
+            clearInterval(wppQrPoll);
+            wppQrPoll = setInterval(() => {
+                fetchWppStatus();
+            }, 5000);
         }
 
-        async function doDisconnect() {
+        async function disconnectWpp() {
             if (!confirm('Desconectar a instância WhatsApp?')) return;
-            const res = await api('POST', '/api/evolution/disconnect');
+            const res = await api('POST', '/api/whatsapp/disconnect');
             if (res && res.ok) {
                 toast('⛔ Instância desconectada.', 'info');
+                updateWppStatusText('closed');
             } else {
                 toast('Erro ao desconectar.', 'error');
             }
-            setTimeout(() => fetchStatus(), 2000);
         }
+
 
         function saveOpenAI() {
             postConfig({
@@ -2698,6 +2751,74 @@
                 btn.disabled = false;
                 btn.innerHTML = '📤 Enviar e Aprender';
             }
+        }
+
+        // ── GERENCIADOR DE INSTANCIAS (FRONTEND) ───────────────────────────
+        
+        let currentInstanceId = localStorage.getItem('jota_active_instance') || '1'; // Default
+        
+        async function loadInstances() {
+            const tbody = document.getElementById('instances-tbody');
+            try {
+                const res = await api('GET', '/api/instances');
+                if (res && res.ok) {
+                    const data = await res.json();
+                    if(data.instances) {
+                        tbody.innerHTML = data.instances.map(inst => `
+                        <tr>
+                            <td>#${inst.id}</td>
+                            <td><strong>${inst.name}</strong></td>
+                            <td>
+                                <span class="status-badge ${inst.whatsapp_status === 'connected' ? 'connected' : 'disconnected'}">
+                                    ${inst.whatsapp_status || 'Desconectado'}
+                                </span>
+                            </td>
+                            <td>${inst.whatsapp_number || 'Sem número'}</td>
+                            <td>
+                                <button class="btn btn-save" style="background:var(--primary);color:var(--text);border:none;padding:5px 12px;cursor:pointer;" onclick="selectInstance(${inst.id}, '${inst.name}')">
+                                    Abrir Painel
+                                </button>
+                            </td>
+                        </tr>
+                        `).join('');
+                    }
+                }
+            } catch (e) {
+                console.error("Erro ao carregar instâncias", e);
+            }
+        }
+        
+        async function createNewInstance() {
+            const name = prompt("Nome do novo Condomínio / Instância:");
+            if (!name) return;
+            const res = await api('POST', '/api/instances', { name });
+            if (res && res.ok) {
+                toast('Instância criada!', 'success');
+                loadInstances();
+            } else {
+                toast('Erro ao criar instância.', 'error');
+            }
+        }
+        
+        function selectInstance(id, name) {
+            currentInstanceId = String(id);
+            localStorage.setItem('jota_active_instance', currentInstanceId);
+            document.getElementById('dash-instance-name').innerHTML = `⚡ JOTA - <strong>${name}</strong>`;
+            toast(`Contexto alterado para Instância: ${name}`, 'info');
+            
+            // Redireciona para o dashboard
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            const dashNavItem = document.querySelector('.nav-item:nth-child(3)'); // Dashboard (verificar index correto na UI)
+            if(dashNavItem) {
+                dashNavItem.classList.add('active');
+            }
+            show('dashboard', dashNavItem);
+            
+            // Chama atualizacao completa de contexto
+            fetchStatus();
+            pollIndex();
+            loadIndexedDocs();
+            fetchLogs();
         }
 
     </script>

@@ -5,10 +5,9 @@ load_dotenv()
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 
-# --- Evolution API (WhatsApp) ---
-EVOLUTION_API_URL = os.getenv("EVOLUTION_API_URL")
-EVOLUTION_API_KEY = os.getenv("EVOLUTION_API_KEY")
-EVOLUTION_INSTANCE_NAME = os.getenv("EVOLUTION_INSTANCE_NAME")
+# --- WhatsApp (WPP-Manager on Node.js) ---
+WPP_MANAGER_URL = os.getenv("WPP_MANAGER_URL", "http://localhost:8080")
+DEFAULT_INSTANCE_NAME = os.getenv("DEFAULT_INSTANCE_NAME", "default")
 WEBHOOK_URL = os.getenv("WEBHOOK_URL")
 
 GOOGLE_DRIVE_FOLDER_IDS = [

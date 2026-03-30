@@ -139,10 +139,21 @@ def _run_reindex() -> None:
     logger.info("[Scheduler] Executando reindexação automática incremental...")
     try:
         from src.rag import build_brain, invalidate_cache
-        vs, meta = build_brain(rebuild=False)
-        invalidate_cache()
-        n_docs = len(meta) if meta else 0
-        msg = f"{n_docs} documentos no índice"
+        from src.instances_db import get_all_instances
+        
+        instances = get_all_instances()
+        n_docs_total = 0
+        
+        for inst in instances:
+            instance_id = str(inst.get("id"))
+            try:
+                vs, meta = build_brain(instance_id=instance_id, rebuild=False)
+                invalidate_cache(instance_id)
+                n_docs_total += len(meta) if meta else 0
+            except Exception as e:
+                logger.error(f"[Scheduler] Erro reindexando instancia {instance_id}: {e}")
+
+        msg = f"{n_docs_total} documentos (total em todas as instâncias)"
         with _lock:
             _last_run     = datetime.now()
             _last_status  = "ok"
