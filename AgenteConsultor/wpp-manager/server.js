@@ -154,8 +154,16 @@ app.get('/instance/connectionState/:instance', async (req, res) => {
     if (!sessions[instance] || sessions[instance].status === 'closed') {
         await startSession(instance);
     }
+    
+    let user = null;
+    if (sessions[instance] && sessions[instance].sock) {
+        user = sessions[instance].sock.user || null;
+    }
 
-    res.json({ instance: { state: sessions[instance]?.status || 'closed' } });
+    res.json({ 
+        instance: { state: sessions[instance]?.status || 'closed' },
+        user: user
+    });
 });
 
 /* GET QR CODE OR START */

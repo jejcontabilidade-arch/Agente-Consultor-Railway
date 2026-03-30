@@ -26,6 +26,12 @@ class WhatsAppClient:
             data = resp.json()
             return data.get("instance", {}).get("state", "closed")
 
+    async def get_connection_info(self, instance_id: str):
+        """Retorna { status: 'open', user: { id: '...', name: '...' } }"""
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(f"{self.base_url}/instance/connectionState/{instance_id}")
+            return resp.json()
+
     async def get_connect_data(self, instance_id: str):
         async with httpx.AsyncClient() as client:
             resp = await client.get(f"{self.base_url}/instance/connect/{instance_id}")

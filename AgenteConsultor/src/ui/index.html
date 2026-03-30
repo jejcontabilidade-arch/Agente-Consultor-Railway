@@ -2786,7 +2786,7 @@
                                 <button class="btn btn-save" style="background:var(--primary);color:var(--text);border:none;padding:5px 12px;cursor:pointer;" onclick="selectInstance(${inst.id}, '${inst.name}')">
                                     Abrir Painel
                                 </button>
-                                <button class="btn" style="background:#f59e0b;color:#fff;border:none;padding:5px 12px;cursor:pointer;margin-left:5px;" onclick="editInstance(${inst.id}, '${inst.name}')">
+                                <button class="btn" style="background:#f59e0b;color:#fff;border:none;padding:5px 12px;cursor:pointer;margin-left:5px;" onclick="editInstance(${inst.id}, '${inst.name}', '${inst.whatsapp_number || ''}')">
                                     ✏️
                                 </button>
                                 <button class="btn" style="background:#ef4444;color:#fff;border:none;padding:5px 12px;cursor:pointer;margin-left:5px;" onclick="deleteInstance(${inst.id})">
@@ -2805,7 +2805,8 @@
         async function createNewInstance() {
             const name = prompt("Nome do novo Condomínio / Instância:");
             if (!name) return;
-            const res = await api('POST', '/api/instances', { name });
+            const phone = prompt("Telefone associado (opcional, pre será preenchido após ler o QR Code se deixar em branco, ex: +55...):");
+            const res = await api('POST', '/api/instances', { name, whatsapp_number: phone || "" });
             if (res && res.ok) {
                 toast('Instância criada!', 'success');
                 loadInstances();
@@ -2814,10 +2815,11 @@
             }
         }
 
-        async function editInstance(id, currentName) {
+        async function editInstance(id, currentName, currentPhone) {
             const newName = prompt("Novo nome para a Instância:", currentName);
-            if (!newName || newName === currentName) return;
-            const res = await api('PUT', `/api/instances/${id}`, { name: newName });
+            if (!newName) return;
+            const newPhone = prompt("Novo telefone (opcional):", currentPhone);
+            const res = await api('PUT', `/api/instances/${id}`, { name: newName, whatsapp_number: newPhone || "" });
             if (res && res.ok) {
                 toast('Instância atualizada!', 'success');
                 loadInstances();

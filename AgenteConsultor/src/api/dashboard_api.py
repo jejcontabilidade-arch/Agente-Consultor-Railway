@@ -840,15 +840,29 @@ async def delete_indexed_doc(file_id: str, request: Request):
 @router.get("/api/instances")
 async def api_get_instances(request: Request):
     require_auth(request)
-    from src.instances_db import get_all_instances
+    from src.instances_db import get_all_instances, update_instance
     instances = get_all_instances()
     whatsapp_client = _make_whatsapp_client()
     
     for inst in instances:
         try:
-            status = await whatsapp_client.get_connection_status(str(inst["id"]))
+            info = await whatsapp_client.get_connection_info(str(inst["id"]))
+            status = info.get("instance", {}).get("state", "closed")
             # Atualiza o campo dinâmico que o index.html espera
             inst["whatsapp_status"] = "connected" if status == "open" else status
+
+            # Auto-popula o telefone se a conexão estiver aberta e possuir 'user'
+            if status == "open" and info.get("user") and info["user"].get("id"):
+                raw_id = info["user"]["id"]
+                # Formato: 556199261200:1@s.whatsapp.net -> extrair apenas 556199261200
+                number_part = raw_id.split(":")[0].split("@")[0]
+                formatted_number = f"+{number_part}"
+                
+                # Só atualiza o BD se for diferente do atual ou não existir
+                if inst.get("whatsapp_number") != formatted_number:
+                    update_instance(inst["id"], {"whatsapp_number": formatted_number})
+                    inst["whatsapp_number"] = formatted_number
+
         except Exception as e:
             import traceback
             traceback.print_exc()
@@ -860,13 +874,18 @@ async def api_get_instances(request: Request):
 async def api_create_instance(request: Request):
     data = await request.json()
     name = data.get("name", "").strip()
+    phone = data.get("whatsapp_number", "").strip()
     if not name:
         raise HTTPException(status_code=422, detail="O nome da instância é obrigatório.")
     
-    from src.instances_db import create_instance
+    from src.instances_db import create_instance, update_instance
     inst_id = create_instance(name)
     if not inst_id:
         raise HTTPException(status_code=500, detail="Erro ao criar instância.")
+        
+    if phone:
+        update_instance(inst_id, {"whatsapp_number": phone})
+        
     return {"id": inst_id, "name": name, "message": "Instância criada com sucesso."}
 
 @router.put("/api/instances/{instance_id}")

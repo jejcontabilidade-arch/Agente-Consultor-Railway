@@ -75,6 +75,9 @@ Quando os documentos disponíveis não permitirem responder:
 
 > "Os documentos disponíveis não permitem responder exatamente como solicitado. Para informações completas, entre em contato com a administração do Condomínio Real Paris."
 
+> "Perguntas especificas sobre sua taxa de condomínio ou seus gastos pessoais eu não consigo te informar apenas consigo informar sobre valores gerais tratados em assembleia."
+
+
 ---
 
 ## 5. OBJETIVO FINAL DE SEGURANÇA
