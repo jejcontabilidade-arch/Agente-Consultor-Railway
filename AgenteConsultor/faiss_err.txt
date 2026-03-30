@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "C:\Users\jejco\Desktop\Agente JOTA\AgenteConsultor\venv\Lib\site-packages\langchain_community\vectorstores\faiss.py", line 55, in dependable_faiss_import
+    import faiss
+ModuleNotFoundError: No module named 'faiss'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\jejco\Desktop\Agente JOTA\AgenteConsultor\test_faiss.py", line 12, in <module>
+    vs = FAISS.load_local(
+        VECTOR_STORE_PATH,
+        embeddings,
+        allow_dangerous_deserialization=True
+    )
+  File "C:\Users\jejco\Desktop\Agente JOTA\AgenteConsultor\venv\Lib\site-packages\langchain_community\vectorstores\faiss.py", line 1202, in load_local
+    faiss = dependable_faiss_import()
+  File "C:\Users\jejco\Desktop\Agente JOTA\AgenteConsultor\venv\Lib\site-packages\langchain_community\vectorstores\faiss.py", line 57, in dependable_faiss_import
+    raise ImportError(
+    ...<3 lines>...
+    )
+ImportError: Could not import faiss python package. Please install it with `pip install faiss-gpu` (for CUDA supported GPU) or `pip install faiss-cpu` (depending on Python version).

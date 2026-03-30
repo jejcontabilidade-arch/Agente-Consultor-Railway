@@ -1,0 +1,71 @@
+{
+  "event": "messages.upsert",
+  "instance": "Jota_Real_Paris",
+  "data": {
+    "key": {
+      "remoteJid": "5511952137494@s.whatsapp.net",
+      "remoteJidAlt": "5511952137494@s.whatsapp.net",
+      "fromMe": false,
+      "id": "9CACD2CCC44568A083",
+      "participant": "",
+      "addressingMode": "lid"
+    },
+    "pushName": null,
+    "status": "DELIVERY_ACK",
+    "message": {
+      "templateMessage": {
+        "hydratedTemplate": {
+          "hydratedButtons": [
+            {
+              "urlButton": {
+                "displayText": "CLIQUE AQUI",
+                "url": "https://w.meta.me/s/2nJ6x8n4dVLULCF"
+              },
+              "index": 0
+            }
+          ],
+          "hydratedTitleText": "",
+          "hydratedContentText": "Comunicado importante: *CARO DE VERDADE \u00e9 continuar apagando inc\u00eandios todos os dias enquanto o neg\u00f3cio n\u00e3o cresce!* E se voc\u00ea n\u00e3o clicar AGORA no bot\u00e3o, essa vai ser a realidade da sua empresa por mais 1 ano.  *Tomar essa decis\u00e3o vai transformar tudo, e n\u00e3o estou falando apenas do CNPJ, mas do CPF que comanda toda empresa!*\n \n*ESSA \u00c9 SUA \u00daLTIMA OPORTUNIDADE! SEM SEGUNDA CHANCE!*  Compre AGORA ou j\u00e1 era!\n\nUse o bot\u00e3o abaixo para acessar mais informa\u00e7\u00f5es",
+          "templateId": "965306152501252"
+        },
+        "templateId": "965306152501252"
+      },
+      "messageContextInfo": {
+        "threadId": [],
+        "deviceListMetadata": {
+          "senderKeyIndexes": [],
+          "recipientKeyIndexes": [],
+          "recipientKeyHash": {
+            "0": 64,
+            "1": 23,
+            "2": 175,
+            "3": 156,
+            "4": 136,
+            "5": 46,
+            "6": 230,
+            "7": 22,
+            "8": 143,
+            "9": 113
+          },
+          "recipientTimestamp": {
+            "low": 1773829537,
+            "high": 0,
+            "unsigned": true
+          }
+        },
+        "deviceListMetadataVersion": 2,
+        "weblinkRenderConfig": 0
+      }
+    },
+    "contextInfo": null,
+    "messageType": "templateMessage",
+    "messageTimestamp": 1774818073,
+    "instanceId": "889c1d0b-8aae-434a-8e71-052b87f77cfc",
+    "source": "desktop"
+  },
+  "destination": "https://jota.realparis.ngrok.app/webhook",
+  "date_time": "2026-03-29T18:01:14.199Z",
+  "sender": "556199261200@s.whatsapp.net",
+  "server_url": "https://api.expertautomacoes.com.br",
+  "apikey": "D01DAD04BD7A-4FB7-8022-420799CF5141"
+}

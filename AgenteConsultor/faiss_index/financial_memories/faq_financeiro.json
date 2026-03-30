@@ -1,0 +1,136 @@
+{
+  "tipo": "FAQ_FINANCEIRO",
+  "condominio": "Condomínio Real Paris",
+  "descricao": "Respostas financeiras exatas extraídas dos relatórios anuais 2024 e 2025. Use este arquivo para responder perguntas sobre saldos, receitas, despesas e assinaturas.",
+
+  "ano_2025": {
+    "saldo_inicial": "R$ 243.253,09",
+    "total_receitas": "R$ 1.902.205,26",
+    "total_despesas": "R$ 1.394.209,04",
+    "resultado_do_ano": "R$ 507.996,22 (SUPERÁVIT)",
+    "saldo_final": "R$ 751.249,31",
+    "periodo": "Janeiro a Outubro de 2025 (10 meses com lançamentos)",
+    "receitas_detalhadas": {
+      "taxa_de_condominio": "R$ 1.516.129,82",
+      "fundo_de_reserva": "R$ 80.654,69",
+      "multa_e_mora": "R$ 11.162,24",
+      "aluguel_de_garagem": "R$ 12.294,00",
+      "honorarios_advocaticios": "R$ 4.381,58",
+      "controle_do_portao": "R$ 300,00",
+      "taxa_extra_age_12_12_2024": "R$ 195.717,84",
+      "receitas_de_locacoes": "R$ 21.046,44",
+      "taxa_uso_salao_de_festas": "R$ 12.983,55",
+      "taxa_uso_churrasqueira": "R$ 8.062,89",
+      "rendimentos_da_aplicacao": "R$ 36.986,65"
+    },
+    "despesas_detalhadas": {
+      "limpeza_portaria_conservacao": "R$ 696.490,09",
+      "inss_retencao": "R$ 19.681,24",
+      "iss_retencao": "R$ 16.407,38",
+      "energia_eletrica": "R$ 12.097,85",
+      "agua_e_esgoto": "R$ 48.712,69",
+      "telecomunicacoes": "R$ 2.145,46",
+      "gas": "R$ 51.898,98",
+      "total_despesas_consumo": "R$ 237.286,26",
+      "total_servicos_terceirizados": "R$ 732.578,71"
+    }
+  },
+
+  "ano_2024": {
+    "saldo_inicial": "R$ 280.321,09",
+    "total_receitas": "R$ 1.509.206,42",
+    "total_despesas": "R$ 1.606.274,42",
+    "resultado_do_ano": "R$ -37.068,00 (DÉFICIT)",
+    "saldo_final": "R$ 243.253,09",
+    "responsavel_contabil": "J&J Contabilidade",
+    "assinaturas": {
+      "sindico": "Olintho Bonifácio Lima",
+      "subsindico": "José Arimateia de Araujo",
+      "conselheiros": ["Valéria Simões", "Felipe Cintra Francischinelli", "Joselito Barbosa Neres"]
+    },
+    "receitas_detalhadas": {
+      "taxa_de_condominio": "R$ 1.422.131,77",
+      "fundo_de_reserva": "R$ 67.081,34",
+      "multa_e_mora": "R$ 12.298,88",
+      "aluguel_de_garagem": "R$ 11.138,00",
+      "honorarios_advocaticios": "R$ 5.002,09",
+      "receitas_de_locacoes": "R$ 18.176,40",
+      "taxa_uso_salao_de_festas": "R$ 11.180,40",
+      "taxa_uso_churrasqueira": "R$ 6.996,00",
+      "rendimentos_da_aplicacao": "R$ 21.718,69"
+    },
+    "despesas_detalhadas": {
+      "limpeza_portaria_conservacao": "R$ 780.668,93",
+      "inss_retencao": "R$ 18.837,23",
+      "iss_retencao": "R$ 27.416,03",
+      "energia_eletrica": "R$ 55.864,35",
+      "agua_e_esgoto": "R$ 45.214,47",
+      "telecomunicacoes": "R$ 2.312,89",
+      "gas": "R$ 55.059,83",
+      "elevadores": "R$ 22.007,11",
+      "assessoria_contabil": "R$ 24.658,74",
+      "pro_labore": "R$ 43.187,16",
+      "honorarios_advocaticios": "R$ 40.767,49",
+      "processos_judiciais_condenatorios": "R$ 60.830,81",
+      "aquisicoes_patrimoniais": "R$ 70.537,90",
+      "total_despesas_consumo": "R$ 269.651,58",
+      "total_servicos_terceirizados": "R$ 827.762,05"
+    }
+  },
+
+  "comparativo_2024_2025": {
+    "saldo_inicial_2024": "R$ 280.321,09",
+    "saldo_final_2024": "R$ 243.253,09",
+    "saldo_inicial_2025": "R$ 243.253,09",
+    "saldo_final_2025": "R$ 751.249,31",
+    "variacao_saldo": "O saldo cresceu R$ 507.996,22 entre 2024 e 2025",
+    "resultado_2024": "DÉFICIT de R$ 37.068,00",
+    "resultado_2025": "SUPERÁVIT de R$ 507.996,22",
+    "agua_esgoto_2024": "R$ 45.214,47",
+    "agua_esgoto_2025": "R$ 48.712,69",
+    "variacao_agua": "Aumento de R$ 3.498,22 de 2024 para 2025"
+  },
+
+  "perguntas_e_respostas": [
+    {
+      "pergunta": "Qual foi o saldo inicial do condomínio em 2025?",
+      "resposta": "O saldo inicial do Condomínio Real Paris em 2025 foi de R$ 243.253,09."
+    },
+    {
+      "pergunta": "Qual foi o saldo final do condomínio em 2025?",
+      "resposta": "O saldo final do Condomínio Real Paris ao encerrar 2025 foi de R$ 751.249,31."
+    },
+    {
+      "pergunta": "Quanto o condomínio gastou com água e esgoto em 2025?",
+      "resposta": "O gasto total com Água e Esgoto em 2025 foi de R$ 48.712,69."
+    },
+    {
+      "pergunta": "Qual foi o total de receitas em 2024?",
+      "resposta": "O total de receitas do condomínio em 2024 foi de R$ 1.509.206,42."
+    },
+    {
+      "pergunta": "Qual foi o total de despesas em 2024?",
+      "resposta": "O total de despesas do condomínio em 2024 foi de R$ 1.606.274,42."
+    },
+    {
+      "pergunta": "Em 2024 o condomínio teve superávit ou déficit?",
+      "resposta": "Em 2024 o condomínio fechou com DÉFICIT de R$ 37.068,00. As despesas (R$ 1.606.274,42) superaram as receitas (R$ 1.509.206,42)."
+    },
+    {
+      "pergunta": "Quem assinou o relatório anual de 2024 como síndico?",
+      "resposta": "O relatório anual de 2024 foi assinado pelo síndico Olintho Bonifácio Lima, pelo subsíndico José Arimateia de Araujo, e pelos conselheiros Valéria Simões, Felipe Cintra Francischinelli e Joselito Barbosa Neres. A contabilidade foi feita pela J&J Contabilidade."
+    },
+    {
+      "pergunta": "Qual foi o total arrecadado com fundo de reserva em 2025?",
+      "resposta": "O total arrecadado com Fundo de Reserva em 2025 foi de R$ 80.654,69."
+    },
+    {
+      "pergunta": "Qual foi o total de despesas em 2025?",
+      "resposta": "O total de despesas do condomínio em 2025 foi de R$ 1.394.209,04."
+    },
+    {
+      "pergunta": "Compare o saldo final de 2024 com o saldo final de 2025",
+      "resposta": "O saldo final de 2024 foi R$ 243.253,09, enquanto o saldo final de 2025 foi R$ 751.249,31. Isso representa um crescimento de R$ 507.996,22. Em 2024 o resultado foi DÉFICIT, enquanto em 2025 foi SUPERÁVIT de R$ 507.996,22."
+    }
+  ]
+}

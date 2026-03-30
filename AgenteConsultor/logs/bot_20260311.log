@@ -1,0 +1,5 @@
+2026-03-11 13:49:39,372 - jota_bot - INFO - Iniciando Sistema JOTA Profissional...
+2026-03-11 13:49:39,373 - jota_bot - INFO - Dashboard disponível em: http://localhost:5000
+2026-03-11 13:49:39,373 - jota_bot - INFO - Webhook aguardando em: http://localhost:5000/webhook
+2026-03-11 14:34:54,215 - jota_bot - INFO - --- JSON BRUTO RECEBIDO ---
+2026-03-11 14:34:56,678 - jota_bot - INFO - --- JSON BRUTO RECEBIDO ---

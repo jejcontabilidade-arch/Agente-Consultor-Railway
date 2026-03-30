@@ -1,0 +1,17 @@
+==================================================
+--- TESTE 1: UPLOAD DE ARQUIVO LOCAL (.md) ---
+==================================================
+Enviando arquivo: Documento de Referência para Sistema RAG_ Ata da Assembleia Geral Ordinária do Edifício Real Paris.md
+Tamanho original do arquivo: 5024 bytes
+HTTP Status Code (Local): 401
+Resposta JSON (Local): {'detail': 'Token ausente.'}
+
+==================================================
+--- TESTE 2: IMPORTAÇÃO DO GOOGLE DRIVE (.md) ---
+==================================================
+Solicitando indexação do ID: 1TC1QTqVGO5FXzVCIWFsnmKp2ctdZ1Txx
+HTTP Status Code (Drive): 404
+Resposta JSON (Drive): {'detail': 'Not Found'}
+==================================================
+TESTES CONCLUÍDOS
+==================================================

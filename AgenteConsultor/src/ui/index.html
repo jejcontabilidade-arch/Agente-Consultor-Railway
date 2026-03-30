@@ -1,0 +1,2707 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JOTA | Painel Administrativo</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-glow: rgba(99, 102, 241, 0.25);
+            --accent: #22d3ee;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #0a0f1e;
+            --bg2: #0f172a;
+            --card: rgba(22, 33, 56, 0.8);
+            --border: rgba(255, 255, 255, 0.07);
+            --text: #f1f5f9;
+            --muted: #64748b;
+            --sidebar-w: 255px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse 80% 60% at 50% -20%, rgba(99, 102, 241, 0.15), transparent), radial-gradient(ellipse 40% 40% at 85% 80%, rgba(34, 211, 238, 0.06), transparent);
+            pointer-events: none;
+            z-index: 0
+        }
+
+        /* ── SCROLLBAR ── */
+        ::-webkit-scrollbar {
+            width: 5px
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px
+        }
+
+        /* ── AUTH SCREENS (setup + login) ── */
+        #auth-screen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg)
+        }
+
+        #auth-screen.visible {
+            display: flex
+        }
+
+        .auth-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 420px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5)
+        }
+
+        .auth-logo {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+            margin-bottom: 0.4rem
+        }
+
+        .auth-sub {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.9rem;
+            margin-bottom: 2rem
+        }
+
+        .auth-card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            font-family: 'Outfit', sans-serif
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            margin-bottom: 1.2rem
+        }
+
+        .field label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .05em
+        }
+
+        .field input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            padding: .75rem 1rem;
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 0.95rem;
+            transition: .2s;
+            font-family: inherit
+        }
+
+        .field input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.08);
+            box-shadow: 0 0 0 3px var(--primary-glow)
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            border: none;
+            padding: .9rem;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: .3s;
+            box-shadow: 0 4px 20px var(--primary-glow);
+            font-family: inherit
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 30px var(--primary-glow)
+        }
+
+        .btn-primary:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            transform: none
+        }
+
+        .auth-error {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 10px;
+            padding: .7rem 1rem;
+            font-size: 0.85rem;
+            color: #fca5a5;
+            margin-bottom: 1rem;
+            display: none
+        }
+
+        .auth-hint {
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-top: 0.5rem
+        }
+
+        /* ── APP SHELL ── */
+        #app {
+            display: none;
+            width: 100%;
+            min-height: 100vh
+        }
+
+        #app.visible {
+            display: flex
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            width: var(--sidebar-w);
+            background: rgba(10, 15, 30, 0.95);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border);
+            padding: 1.5rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            position: fixed;
+            height: 100vh;
+            z-index: 10;
+            overflow-y: auto
+        }
+
+        .logo {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            padding: .5rem .75rem;
+            display: flex;
+            align-items: center;
+            gap: .5rem
+        }
+
+        .nav {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1
+        }
+
+        .nav-group-label {
+            font-size: .68rem;
+            font-weight: 700;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: .75rem .75rem .3rem
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            padding: .7rem .9rem;
+            border-radius: 12px;
+            cursor: pointer;
+            color: var(--muted);
+            font-size: .9rem;
+            transition: .2s;
+            border: 1px solid transparent
+        }
+
+        .nav-item:hover {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.04)
+        }
+
+        .nav-item.active {
+            color: var(--text);
+            background: rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.3)
+        }
+
+        .nav-item .icon {
+            font-size: 1rem;
+            width: 1.25rem;
+            text-align: center
+        }
+
+        .sidebar-footer {
+            border-top: 1px solid var(--border);
+            padding-top: 1rem
+        }
+
+        .user-badge {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            padding: .6rem .75rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.04)
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: .85rem;
+            flex-shrink: 0
+        }
+
+        .user-info {
+            flex: 1;
+            min-width: 0
+        }
+
+        .user-name {
+            font-size: .85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .user-role {
+            font-size: .7rem;
+            color: var(--muted)
+        }
+
+        .btn-logout {
+            background: none;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            font-size: .85rem;
+            padding: .5rem .75rem;
+            border-radius: 8px;
+            transition: .2s;
+            width: 100%;
+            text-align: left;
+            font-family: inherit
+        }
+
+        .btn-logout:hover {
+            color: var(--danger);
+            background: rgba(239, 68, 68, 0.08)
+        }
+
+        /* ── MAIN CONTENT ── */
+        .main {
+            margin-left: var(--sidebar-w);
+            flex: 1;
+            padding: 2rem 2.5rem;
+            max-width: 1100px
+        }
+
+        .section {
+            display: none;
+            animation: fadeUp .4s ease
+        }
+
+        .section.active {
+            display: block
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .page-header {
+            margin-bottom: 2rem
+        }
+
+        .page-header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700
+        }
+
+        .page-header p {
+            color: var(--muted);
+            margin-top: .3rem;
+            font-size: .9rem
+        }
+
+        /* ── CARDS ── */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px)
+        }
+
+        .card+.card,
+        .card+.grid {
+            margin-top: 1.5rem
+        }
+
+        .card h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: .5rem
+        }
+
+        /* ── GRID STATS ── */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem
+        }
+
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.2rem 1.5rem;
+            transition: .3s
+        }
+
+        .stat-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-3px)
+        }
+
+        .stat-label {
+            font-size: .78rem;
+            color: var(--muted);
+            margin-bottom: .4rem;
+            text-transform: uppercase;
+            letter-spacing: .05em
+        }
+
+        .stat-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: .5rem
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            flex-shrink: 0
+        }
+
+        .dot-green {
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success)
+        }
+
+        .dot-red {
+            background: var(--danger);
+            box-shadow: 0 0 8px var(--danger)
+        }
+
+        .dot-yellow {
+            background: var(--warning);
+            box-shadow: 0 0 8px var(--warning)
+        }
+
+        /* ── FORM FIELDS ── */
+        .form-grid {
+            display: grid;
+            gap: 1.2rem
+        }
+
+        .form-grid.two-col {
+            grid-template-columns: 1fr 1fr
+        }
+
+        .form-field {
+            display: flex;
+            flex-direction: column;
+            gap: .4rem
+        }
+
+        .form-field label {
+            font-size: .78rem;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .05em
+        }
+
+        .form-field input,
+        .form-field textarea,
+        .form-field select {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            padding: .75rem 1rem;
+            border-radius: 12px;
+            color: var(--text);
+            font-size: .9rem;
+            transition: .2s;
+            font-family: inherit;
+            width: 100%
+        }
+
+        .form-field textarea {
+            resize: vertical;
+            min-height: 180px;
+            line-height: 1.6
+        }
+
+        .form-field select option {
+            background: #1e2840
+        }
+
+        .form-field input:focus,
+        .form-field textarea:focus,
+        .form-field select:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.08)
+        }
+
+        .field-hint {
+            font-size: .75rem;
+            color: var(--muted);
+            margin-top: .25rem
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: .75rem 0;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .toggle-row:last-child {
+            border-bottom: none
+        }
+
+        .toggle-label {
+            font-size: .9rem
+        }
+
+        .toggle-desc {
+            font-size: .78rem;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .toggle {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            flex-shrink: 0
+        }
+
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0
+        }
+
+        .toggle-slider {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            cursor: pointer;
+            transition: .3s
+        }
+
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            left: 3px;
+            top: 3px;
+            background: #fff;
+            border-radius: 50%;
+            transition: .3s
+        }
+
+        .toggle input:checked+.toggle-slider {
+            background: var(--primary)
+        }
+
+        .toggle input:checked+.toggle-slider::before {
+            transform: translateX(20px)
+        }
+
+        /* ── BUTTONS ── */
+        .btn {
+            border: none;
+            padding: .7rem 1.4rem;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: .85rem;
+            transition: .25s;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem
+        }
+
+        .btn-save {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            box-shadow: 0 4px 15px var(--primary-glow)
+        }
+
+        .btn-save:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 25px var(--primary-glow)
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.12);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.25)
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.2)
+        }
+
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text);
+            border: 1px solid var(--border)
+        }
+
+        .btn-ghost:hover {
+            background: rgba(255, 255, 255, 0.1)
+        }
+
+        .btn-sm {
+            padding: .45rem .9rem;
+            font-size: .8rem
+        }
+
+        .btn-actions {
+            display: flex;
+            gap: .75rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap
+        }
+
+        .restart-notice {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            border-radius: 10px;
+            padding: .7rem 1rem;
+            font-size: .82rem;
+            color: #fcd34d;
+            margin-top: .75rem;
+            display: flex;
+            align-items: center;
+            gap: .5rem
+        }
+
+        /* ── CONSOLE ── */
+        .console {
+            background: #020817;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 1rem;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: .8rem;
+            height: 420px;
+            overflow-y: auto;
+            color: #94a3b8
+        }
+
+        .log-line {
+            padding: .2rem 0;
+            border-left: 2px solid transparent;
+            padding-left: .6rem;
+            margin-bottom: 2px
+        }
+
+        .log-info {
+            border-color: var(--primary);
+            color: #a5b4fc
+        }
+
+        .log-error {
+            border-color: var(--danger);
+            color: #fca5a5
+        }
+
+        .log-warn {
+            border-color: var(--warning);
+            color: #fde68a
+        }
+
+        /* ── INSTANCE CARD (Dashboard) ── */
+        .instance-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            margin-bottom: 1.5rem;
+            transition: .3s
+        }
+
+        .instance-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.2rem;
+            flex-wrap: wrap;
+            gap: .75rem
+        }
+
+        .instance-name {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: .02em
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            padding: .35rem .9rem;
+            border-radius: 999px;
+            font-size: .78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            transition: .3s
+        }
+
+        .status-badge.connected {
+            background: rgba(16, 185, 129, .15);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, .3)
+        }
+
+        .status-badge.disconnected {
+            background: rgba(239, 68, 68, .12);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, .25)
+        }
+
+        .status-badge.checking {
+            background: rgba(245, 158, 11, .12);
+            color: #fcd34d;
+            border: 1px solid rgba(245, 158, 11, .25)
+        }
+
+        .instance-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: .75rem;
+            margin-bottom: 1.2rem
+        }
+
+        .inst-stat {
+            background: rgba(255, 255, 255, .04);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: .75rem 1rem;
+            text-align: center
+        }
+
+        .inst-stat-label {
+            font-size: .72rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            margin-bottom: .3rem
+        }
+
+        .inst-stat-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            font-family: 'Outfit', sans-serif
+        }
+
+        .instance-actions {
+            display: flex;
+            gap: .75rem;
+            flex-wrap: wrap
+        }
+
+        .btn-reconnect {
+            background: rgba(99, 102, 241, .15);
+            color: #a5b4fc;
+            border: 1px solid rgba(99, 102, 241, .3)
+        }
+
+        .btn-reconnect:hover {
+            background: rgba(99, 102, 241, .25)
+        }
+
+        /* ── INDEX STATUS ── */
+        .index-bar-wrap {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            height: 8px;
+            margin: .75rem 0;
+            overflow: hidden
+        }
+
+        .index-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border-radius: 8px;
+            width: 0%;
+            transition: width .5s
+        }
+
+        .index-spinning {
+            display: inline-block;
+            animation: spin 1s linear infinite
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        /* ── USERS TABLE ── */
+        .users-table {
+            width: 100%;
+            border-collapse: collapse
+        }
+
+        .users-table th {
+            font-size: .75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--muted);
+            padding: .75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .users-table td {
+            padding: .8rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            font-size: .88rem;
+            vertical-align: middle
+        }
+
+        .users-table tr:last-child td {
+            border-bottom: none
+        }
+
+        .role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: .35rem;
+            font-size: .72rem;
+            font-weight: 700;
+            padding: .25rem .65rem;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: .05em
+        }
+
+        .role-master {
+            background: rgba(99, 102, 241, 0.15);
+            color: #a5b4fc;
+            border: 1px solid rgba(99, 102, 241, 0.3)
+        }
+
+        .role-guest {
+            background: rgba(100, 116, 139, 0.12);
+            color: var(--muted);
+            border: 1px solid var(--border)
+        }
+
+        /* ── PROMPT EDITOR ── */
+        .prompt-tabs {
+            display: flex;
+            gap: .5rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap
+        }
+
+        .prompt-tab {
+            padding: .5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: .82rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            transition: .2s
+        }
+
+        .prompt-tab.active {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--primary);
+            border-color: rgba(99, 102, 241, 0.35)
+        }
+
+        /* ── TOAST ── */
+        #toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: .9rem 1.4rem;
+            font-size: .88rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            transform: translateY(120%);
+            transition: .4s cubic-bezier(.34, 1.56, .64, 1);
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            gap: .6rem;
+            max-width: 320px
+        }
+
+        #toast.show {
+            transform: translateY(0)
+        }
+
+        #toast.success {
+            border-color: rgba(16, 185, 129, 0.35);
+            color: #6ee7b7
+        }
+
+        #toast.error {
+            border-color: rgba(239, 68, 68, 0.35);
+            color: #fca5a5
+        }
+
+        #toast.info {
+            border-color: rgba(99, 102, 241, 0.35);
+            color: #a5b4fc
+        }
+
+        @media(max-width:768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+                z-index: 1000;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 1rem;
+                padding-top: 80px;
+                /* Space for the mobile header */
+            }
+
+            .form-grid.two-col,
+            .form-grid.three-col,
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            #mobile-header {
+                display: flex !important;
+            }
+
+            .auth-card {
+                padding: 1.5rem;
+                margin: 1rem;
+            }
+        }
+
+        #mobile-header {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: rgba(10, 15, 30, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            z-index: 999;
+            align-items: center;
+            padding: 0 1rem;
+            justify-content: space-between;
+        }
+
+        .hamburger {
+            background: none;
+            border: none;
+            color: var(--text);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 998;
+            backdrop-filter: blur(3px);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .sidebar-overlay.visible {
+            display: block;
+            opacity: 1;
+        }
+
+        /* Barra de progresso reindex */
+        .progress-wrap {
+            margin: 12px 0 0;
+            display: none;
+        }
+
+        .progress-wrap.active {
+            display: block;
+        }
+
+        .progress-bar-bg {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            height: 10px;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4f46e5, #818cf8);
+            border-radius: 8px;
+            transition: width 0.4s ease;
+            width: 0%;
+        }
+
+        .progress-text {
+            font-size: 11px;
+            color: var(--text-muted, #94a3b8);
+            text-overflow: ellipsis;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ═══════════════════════════════════════════
+  AUTH SCREEN (Setup + Login)
+═══════════════════════════════════════════ -->
+    <div id="auth-screen">
+        <div class="auth-card">
+            <div class="auth-logo">⚡ JOTA</div>
+            <div class="auth-sub">Painel Administrativo</div>
+
+            <!-- SETUP (primeira execução) -->
+            <div id="setup-form" style="display:none">
+                <h2>🚀 Configuração Inicial</h2>
+                <p style="color:var(--muted);font-size:.85rem;margin-bottom:1.5rem">
+                    Crie o usuário mestre do painel. Esta etapa ocorre apenas uma vez.
+                </p>
+                <div class="auth-error" id="setup-error"></div>
+                <div class="field">
+                    <label>Nome de usuário</label>
+                    <input type="text" id="setup-username" placeholder="admin" autocomplete="off">
+                </div>
+                <div class="field">
+                    <label>Senha (mín. 6 caracteres)</label>
+                    <input type="password" id="setup-password" placeholder="••••••••">
+                </div>
+                <div class="field">
+                    <label>Confirmar senha</label>
+                    <input type="password" id="setup-confirm" placeholder="••••••••">
+                    <span class="auth-hint">Guarde bem — não há recuperação automática.</span>
+                </div>
+                <button class="btn-primary" onclick="doSetup()">Criar usuário mestre</button>
+            </div>
+
+            <!-- LOGIN -->
+            <div id="login-form" style="display:none">
+                <h2>Entrar</h2>
+                <div class="auth-error" id="login-error"></div>
+                <div class="field">
+                    <label>Usuário</label>
+                    <input type="text" id="login-username" placeholder="admin" autocomplete="username"
+                        onkeydown="if(event.key==='Enter')doLogin()">
+                </div>
+                <div class="field">
+                    <label>Senha</label>
+                    <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password"
+                        onkeydown="if(event.key==='Enter')doLogin()">
+                </div>
+                <button class="btn-primary" id="login-btn" onclick="doLogin()">Entrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+  MAIN APP
+═══════════════════════════════════════════ -->
+    <div id="app">
+        <!-- MOBILE HEADER -->
+        <div id="mobile-header">
+            <div class="logo" style="padding:0; font-size:1.4rem;">⚡ JOTA</div>
+            <button class="hamburger" onclick="toggleMobileMenu()">☰</button>
+        </div>
+
+        <!-- OVERLAY FOR MOBILE SIDEBAR -->
+        <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleMobileMenu()"></div>
+
+        <!-- SIDEBAR -->
+        <nav class="sidebar">
+            <div class="logo">⚡ JOTA</div>
+            <div class="nav">
+                <span class="nav-group-label">Geral</span>
+                <div class="nav-item active" onclick="show('dashboard',this)"><span class="icon">🖥️</span> Dashboard
+                </div>
+                <div class="nav-item" onclick="show('logs',this)"><span class="icon">📝</span> Logs do Sistema</div>
+
+                <span class="nav-group-label">Configurações</span>
+                <div class="nav-item" onclick="show('drive',this)"><span class="icon">📁</span> Google Drive & RAG</div>
+                <div class="nav-item" onclick="show('evolution',this)"><span class="icon">💬</span> Evolution API</div>
+                <div class="nav-item" onclick="show('openai',this)"><span class="icon">🤖</span> OpenAI & Embeddings
+                </div>
+                <div class="nav-item" onclick="show('ocr',this)"><span class="icon">🔍</span> OCR</div>
+                <div class="nav-item" onclick="show('tts',this)"><span class="icon">🔊</span> Voz (TTS)</div>
+                <div class="nav-item" onclick="show('prompts',this)"><span class="icon">💡</span> Prompt & IA</div>
+                <div class="nav-item" onclick="show('system',this)"><span class="icon">⚙️</span> Sistema & Debug</div>
+
+                <span class="nav-group-label">Acesso</span>
+                <div class="nav-item" id="nav-users" onclick="show('users',this)" style="display:none"><span
+                        class="icon">👥</span> Usuários</div>
+            </div>
+            <div class="sidebar-footer">
+                <div class="user-badge">
+                    <div class="user-avatar" id="user-avatar"></div>
+                    <div class="user-info">
+                        <div class="user-name" id="user-name-display"></div>
+                        <div class="user-role" id="user-role-display"></div>
+                    </div>
+                </div>
+                <button class="btn-logout" onclick="doLogout()">⬅ Sair da conta</button>
+            </div>
+        </nav>
+
+        <!-- MAIN -->
+        <main class="main">
+
+            <!-- DASHBOARD -->
+            <div class="section active" id="section-dashboard">
+                <div class="page-header">
+                    <h1>Painel de Controle</h1>
+                    <p>Visão geral do sistema JOTA em tempo real.</p>
+                </div>
+
+                <!-- Card Rico da Instância Evolution -->
+                <div class="instance-card">
+                    <div class="instance-header">
+                        <div class="instance-name" id="dash-instance-name">⏳ Carregando…</div>
+                        <span class="status-badge checking" id="dash-status-badge">⏳ Verificando</span>
+                    </div>
+                    <div class="instance-stats">
+                        <div class="inst-stat">
+                            <div class="inst-stat-label">👤 Contacts</div>
+                            <div class="inst-stat-value" id="dash-contacts">—</div>
+                        </div>
+                        <div class="inst-stat">
+                            <div class="inst-stat-label">💬 Chats</div>
+                            <div class="inst-stat-value" id="dash-chats">—</div>
+                        </div>
+                        <div class="inst-stat">
+                            <div class="inst-stat-label">📨 Messages</div>
+                            <div class="inst-stat-value" id="dash-messages">—</div>
+                        </div>
+                    </div>
+                    <div class="instance-actions">
+                        <button class="btn btn-reconnect" id="btn-dash-reconnect" onclick="doReconnect()">🔄
+                            Reconectar</button>
+                        <button class="btn btn-danger btn-sm" id="btn-dash-disconnect" onclick="doDisconnect()">⛔
+                            Desconectar</button>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Cerebro RAG</div>
+                        <div class="stat-value"><span class="dot dot-green"></span> Pronto</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Documentos Indexados</div>
+                        <div class="stat-value" id="stat-docs">—</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">OpenAI</div>
+                        <div class="stat-value"><span class="dot dot-green"></span> Online</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>⚡ Atividade Recente</h3>
+                    <div class="console" id="mini-logs"></div>
+                </div>
+            </div>
+
+            <!-- LOGS -->
+            <div class="section" id="section-logs">
+                <div class="page-header">
+                    <h1>Logs do Sistema</h1>
+                    <p>Monitoramento técnico em tempo real (atualiza a cada 4s).</p>
+                </div>
+                <div class="card">
+                    <div class="console" id="full-logs" style="height:580px"></div>
+                </div>
+            </div>
+
+            <!-- GOOGLE DRIVE & RAG -->
+            <div class="section" id="section-drive">
+                <div class="page-header">
+                    <h1>Google Drive & Índice RAG</h1>
+                    <p>Gerencie as pastas do Drive e o índice vetorial do bot.</p>
+                </div>
+                <div class="card">
+                    <h3>📁 Pastas do Google Drive</h3>
+                    <div class="form-field">
+                        <label>IDs das Pastas (separados por vírgula)</label>
+                        <input type="text" id="cfg-drive-ids" placeholder="ID1,ID2,ID3">
+                        <span class="field-hint">O ID é o trecho final da URL:
+                            drive.google.com/drive/folders/<strong>ID_AQUI</strong></span>
+                    </div>
+                    <div class="btn-actions">
+                        <button class="btn btn-save" onclick="saveConfig('GOOGLE_DRIVE_FOLDER_IDS','cfg-drive-ids')">💾
+                            Salvar IDs</button>
+                    </div>
+                </div>
+
+
+
+                <!-- ── RE-INDEXAÇÃO GLOBAL ── -->
+                <div class="card">
+                    <h3>🧠 Re-indexação Global (Google Drive)</h3>
+                    <p style="color:var(--muted);font-size:.82rem;margin-bottom:1rem;line-height:1.5">
+                        Atualiza a memória da IA lendo os arquivos configurados no seu Google Drive.<br>
+                        ⚡ <strong>Incremental</strong>: Lê apenas o que mudou (rápido).<br>
+                        🔄 <strong>TUDO</strong>: Reconstrói o índice do zero incluindo arquivos excluídos (lento).
+                    </p>
+
+                    <div id="index-status-box" style="margin-bottom:1rem;color:var(--muted);font-size:.88rem">
+                        Verificando status…</div>
+                    <div class="index-bar-wrap">
+                        <div class="index-bar" id="index-bar"></div>
+                    </div>
+
+                    <div class="btn-actions" style="margin-top: 1rem;">
+                        <button class="btn btn-save" onclick="startReindex(false)" id="btn-reindex-inc">⚡ Re-indexar
+                            (apenas novos)</button>
+                        <button class="btn btn-ghost" onclick="startReindex(true)" id="btn-reindex-full">🔄 Re-indexar
+                            TUDO</button>
+                    </div>
+
+                    <div id="reindex-progress-wrap" style="display:none;margin-top:14px">
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="reindex-progress-fill"></div>
+                        </div>
+                        <div class="progress-text" id="reindex-progress-text">Aguardando...</div>
+                    </div>
+
+                    <!-- Tabela de log por arquivo -->
+                    <div id="reindex-log-wrap" style="display:none;margin-top:14px">
+                        <div
+                            style="font-size:.8rem;font-weight:600;color:var(--text-secondary,#94a3b8);margin-bottom:6px">
+                            📋 Log de arquivos processados
+                        </div>
+                        <div
+                            style="max-height:220px;overflow-y:auto;border:1px solid rgba(255,255,255,0.08);border-radius:8px">
+                            <table style="width:100%;font-size:.75rem;border-collapse:collapse">
+                                <thead>
+                                    <tr style="background:rgba(255,255,255,0.05);text-align:left">
+                                        <th style="padding:6px 10px">Arquivo</th>
+                                        <th style="padding:6px 8px;white-space:nowrap">Status</th>
+                                        <th style="padding:6px 8px;white-space:nowrap">Chars</th>
+                                        <th style="padding:6px 8px;white-space:nowrap">Tempo</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="reindex-log-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── INDEXAR ARQUIVO(S) ESPECÍFICO(S) DO DRIVE ── -->
+                <div class="card">
+                    <h3 style="display:flex;align-items:center;gap:8px;">
+                        <span>🎯 Puxar Arquivo(s) Específico(s) do Drive</span>
+                    </h3>
+                    <p style="color:var(--muted);font-size:.82rem;margin-bottom:1rem;line-height:1.5">
+                        Quer adicionar um arquivo específico do Google Drive sem re-processar toda a pasta?<br>
+                        Cole o <strong>Link do Arquivo</strong> ou o <strong>ID</strong> dele abaixo (separe por vírgula
+                        se forem vários).
+                    </p>
+                    <div style="display:flex;gap:.6rem;align-items:flex-start">
+                        <input type="text" id="single-file-input"
+                            placeholder="https://drive.google.com/file/d/ABC.../view" style="flex:1;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);
+                                   color:#e2e8f0;border-radius:8px;padding:.6rem .85rem;font-size:.85rem;outline:none">
+                        <button class="btn btn-save" id="btn-index-single" onclick="indexSingleFiles()"
+                            style="white-space:nowrap;flex-shrink:0">
+                            📥 Puxar Dados
+                        </button>
+                    </div>
+                    <div id="single-status-box" style="display:none;margin-top:.85rem;font-size:.82rem;
+                             padding:.7rem 1rem;border-radius:8px;background:rgba(255,255,255,0.05);
+                             border:1px solid rgba(255,255,255,0.1)"></div>
+                </div>
+
+                <!-- ── APRENDER LOCAL ── -->
+                <div class="card">
+                    <h3 style="display:flex;align-items:center;gap:8px;">
+                        <span>📂 Aprender Arquivos Locais</span>
+                    </h3>
+                    <p style="color:var(--muted);font-size:.82rem;line-height:1.5;margin-bottom:1rem;">
+                        Indexa arquivos de configuração e regras (<code>.md</code>, <code>.txt</code>,
+                        <code>.json</code>)
+                        salvos nativamente no diretório <code
+                            style="background:rgba(255,255,255,.06);padding:2px 6px;border-radius:4px">faiss_index/</code>.<br>
+                        A IA aprenderá instantaneamente <strong>sem reconstruir todo o Google Drive</strong>.
+                    </p>
+                    <div style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap">
+                        <button class="btn btn-save" id="btn-learn-local" onclick="learnLocalFiles()"
+                            style="background:linear-gradient(135deg,#0f766e,#0d9488);border:none;">
+                            🧠 Aprender Local
+                        </button>
+                        <label
+                            style="display:flex;align-items:center;gap:.4rem;color:var(--muted);font-size:.8rem;cursor:pointer">
+                            <input type="checkbox" id="learn-local-force"
+                                style="accent-color:#0d9488; width: 16px; height:16px;">
+                            Forçar reindexar tudo
+                        </label>
+                    </div>
+                    <div id="learn-local-status" style="display:none;margin-top:.85rem;font-size:.82rem;
+                             padding:.7rem 1rem;border-radius:8px;background:rgba(255,255,255,0.05);
+                             border:1px solid rgba(255,255,255,0.1)"></div>
+                </div>
+
+                <!-- ── UPLOAD DE ARQUIVO DIRETO ── -->
+                <div class="card">
+                    <h3 style="display:flex;align-items:center;gap:8px;">
+                        <span>📤 Upload Direto de Documento</span>
+                    </h3>
+                    <p style="color:var(--muted);font-size:.82rem;margin-bottom:1rem;line-height:1.5">
+                        Envie um documento imediatamente do seu computador ou celular para a IA.<br>
+                        Suporta: <strong>PDF, DOCX, TXT, CSV, JPEG, PNG, JSON, MD</strong>.<br>
+                        <span style="color:#a5b4fc">O conteúdo será processado, indexado e estará disponível em
+                            segundos.</span>
+                    </p>
+
+                    <div id="dropzone"
+                        style="border: 2px dashed rgba(255,255,255,0.2); border-radius: 8px; padding: 2rem 1rem; text-align: center; cursor: pointer; transition: all 0.2s ease; background: rgba(255,255,255,0.02); margin-bottom: 1rem;"
+                        onmouseover="this.style.background='rgba(255,255,255,0.05)'; this.style.borderColor='rgba(255,255,255,0.4)';"
+                        onmouseout="this.style.background='rgba(255,255,255,0.02)'; this.style.borderColor='rgba(255,255,255,0.2)';"
+                        ondragover="event.preventDefault(); this.style.background='rgba(255,255,255,0.1)'; this.style.borderColor='#818cf8';"
+                        ondragleave="event.preventDefault(); this.style.background='rgba(255,255,255,0.02)'; this.style.borderColor='rgba(255,255,255,0.2)';"
+                        ondrop="handleDrop(event)" onclick="document.getElementById('localUploadInput').click();">
+
+                        <div style="font-size: 2.5rem; margin-bottom: 0.5rem; opacity: 0.8;">📁</div>
+                        <div style="font-weight: 500; font-size: .95rem; color: #e2e8f0; margin-bottom: 0.35rem;"
+                            id="dropzone-text">Clique aqui para selecionar seu arquivo</div>
+                        <div style="font-size: .8rem; color: var(--muted);" id="dropzone-subtext">ou arraste e solte ele
+                            nesta área</div>
+
+                        <input type="file" id="localUploadInput" accept=".pdf,.docx,.txt,.csv,.png,.jpg,.jpeg,.json,.md"
+                            style="display: none;" onchange="handleFileSelect(event)">
+                    </div>
+
+                    <div style="display:flex; justify-content: center;">
+                        <button class="btn btn-save" id="btn-upload-file" onclick="uploadLocalFile()"
+                            style="width: 100%; opacity: 0.5; cursor: not-allowed;" disabled>
+                            📤 Enviar e Aprender
+                        </button>
+                    </div>
+
+                    <div id="upload-status-box" style="display:none;margin-top:.85rem;font-size:.82rem;
+                             padding:.7rem 1rem;border-radius:8px;background:rgba(255,255,255,0.05);
+                             border:1px solid rgba(255,255,255,0.1)"></div>
+                </div>
+
+
+                <div class="card">
+                    <h3 style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+                        <span>&#128203; Documentos Indexados</span>
+                        <button class="btn btn-ghost btn-sm" onclick="loadIndexedDocs()">&#8634; Atualizar</button>
+                    </h3>
+                    <div id="indexed-docs-loading" style="color:var(--muted);font-size:.88rem">Carregando&#8230;</div>
+                    <div id="indexed-docs-empty" style="color:var(--muted);font-size:.88rem;display:none">Nenhum
+                        documento indexado ainda.</div>
+
+                    <!-- Wrapper rolavel para exibir maximo de ~8 arquivos -->
+                    <div
+                        style="max-height: 380px; overflow-y: auto; overflow-x: auto; border: 1px solid rgba(255,255,255,0.05); border-radius: 8px;">
+                        <table class="users-table" id="indexed-docs-table"
+                            style="display:none; width: 100%; border-collapse: collapse; margin: 0;">
+                            <thead style="position: sticky; top: 0; background: #0f172a; z-index: 10;">
+                                <tr>
+                                    <th
+                                        style="padding: 12px; text-align: left; border-bottom: 2px solid rgba(255,255,255,0.05);">
+                                        Arquivo / Fonte</th>
+                                    <th
+                                        style="padding: 12px; text-align: left; border-bottom: 2px solid rgba(255,255,255,0.05);">
+                                        Modificado</th>
+                                    <th
+                                        style="padding: 12px; text-align: left; border-bottom: 2px solid rgba(255,255,255,0.05);">
+                                        Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="indexed-docs-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+
+
+            <!-- EVOLUTION API -->
+            <div class="section" id="section-evolution">
+                <div class="page-header">
+                    <h1>Evolution API</h1>
+                    <p>Configurações de conexão com o WhatsApp.</p>
+                </div>
+                <div class="card">
+                    <h3>💬 Credenciais</h3>
+                    <div class="form-grid two-col">
+                        <div class="form-field">
+                            <label>EVOLUTION_API_URL</label>
+                            <input type="text" id="cfg-evo-url" placeholder="https://api.exemplo.com.br">
+                        </div>
+                        <div class="form-field">
+                            <label>EVOLUTION_API_KEY</label>
+                            <input type="password" id="cfg-evo-key" placeholder="••••••••••••">
+                        </div>
+                        <div class="form-field">
+                            <label>EVOLUTION_INSTANCE_NAME</label>
+                            <input type="text" id="cfg-evo-instance" placeholder="JOTA">
+                        </div>
+                        <div class="form-field">
+                            <label>WEBHOOK_URL</label>
+                            <input type="text" id="cfg-webhook" placeholder="https://seu-dominio.ngrok.app/webhook">
+                        </div>
+                    </div>
+                    <div class="restart-notice">⚠️ Alterações aqui exigem <strong>reiniciar o servidor</strong> para
+                        entrar em vigor.</div>
+                    <div class="btn-actions">
+                        <button class="btn btn-save" onclick="applyEvolution()">⚡ Salvar e Aplicar</button>
+                        <button class="btn btn-ghost" onclick="saveEvolution()">💾 Só Salvar</button>
+                    </div>
+                    <div id="evo-apply-notice" style="display:none" class="restart-notice"></div>
+                </div>
+            </div>
+
+            <!-- OPENAI & EMBEDDINGS -->
+            <div class="section" id="section-openai">
+                <div class="page-header">
+                    <h1>OpenAI & Embeddings</h1>
+                    <p>Chave de API e parâmetros de chunking para o RAG.</p>
+                </div>
+                <div class="card">
+                    <h3>🔑 OpenAI</h3>
+                    <div class="form-field">
+                        <label>OPENAI_API_KEY</label>
+                        <input type="password" id="cfg-openai-key" placeholder="sk-proj-…">
+                    </div>
+                    <div class="restart-notice">⚠️ A chave só é carregada no startup — reinicie após alterar.</div>
+                </div>
+                <div class="card" style="margin-top:1.5rem">
+                    <h3>🧩 Parâmetros de Chunking</h3>
+                    <div class="form-grid two-col">
+                        <div class="form-field">
+                            <label>CHUNK_SIZE</label>
+                            <input type="number" id="cfg-chunk-size" placeholder="1600">
+                            <span class="field-hint">Tamanho de cada fragmento de texto</span>
+                        </div>
+                        <div class="form-field">
+                            <label>CHUNK_OVERLAP</label>
+                            <input type="number" id="cfg-chunk-overlap" placeholder="160">
+                            <span class="field-hint">Sobreposição entre chunks</span>
+                        </div>
+                        <div class="form-field">
+                            <label>MAX_CHUNK_CHARS</label>
+                            <input type="number" id="cfg-max-chunk" placeholder="3500">
+                            <span class="field-hint">Limite duro de caracteres por chunk</span>
+                        </div>
+                        <div class="form-field">
+                            <label>EMBED_BATCH_SIZE</label>
+                            <input type="number" id="cfg-embed-batch" placeholder="24">
+                            <span class="field-hint">Chunks por requisição à OpenAI</span>
+                        </div>
+                    </div>
+                    <div class="btn-actions">
+                        <button class="btn btn-save" onclick="saveOpenAI()">💾 Salvar Configurações</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- OCR -->
+            <div class="section" id="section-ocr">
+                <div class="page-header">
+                    <h1>OCR (Google Vision)</h1>
+                    <p>Configurações de reconhecimento óptico de caracteres para PDFs escaneados e imagens.</p>
+                </div>
+                <div class="card">
+                    <h3>🔍 Parâmetros do OCR</h3>
+                    <div class="toggle-row">
+                        <div>
+                            <div class="toggle-label">OCR Ativado</div>
+                            <div class="toggle-desc">Processa imagens e PDFs escaneados com Google Vision</div>
+                        </div>
+                        <label class="toggle"><input type="checkbox" id="cfg-ocr-ativo"><span
+                                class="toggle-slider"></span></label>
+                    </div>
+                    <div style="height:1rem"></div>
+                    <div class="form-grid two-col">
+                        <div class="form-field">
+                            <label>DPI das Imagens (OCR_DPI)</label>
+                            <input type="number" id="cfg-ocr-dpi" placeholder="150">
+                            <span class="field-hint">Qualidade do OCR — padrão: 150</span>
+                        </div>
+                        <div class="form-field">
+                            <label>Máx. Páginas por PDF (OCR_MAX_PAGINAS)</label>
+                            <input type="number" id="cfg-ocr-pages" placeholder="40">
+                            <span class="field-hint">Limite de páginas processadas por arquivo</span>
+                        </div>
+                    </div>
+                    <div class="btn-actions">
+                        <button class="btn btn-save" onclick="saveOCR()">💾 Salvar OCR</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TTS -->
+            <div class="section" id="section-tts">
+                <div class="page-header">
+                    <h1>Voz (TTS)</h1>
+                    <p>Configurações de texto-para-voz usando OpenAI TTS.</p>
+                </div>
+                <div class="card">
+                    <h3>🔊 Text-to-Speech</h3>
+                    <div class="toggle-row">
+                        <div>
+                            <div class="toggle-label">TTS Ativado</div>
+                            <div class="toggle-desc">Bot responde em áudio quando o usuário enviar áudio</div>
+                        </div>
+                        <label class="toggle"><input type="checkbox" id="cfg-tts-ativo"><span
+                                class="toggle-slider"></span></label>
+                    </div>
+                    <div style="height:1rem"></div>
+                    <div class="form-grid two-col">
+                        <div class="form-field">
+                            <label>Voz (TTS_VOICE)</label>
+                            <select id="cfg-tts-voice">
+                                <option value="alloy">alloy</option>
+                                <option value="echo">echo</option>
+                                <option value="fable">fable</option>
+                                <option value="onyx">onyx</option>
+                                <option value="nova">nova</option>
+                                <option value="shimmer">shimmer</option>
+                            </select>
+                            <span class="field-hint">Personalidade da voz do bot</span>
+                        </div>
+                        <div class="form-field">
+                            <label>Modelo TTS (TTS_MODEL)</label>
+                            <select id="cfg-tts-model">
+                                <option value="tts-1">tts-1 (rápido)</option>
+                                <option value="tts-1-hd">tts-1-hd (alta qualidade)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="btn-actions">
+                        <button class="btn btn-save" onclick="saveTTS()">💾 Salvar Voz</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROMPTS -->
+            <div class="section" id="section-prompts">
+                <div class="page-header">
+                    <h1>Prompt & IA</h1>
+                    <p>Edite o comportamento e personalidade do bot diretamente pelo painel.</p>
+                </div>
+                <div class="card">
+                    <h3>💡 Arquivos de Prompt</h3>
+                    <div class="prompt-tabs" id="prompt-tabs"></div>
+                    <div class="form-field">
+                        <textarea id="prompt-editor" placeholder="Carregando prompts…"></textarea>
+                    </div>
+                    <div class="btn-actions">
+                        <button class="btn btn-save" onclick="savePrompt()">💾 Salvar Prompt</button>
+                        <button class="btn btn-ghost" onclick="loadPrompts()">↺ Recarregar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SISTEMA & DEBUG -->
+            <div class="section" id="section-system">
+                <div class="page-header">
+                    <h1>Sistema & Debug</h1>
+                    <p>Configurações avançadas da infraestrutura e integrações.</p>
+                </div>
+                <div class="card">
+                    <h3>⚙️ Variáveis Globais do Sistema</h3>
+                    <div class="form-grid two-col">
+                        <div class="form-field">
+                            <label>Modo de Debug (Webhook)</label>
+                            <select id="cfg-debug">
+                                <option value="1">Ativado (Salva logs json)</option>
+                                <option value="0">Desativado</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label>Token do Ngrok</label>
+                            <input type="password" id="cfg-ngrok-token" placeholder="Insira o seu NGROK_AUTHTOKEN">
+                        </div>
+                        <div class="form-field">
+                            <label>Credenciais do Google</label>
+                            <input type="text" id="cfg-google-creds" placeholder="credentials.json">
+                            <span class="field-hint">Arquivo JSON de autenticação para o Google Drive</span>
+                        </div>
+                    </div>
+                    <div class="btn-actions">
+                        <button class="btn btn-save" onclick="saveSystem()">💾 Salvar Sistema</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- USERS -->
+            <div class="section" id="section-users">
+                <div class="page-header">
+                    <h1>Gerenciar Usuários</h1>
+                    <p>Apenas o usuário mestre pode adicionar ou remover Admins (máx. 3).</p>
+                </div>
+                <div class="card">
+                    <h3>👥 Usuários Cadastrados</h3>
+                    <table class="users-table" id="users-table">
+                        <thead>
+                            <tr>
+                                <th>Usuário</th>
+                                <th>Papel</th>
+                                <th>Cadastrado em</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-tbody"></tbody>
+                    </table>
+                </div>
+                <div class="card" id="add-user-card">
+                    <h3>➕ Adicionar Admin</h3>
+                    <div class="form-grid two-col">
+                        <div class="form-field">
+                            <label>Nome de usuário</label>
+                            <input type="text" id="new-username" placeholder="Admin1" autocomplete="off">
+                        </div>
+                        <div class="form-field">
+                            <label>Senha (mín. 6 chars)</label>
+                            <input type="password" id="new-password" placeholder="••••••••">
+                        </div>
+                    </div>
+                    <div class="btn-actions">
+                        <button class="btn btn-save" onclick="addUser()">➕ Adicionar</button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast"></div>
+
+    <script>
+        // ══════════════════════════════════════
+        //  STATE
+        // ══════════════════════════════════════
+        let TOKEN = localStorage.getItem('jota_token') || null;
+        let CURRENT_USER = JSON.parse(localStorage.getItem('jota_user') || 'null');
+        let _promptFiles = {};
+        let _activePrompt = null;
+        let _indexPollTimer = null;
+
+        // ══════════════════════════════════════
+        //  TOAST
+        // ══════════════════════════════════════
+        function toast(msg, type = 'info') {
+            const el = document.getElementById('toast');
+            const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+            el.className = `show ${type}`;
+            el.innerHTML = `<span>${icons[type] || ''}</span>${msg}`;
+            clearTimeout(el._t);
+            el._t = setTimeout(() => el.classList.remove('show'), 3500);
+        }
+
+        // ══════════════════════════════════════
+        //  API HELPERS
+        // ══════════════════════════════════════
+        async function api(method, path, body = null) {
+            const opts = { method, headers: { 'Content-Type': 'application/json' } };
+            if (TOKEN) opts.headers['Authorization'] = `Bearer ${TOKEN}`;
+            if (body) opts.body = JSON.stringify(body);
+            const res = await fetch(path, opts);
+            if (res.status === 401) { doLogout(); return null; }
+            return res;
+        }
+
+        // ══════════════════════════════════════
+        //  BOOT
+        // ══════════════════════════════════════
+        async function boot() {
+            const res = await fetch('/api/setup-status');
+            const data = await res.json();
+            if (!data.setup_done) {
+                showAuth('setup');
+                return;
+            }
+            if (TOKEN) {
+                // Validate token
+                const test = await api('GET', '/api/logs');
+                if (test && test.ok) { enterApp(); return; }
+                TOKEN = null; CURRENT_USER = null;
+                localStorage.removeItem('jota_token');
+                localStorage.removeItem('jota_user');
+            }
+            showAuth('login');
+        }
+
+        function showAuth(mode) {
+            document.getElementById('auth-screen').classList.add('visible');
+            document.getElementById('app').classList.remove('visible');
+            document.getElementById('setup-form').style.display = mode === 'setup' ? 'block' : 'none';
+            document.getElementById('login-form').style.display = mode === 'login' ? 'block' : 'none';
+        }
+
+        function enterApp() {
+            document.getElementById('auth-screen').classList.remove('visible');
+            document.getElementById('app').classList.add('visible');
+            // Set user info
+            const u = CURRENT_USER;
+            document.getElementById('user-name-display').textContent = u.username;
+            document.getElementById('user-role-display').textContent = u.role === 'master' ? '👑 Mestre' : '👤 Admin';
+            document.getElementById('user-avatar').textContent = u.username[0].toUpperCase();
+            if (u.role === 'master') document.getElementById('nav-users').style.display = 'flex';
+            // Load data
+            startPolling();
+            loadConfig();
+        }
+
+        // ══════════════════════════════════════
+        //  SETUP
+        // ══════════════════════════════════════
+        async function doSetup() {
+            const username = document.getElementById('setup-username').value.trim();
+            const pass = document.getElementById('setup-password').value;
+            const confirm = document.getElementById('setup-confirm').value;
+            const errEl = document.getElementById('setup-error');
+            errEl.style.display = 'none';
+            if (!username || pass.length < 6) { errEl.textContent = 'Usuário e senha (mín. 6 chars) obrigatórios.'; errEl.style.display = 'block'; return; }
+            if (pass !== confirm) { errEl.textContent = 'Senhas não coincidem.'; errEl.style.display = 'block'; return; }
+            const res = await fetch('/api/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password: pass }) });
+            if (res.ok) { toast('Usuário mestre criado! Faça login.', 'success'); showAuth('login'); }
+            else { const d = await res.json(); errEl.textContent = d.detail || 'Erro.'; errEl.style.display = 'block'; }
+        }
+
+        // ══════════════════════════════════════
+        //  LOGIN / LOGOUT
+        // ══════════════════════════════════════
+        async function doLogin() {
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            const errEl = document.getElementById('login-error');
+            const btn = document.getElementById('login-btn');
+            errEl.style.display = 'none';
+            btn.textContent = 'Entrando…'; btn.disabled = true;
+            const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+            btn.textContent = 'Entrar'; btn.disabled = false;
+            if (res.ok) {
+                const data = await res.json();
+                TOKEN = data.token; CURRENT_USER = { username: data.username, role: data.role };
+                localStorage.setItem('jota_token', TOKEN);
+                localStorage.setItem('jota_user', JSON.stringify(CURRENT_USER));
+                enterApp();
+            } else {
+                const d = await res.json();
+                errEl.textContent = d.detail || 'Credenciais inválidas.';
+                errEl.style.display = 'block';
+            }
+        }
+
+        function doLogout() {
+            TOKEN = null; CURRENT_USER = null;
+            localStorage.removeItem('jota_token');
+            localStorage.removeItem('jota_user');
+            clearInterval(window._pollInterval);
+            clearTimeout(_indexPollTimer);
+            document.getElementById('app').classList.remove('visible');
+            showAuth('login');
+        }
+
+        // ══════════════════════════════════════
+        //  NAVIGATION
+        // ══════════════════════════════════════
+        function show(name, el) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            document.getElementById('section-' + name).classList.add('active');
+            if (el) el.classList.add('active');
+            if (name === 'users') loadUsers();
+            if (name === 'prompts') loadPrompts();
+            if (name === 'drive') { pollIndex(); loadIndexedDocs(); }
+
+            // Se estiver no mobile, fecha o menu automaticamente ao clicar
+            if (window.innerWidth <= 768) {
+                toggleMobileMenu();
+            }
+        }
+
+        function toggleMobileMenu() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            if (sidebar) {
+                sidebar.classList.toggle('open');
+                if (sidebar.classList.contains('open')) {
+                    overlay.classList.add('visible');
+                } else {
+                    overlay.classList.remove('visible');
+                }
+            }
+        }
+
+        // ══════════════════════════════════════
+        //  POLLING (Logs + Status)
+        // ══════════════════════════════════════
+        function startPolling() {
+            fetchLogs(); fetchStatus(); fetchIndexStatus();
+            window._pollInterval = setInterval(() => { fetchLogs(); fetchStatus(); fetchIndexStatus(); }, 4000);
+        }
+
+        async function fetchLogs() {
+            const res = await api('GET', '/api/logs');
+            if (!res || !res.ok) return;
+            const { logs } = await res.json();
+            const html = (logs || []).map(l => {
+                const cls = l.includes('ERROR') ? 'log-error' : l.includes('WARN') ? 'log-warn' : 'log-info';
+                return `<div class="log-line ${cls}">${l}</div>`;
+            }).join('');
+            ['full-logs', 'mini-logs'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.innerHTML = html || '<div class="log-info">Sem logs ainda.</div>'; el.scrollTop = el.scrollHeight; }
+            });
+        }
+
+        async function fetchStatus() {
+            const res = await api('GET', '/api/status');
+            if (!res || !res.ok) return;
+            const d = await res.json();
+
+            // Nome da instância
+            const nameEl = document.getElementById('dash-instance-name');
+            if (nameEl) nameEl.textContent = d.instance_name || 'Instância Desconhecida';
+
+            // Badge de status
+            const badge = document.getElementById('dash-status-badge');
+            if (badge) {
+                const connected = d.evolution_api === 'Online';
+                badge.className = 'status-badge ' + (connected ? 'connected' : 'disconnected');
+                badge.textContent = connected ? '✅ Connected' : '❌ Disconnected';
+            }
+
+            // Estatísticas
+            const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v !== undefined && v !== null ? v.toLocaleString('pt-BR') : '—'; };
+            setVal('dash-contacts', d.contacts);
+            setVal('dash-chats', d.chats);
+            setVal('dash-messages', d.messages);
+        }
+
+        async function fetchIndexStatus() {
+            const res = await api('GET', '/api/index-status');
+            if (!res || !res.ok) return;
+            const d = await res.json();
+            const el = document.getElementById('stat-docs');
+            if (el) el.textContent = d.doc_count;
+        }
+
+        // ══════════════════════════════════════
+        //  CONFIG LOAD
+        // ══════════════════════════════════════
+        // Remove aspas simples/duplas residuais de valores vindos do .env
+        function cleanVal(v) {
+            if (!v) return '';
+            return v.replace(/^["']|["']$/g, '').trim();
+        }
+
+        async function loadConfig() {
+            const res = await api('GET', '/api/config');
+            if (!res || !res.ok) return;
+            const d = await res.json();
+            const set = (id, val) => { const e = document.getElementById(id); if (e) e.value = cleanVal(val) || ''; };
+            const setChk = (id, val) => { const e = document.getElementById(id); if (e) e.checked = val === '1' || val === true; };
+            const setSel = (id, val) => { const e = document.getElementById(id); if (e && val) e.value = cleanVal(val); };
+            // Drive
+            set('cfg-drive-ids', d.GOOGLE_DRIVE_FOLDER_IDS);
+            set('cfg-drive-file-ids', d.GOOGLE_DRIVE_FILE_IDS);
+            // Evolution
+            set('cfg-evo-url', d.EVOLUTION_API_URL);
+            set('cfg-evo-key', d.EVOLUTION_API_KEY);
+            set('cfg-evo-instance', d.EVOLUTION_INSTANCE_NAME);
+            set('cfg-webhook', d.WEBHOOK_URL);
+            // OpenAI
+            set('cfg-openai-key', d.OPENAI_API_KEY);
+            set('cfg-chunk-size', d.CHUNK_SIZE);
+            set('cfg-chunk-overlap', d.CHUNK_OVERLAP);
+            set('cfg-max-chunk', d.MAX_CHUNK_CHARS);
+            set('cfg-embed-batch', d.EMBED_BATCH_SIZE);
+            // OCR
+            setChk('cfg-ocr-ativo', d.OCR_ATIVADO);
+            set('cfg-ocr-dpi', d.OCR_DPI);
+            set('cfg-ocr-pages', d.OCR_MAX_PAGINAS);
+            // TTS
+            setChk('cfg-tts-ativo', d.TTS_ATIVADO);
+            setSel('cfg-tts-voice', d.TTS_VOICE);
+            setSel('cfg-tts-model', d.TTS_MODEL);
+            // System
+            setSel('cfg-debug', d.DEBUG_WEBHOOK);
+            set('cfg-ngrok-token', d.NGROK_AUTHTOKEN);
+            set('cfg-google-creds', d.GOOGLE_APPLICATION_CREDENTIALS);
+        }
+
+        // ══════════════════════════════════════
+        //  SAVE HELPERS
+        // ══════════════════════════════════════
+        async function postConfig(payload) {
+            const res = await api('POST', '/api/config', payload);
+            if (res && res.ok) toast('Configurações salvas!', 'success');
+            else toast('Erro ao salvar.', 'error');
+        }
+
+        function saveConfig(key, inputId) {
+            const val = document.getElementById(inputId).value.trim();
+            postConfig({ [key]: val });
+        }
+
+
+        function extractDriveId(raw) {
+            raw = raw.trim();
+            var m;
+            // URL de arquivo: /file/d/{id}
+            m = raw.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+            if (m) return m[1];
+            // URL de pasta: /folders/{id}
+            m = raw.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+            if (m) return m[1];
+            // id= no query string
+            m = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            if (m) return m[1];
+            // Assume ID puro
+            return raw;
+        }
+
+        function saveDriveFileIds() {
+            var raw = document.getElementById('cfg-drive-file-ids').value;
+            var ids = raw.split(',').map(function (s) { return extractDriveId(s); }).filter(Boolean);
+            // Atualiza o campo com IDs limpos
+            document.getElementById('cfg-drive-file-ids').value = ids.join(',');
+            postConfig({ GOOGLE_DRIVE_FILE_IDS: ids.join(',') });
+        }
+
+        function saveEvolution() {
+            postConfig({
+                EVOLUTION_API_URL: document.getElementById('cfg-evo-url').value.trim(),
+                EVOLUTION_API_KEY: document.getElementById('cfg-evo-key').value.trim(),
+                EVOLUTION_INSTANCE_NAME: document.getElementById('cfg-evo-instance').value.trim(),
+                WEBHOOK_URL: document.getElementById('cfg-webhook').value.trim()
+            });
+        }
+
+        async function applyEvolution() {
+            const payload = {
+                EVOLUTION_API_URL: document.getElementById('cfg-evo-url').value.trim(),
+                EVOLUTION_API_KEY: document.getElementById('cfg-evo-key').value.trim(),
+                EVOLUTION_INSTANCE_NAME: document.getElementById('cfg-evo-instance').value.trim(),
+                WEBHOOK_URL: document.getElementById('cfg-webhook').value.trim()
+            };
+            const notice = document.getElementById('evo-apply-notice');
+            if (notice) { notice.style.display = 'flex'; notice.textContent = '⏳ Aplicando configurações…'; }
+            const res = await api('POST', '/api/evolution/apply', payload);
+            if (res && res.ok) {
+                const d = await res.json();
+                toast('⚡ Configurações aplicadas! ' + (d.message || ''), 'success');
+                if (notice) { notice.textContent = '✅ ' + (d.message || 'Aplicado com sucesso.'); }
+                setTimeout(() => fetchStatus(), 1500);
+            } else {
+                toast('Erro ao aplicar configurações.', 'error');
+                if (notice) { notice.style.display = 'none'; }
+            }
+        }
+
+        async function doReconnect() {
+            const btn = document.getElementById('btn-dash-reconnect');
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ Reconectando…'; }
+            const res = await api('POST', '/api/evolution/reconnect');
+            if (res && res.ok) {
+                toast('🔄 Reconexão iniciada!', 'success');
+            } else {
+                toast('Erro ao reconectar.', 'error');
+            }
+            setTimeout(() => {
+                if (btn) { btn.disabled = false; btn.textContent = '🔄 Reconectar'; }
+                fetchStatus();
+            }, 3000);
+        }
+
+        async function doDisconnect() {
+            if (!confirm('Desconectar a instância WhatsApp?')) return;
+            const res = await api('POST', '/api/evolution/disconnect');
+            if (res && res.ok) {
+                toast('⛔ Instância desconectada.', 'info');
+            } else {
+                toast('Erro ao desconectar.', 'error');
+            }
+            setTimeout(() => fetchStatus(), 2000);
+        }
+
+        function saveOpenAI() {
+            postConfig({
+                OPENAI_API_KEY: document.getElementById('cfg-openai-key').value.trim(),
+                CHUNK_SIZE: document.getElementById('cfg-chunk-size').value,
+                CHUNK_OVERLAP: document.getElementById('cfg-chunk-overlap').value,
+                MAX_CHUNK_CHARS: document.getElementById('cfg-max-chunk').value,
+                EMBED_BATCH_SIZE: document.getElementById('cfg-embed-batch').value
+            });
+        }
+
+        function saveOCR() {
+            postConfig({
+                OCR_ATIVADO: document.getElementById('cfg-ocr-ativo').checked ? '1' : '0',
+                OCR_DPI: document.getElementById('cfg-ocr-dpi').value,
+                OCR_MAX_PAGINAS: document.getElementById('cfg-ocr-pages').value
+            });
+        }
+
+        function saveTTS() {
+            postConfig({
+                TTS_ATIVADO: document.getElementById('cfg-tts-ativo').checked ? '1' : '0',
+                TTS_VOICE: document.getElementById('cfg-tts-voice').value,
+                TTS_MODEL: document.getElementById('cfg-tts-model').value
+            });
+        }
+
+        function saveSystem() {
+            postConfig({
+                DEBUG_WEBHOOK: document.getElementById('cfg-debug').value,
+                NGROK_AUTHTOKEN: document.getElementById('cfg-ngrok-token').value.trim(),
+                GOOGLE_APPLICATION_CREDENTIALS: document.getElementById('cfg-google-creds').value.trim()
+            });
+        }
+
+        // ══════════════════════════════════════
+        //  RE-INDEXATION
+        // ══════════════════════════════════════
+        async function startReindex(rebuild) {
+            const res = await api('POST', '/api/reindex', { rebuild });
+            if (!res || !res.ok) { toast('Erro ao iniciar reindexação.', 'error'); return; }
+            toast(rebuild ? '🔄 Rebuild total iniciado em background!' : '⚡ Re-indexação incremental iniciada!', 'info');
+            // Mostra barra de progresso
+            const pw = document.getElementById('reindex-progress-wrap');
+            if (pw) pw.style.display = 'block';
+            pollIndex();
+        }
+
+        // Extrai file_id de URL do Drive ou retorna o valor diretamente
+        function extractDriveId(raw) {
+            // Suporta: /file/d/ID/view, /open?id=ID, /d/ID, ID puro
+            const patterns = [
+                /\/file\/d\/([a-zA-Z0-9_-]{25,})/,
+                /[?&]id=([a-zA-Z0-9_-]{25,})/,
+                /\/d\/([a-zA-Z0-9_-]{25,})/,
+                /^([a-zA-Z0-9_-]{25,})$/
+            ];
+            for (const p of patterns) {
+                const m = raw.trim().match(p);
+                if (m) return m[1];
+            }
+            return raw.trim(); // retorna como está (pode ser ID curto)
+        }
+
+        async function indexSingleFiles() {
+            const input = document.getElementById('single-file-input');
+            const raw = (input?.value || '').trim();
+            if (!raw) { toast('Cole ao menos um ID ou URL do Drive.', 'error'); return; }
+
+            // Extrai IDs de cada item separado por vírgula
+            const ids = raw.split(',').map(s => extractDriveId(s)).filter(Boolean).join(',');
+
+            const btn = document.getElementById('btn-index-single');
+            const statusBox = document.getElementById('single-status-box');
+
+            btn.disabled = true;
+            btn.textContent = '⏳ Indexando…';
+            statusBox.style.display = 'block';
+            statusBox.style.color = '#94a3b8';
+            statusBox.innerHTML = '⏳ Iniciando indexação…';
+
+            const res = await api('POST', '/api/reindex-single', { file_ids: ids });
+            if (!res || !res.ok) {
+                const err = res ? await res.text() : 'Sem resposta do servidor';
+                statusBox.style.color = '#fca5a5';
+                statusBox.innerHTML = '❌ Erro ao iniciar: ' + err;
+                btn.disabled = false; btn.textContent = '📥 Indexar';
+                return;
+            }
+
+            // Polling de status até finalizar (até 40 minutos para PDFs grandes)
+            let attempts = 0;
+            const maxAttempts = 1200; // 40 min com intervalo de 2s
+            const startTime = Date.now();
+            async function pollSingleStatus() {
+                attempts++;
+                if (attempts > maxAttempts) {
+                    statusBox.innerHTML = '⚠️ Tempo limite atingido. Verifique nos logs.';
+                    btn.disabled = false; btn.textContent = '📥 Indexar';
+                    return;
+                }
+                const sr = await api('GET', '/api/reindex-single-status');
+                if (!sr || !sr.ok) { setTimeout(pollSingleStatus, 2000); return; }
+                const d = await sr.json();
+
+                if (d.running) {
+                    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                    const mins = Math.floor(elapsed / 60);
+                    const secs = elapsed % 60;
+                    const tempo = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+                    statusBox.innerHTML = `⏳ Processando… (${tempo} decorridos — PDFs grandes podem levar até 20 min)`;
+                    setTimeout(pollSingleStatus, 2000);
+                    return;
+                }
+
+                btn.disabled = false; btn.textContent = '📥 Indexar';
+                const r = d.last_result;
+                if (!r) { statusBox.innerHTML = 'Aguardando resultado…'; return; }
+
+                if (!r.success && r.error) {
+                    statusBox.style.color = '#fca5a5';
+                    statusBox.innerHTML = `❌ Erro: ${r.error}`;
+                } else {
+                    statusBox.style.color = '#6ee7b7';
+                    const details = (r.details || []).map(item => {
+                        const icon = item.success ? '✅' : '❌';
+                        const info = item.success ? `${item.chunks} chunks — ${item.file}` : item.error;
+                        return `<div style="font-size:.76rem;color:#94a3b8;padding:2px 0">${icon} ${info}</div>`;
+                    }).join('');
+                    statusBox.innerHTML = `
+                        <strong style="color:#6ee7b7">✅ ${r.indexed}/${r.total} arquivo(s) indexado(s)</strong>
+                        — ${r.total_chunks} chunks totais
+                        ${details ? '<div style="margin-top:6px">' + details + '</div>' : ''}
+                    `;
+                    // Atualiza a contagem de docs
+                    fetchIndexStatus();
+                }
+            }
+            setTimeout(pollSingleStatus, 1500);
+        }
+
+        async function pollIndex() {
+            clearTimeout(_indexPollTimer);
+            const res = await api('GET', '/api/index-status');
+            if (!res || !res.ok) return;
+            const d = await res.json();
+            const box = document.getElementById('index-status-box');
+            const bar = document.getElementById('index-bar');
+            const btns = [document.getElementById('btn-reindex-inc'), document.getElementById('btn-reindex-full')];
+            const token = localStorage.getItem('jota_token');
+
+            // Busca progresso + logs em paralelo
+            async function fetchProgress() {
+                try {
+                    const pr = await fetch('/api/reindex-progress', { headers: { Authorization: 'Bearer ' + token } });
+                    if (pr.ok) {
+                        const prog = await pr.json();
+                        const fill = document.getElementById('reindex-progress-fill');
+                        const ptxt = document.getElementById('reindex-progress-text');
+                        if (fill) fill.style.width = (prog.pct || 0) + '%';
+                        if (ptxt && prog.total > 0) {
+                            ptxt.textContent = prog.processados + '/' + prog.total + ' — ' + (prog.arquivo || 'Processando...');
+                        }
+                    }
+                } catch (e) { }
+            }
+
+            async function fetchLogs() {
+                try {
+                    const lr = await fetch('/api/reindex-logs', { headers: { Authorization: 'Bearer ' + token } });
+                    if (!lr.ok) return;
+                    const data = await lr.json();
+                    const tbody = document.getElementById('reindex-log-tbody');
+                    const logWrap = document.getElementById('reindex-log-wrap');
+                    if (!tbody) return;
+                    const logs = data.logs || [];
+                    if (logs.length === 0) return;
+                    if (logWrap) logWrap.style.display = 'block';
+                    // Renderiza apenas novas linhas (scroll automático)
+                    tbody.innerHTML = logs.slice().reverse().map(l => {
+                        const statusIcon = l.status === 'ok' ? '✅' : l.status === 'vazio' ? '⚠️' : '❌';
+                        const statusColor = l.status === 'ok' ? '#22c55e' : l.status === 'vazio' ? '#f59e0b' : '#ef4444';
+                        const chars = l.chars > 0 ? l.chars.toLocaleString() : '—';
+                        const tempo = l.tempo_ms > 0 ? (l.tempo_ms > 999 ? (l.tempo_ms / 1000).toFixed(1) + 's' : l.tempo_ms + 'ms') : '—';
+                        const nome = l.nome || '?';
+                        const nomeCurto = nome.length > 40 ? nome.substring(0, 37) + '...' : nome;
+                        return `<tr style="border-top:1px solid rgba(255,255,255,0.05)">
+                            <td style="padding:5px 10px;color:#e2e8f0" title="${nome}">${nomeCurto}</td>
+                            <td style="padding:5px 8px;color:${statusColor};white-space:nowrap">${statusIcon} ${l.status}</td>
+                            <td style="padding:5px 8px;color:#94a3b8;white-space:nowrap">${chars}</td>
+                            <td style="padding:5px 8px;color:#94a3b8;white-space:nowrap">${tempo}</td>
+                        </tr>`;
+                    }).join('');
+                } catch (e) { }
+            }
+
+            if (d.running) {
+                document.getElementById('reindex-progress-wrap') && (document.getElementById('reindex-progress-wrap').style.display = 'block');
+                await Promise.all([fetchProgress(), fetchLogs()]);
+                if (box) box.innerHTML = `<span class="index-spinning">⚙️</span> Re-indexando… ${d.doc_count > 0 ? '(' + d.doc_count + ' docs até agora)' : ''}`;
+                if (bar) bar.style.width = '60%';
+                btns.forEach(b => { if (b) { b.disabled = true; b.style.opacity = '.5'; } });
+                _indexPollTimer = setTimeout(pollIndex, 2500);
+            } else {
+                // Finalizado — busca log final
+                await fetchLogs();
+                const pw = document.getElementById('reindex-progress-wrap');
+                const fill = document.getElementById('reindex-progress-fill');
+                const ptxt = document.getElementById('reindex-progress-text');
+                if (fill) fill.style.width = '100%';
+                const lr = d.last_result;
+                if (lr && lr.success) {
+                    if (box) box.innerHTML = `✅ Último resultado: <strong>${lr.docs} documentos</strong> indexados.`;
+                    if (ptxt) ptxt.textContent = lr.docs + ' documentos indexados ✓';
+                    if (bar) bar.style.width = '100%';
+                    setTimeout(() => { if (bar) bar.style.width = '0%'; if (pw) pw.style.display = 'none'; }, 5000);
+                    loadIndexedDocs();
+                } else if (lr && !lr.success) {
+                    if (box) box.innerHTML = `❌ Erro na reindexação: ${lr.error}`;
+                    if (ptxt) ptxt.textContent = 'Erro: ' + lr.error;
+                } else {
+                    if (box) box.innerHTML = `📚 Documentos no índice: <strong>${d.doc_count}</strong>`;
+                    if (pw) pw.style.display = 'none';
+                }
+                btns.forEach(b => { if (b) { b.disabled = false; b.style.opacity = '1'; } });
+                const statsDoc = document.getElementById('stat-docs');
+                if (statsDoc) statsDoc.textContent = d.doc_count;
+            }
+        }
+
+
+
+        // ══════════════════════════════════════
+        //  INDEXED DOCS
+        // ══════════════════════════════════════
+        async function loadIndexedDocs() {
+            const loading = document.getElementById('indexed-docs-loading');
+            const empty = document.getElementById('indexed-docs-empty');
+            const table = document.getElementById('indexed-docs-table');
+            const tbody = document.getElementById('indexed-docs-tbody');
+            if (!tbody) return;
+            if (loading) loading.style.display = 'block';
+            if (empty) empty.style.display = 'none';
+            if (table) table.style.display = 'none';
+            const res = await api('GET', '/api/indexed-docs');
+            if (!res || !res.ok) {
+                if (loading) loading.textContent = 'Erro ao carregar.';
+                return;
+            }
+            const { docs } = await res.json();
+            if (loading) loading.style.display = 'none';
+            if (!docs || docs.length === 0) {
+                if (empty) empty.style.display = 'block';
+                return;
+            }
+
+            // Sort docs alphabetically by source/name
+            docs.sort((a, b) => {
+                const nameA = a.source ? a.source.replace(/\\/g, '/').split('/').pop().toLowerCase() : '';
+                const nameB = b.source ? b.source.replace(/\\/g, '/').split('/').pop().toLowerCase() : '';
+                return nameA.localeCompare(nameB);
+            });
+
+            tbody.innerHTML = docs.map(function (doc) {
+                const parts = doc.source.replace(/\\/g, '/').split('/');
+                const name = parts[parts.length - 1] || doc.source;
+                const modified = doc.modifiedTime ? new Date(doc.modifiedTime).toLocaleDateString('pt-BR') : '-';
+                const safeId = encodeURIComponent(doc.id);
+                const safeName = name.replace(/"/g, '&quot;');
+                return '<tr>' +
+                    '<td title="' + safeName + '" style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + safeName + '</td>' +
+                    '<td style="white-space:nowrap">' + modified + '</td>' +
+                    '<td><button class="btn btn-danger btn-sm" onclick="deleteIndexedDoc(decodeURIComponent(&quot;' + safeId + '&quot;),&quot;' + safeName + '&quot;)">&#128465; Remover</button></td>' +
+                    '</tr>';
+            }).join('');
+            if (table) table.style.display = 'table';
+        }
+
+        async function deleteIndexedDoc(fileId, name) {
+            if (!confirm('Remover ' + name + ' do indice? O arquivo continua no Drive.')) return;
+            const res = await api('DELETE', '/api/indexed-docs/' + encodeURIComponent(fileId));
+            if (res && res.ok) {
+                const d = await res.json();
+                toast(d.message || 'Removido do indice.', 'success');
+                loadIndexedDocs();
+                fetchIndexStatus();
+            } else {
+                toast('Erro ao remover documento.', 'error');
+            }
+        }
+
+        // ══════════════════════════════════════
+        //  PROMPTS
+        // ══════════════════════════════════════
+        async function loadPrompts() {
+            const res = await api('GET', '/api/prompts');
+            if (!res || !res.ok) return;
+            const { prompts } = await res.json();
+            _promptFiles = prompts;
+            const tabsEl = document.getElementById('prompt-tabs');
+            tabsEl.innerHTML = '';
+            const files = Object.keys(prompts);
+            if (!files.length) { tabsEl.innerHTML = '<span style="color:var(--muted)">Nenhum arquivo de prompt encontrado.</span>'; return; }
+            files.forEach((f, i) => {
+                const tab = document.createElement('div');
+                tab.className = 'prompt-tab' + (i === 0 ? ' active' : '');
+                tab.textContent = f;
+                tab.onclick = () => {
+                    document.querySelectorAll('.prompt-tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    _activePrompt = f;
+                    document.getElementById('prompt-editor').value = _promptFiles[f];
+                };
+                tabsEl.appendChild(tab);
+                if (i === 0) { _activePrompt = f; document.getElementById('prompt-editor').value = prompts[f]; }
+            });
+        }
+
+        async function savePrompt() {
+            if (!_activePrompt) { toast('Selecione um arquivo de prompt.', 'error'); return; }
+            const content = document.getElementById('prompt-editor').value;
+            const res = await api('POST', `/api/prompts/${_activePrompt}`, { content });
+            if (res && res.ok) toast('Prompt salvo!', 'success');
+            else toast('Erro ao salvar prompt.', 'error');
+        }
+
+        // ══════════════════════════════════════
+        //  USERS
+        // ══════════════════════════════════════
+        async function loadUsers() {
+            const res = await api('GET', '/api/users');
+            if (!res || !res.ok) return;
+            const { users } = await res.json();
+            const tbody = document.getElementById('users-tbody');
+            tbody.innerHTML = users.map(u => `
+    <tr>
+      <td><strong>${u.username}</strong></td>
+      <td><span class="role-badge ${u.role === 'master' ? 'role-master' : 'role-guest'}">${u.role === 'master' ? '👑 Mestre' : '👤 Admin'}</span></td>
+      <td style="color:var(--muted)">${u.created_at ? u.created_at.split('T')[0] : '—'}</td>
+      <td>${u.role !== 'master' ? `<button class="btn btn-danger btn-sm" onclick="removeUser(${u.id})">🗑 Remover</button>` : '<span style="color:var(--muted);font-size:.8rem">—</span>'}</td>
+    </tr>
+  `).join('');
+            // Show/hide add form based on guest count
+            const guestCount = users.filter(u => u.role === 'guest').length;
+            const addCard = document.getElementById('add-user-card');
+            if (addCard) addCard.style.display = guestCount >= 3 ? 'none' : 'block';
+        }
+
+        async function addUser() {
+            const username = document.getElementById('new-username').value.trim();
+            const password = document.getElementById('new-password').value;
+            if (!username || password.length < 6) { toast('Usuário e senha (mín. 6 chars) obrigatórios.', 'error'); return; }
+            const res = await api('POST', '/api/users', { username, password });
+            if (res && res.ok) {
+                toast(`Usuário "${username}" adicionado!`, 'success');
+                document.getElementById('new-username').value = '';
+                document.getElementById('new-password').value = '';
+                loadUsers();
+            } else {
+                const d = await res.json();
+                toast(d.detail || 'Erro ao adicionar.', 'error');
+            }
+        }
+
+        async function removeUser(id) {
+            if (!confirm('Remover este usuário?')) return;
+            const res = await api('DELETE', `/api/users/${id}`);
+            if (res && res.ok) { toast('Usuário removido.', 'success'); loadUsers(); }
+            else toast('Erro ao remover.', 'error');
+        }
+
+        // ══════════════════════════════════════
+        //  INIT
+        // ══════════════════════════════════════
+        boot();
+
+        // ── APRENDER LOCAL ────────────────────────────────────────────────────────
+        async function learnLocalFiles() {
+            const btn = document.getElementById('btn-learn-local');
+            const status = document.getElementById('learn-local-status');
+            const force = document.getElementById('learn-local-force')?.checked || false;
+
+            if (!btn || !status) return;
+
+            btn.disabled = true;
+            btn.textContent = '⏳ Processando...';
+            status.style.display = 'block';
+            status.style.color = '#fcd34d';
+            status.textContent = '🔄 Indexando arquivos locais... aguarde.';
+
+            try {
+                const r = await api('POST', '/api/index-local', { force });
+                if (!r) {
+                    status.style.color = '#fca5a5';
+                    status.textContent = '❌ Erro de Autenticação.';
+                    btn.disabled = false;
+                    return;
+                }
+                if (!r.ok) {
+                    const errText = await r.text();
+                    status.style.color = '#fca5a5';
+                    status.textContent = '❌ Erro do Servidor: ' + errText;
+                    btn.disabled = false;
+                    return;
+                }
+                const data = await r.json();
+                if (data && data.status === 'running') {
+                    status.textContent = '⏳ ' + data.message;
+                    return;
+                }
+                // Polling até concluir
+                const poll = setInterval(async () => {
+                    try {
+                        const s = await api('GET', '/api/index-local-status');
+                        if (!s.running && s.result) {
+                            clearInterval(poll);
+                            if (s.result.success) {
+                                status.style.color = '#6ee7b7';
+                                status.textContent = '✅ ' + (s.result.message || 'Concluído!');
+                            } else {
+                                status.style.color = '#fca5a5';
+                                status.textContent = '❌ Erro: ' + (s.result.error || 'desconhecido');
+                            }
+                            btn.disabled = false;
+                            btn.textContent = '🧠 Aprender Local';
+                        }
+                    } catch (e) {
+                        clearInterval(poll);
+                        status.style.color = '#fca5a5';
+                        status.textContent = '❌ Falha ao verificar status.';
+                        btn.disabled = false;
+                        btn.textContent = '🧠 Aprender Local';
+                    }
+                }, 3000);
+            } catch (e) {
+                status.style.color = '#fca5a5';
+                status.textContent = '❌ Erro: ' + String(e);
+                btn.disabled = false;
+                btn.textContent = '🧠 Aprender Local';
+            }
+        }
+
+        // ── SCHEDULER CONTROL ──────────────────────────────────────────────────────
+        async function loadSchedulerStatus() {
+            try {
+                const r = await apiFetch('/api/scheduler-status');
+                if (r.status !== 'ok') return;
+                const s = r.scheduler;
+                // Badge
+                const badge = document.getElementById('sched-badge');
+                if (badge) {
+                    if (s.enabled) {
+                        badge.textContent = '● Ativo';
+                        badge.style.background = 'rgba(16,185,129,.15)';
+                        badge.style.color = '#6ee7b7';
+                        badge.style.border = '1px solid rgba(16,185,129,.3)';
+                    } else {
+                        badge.textContent = '○ Desligado';
+                        badge.style.background = 'rgba(239,68,68,.12)';
+                        badge.style.color = '#fca5a5';
+                        badge.style.border = '1px solid rgba(239,68,68,.25)';
+                    }
+                }
+                // Toggle
+                const tog = document.getElementById('sched-toggle');
+                if (tog) tog.checked = s.enabled;
+                // Intervalo
+                const inp = document.getElementById('sched-interval');
+                if (inp && !inp._dirty) inp.value = s.interval_hours;
+                // Status da ultima execucao
+                const lastRun = document.getElementById('sched-last-run');
+                const lastSt = document.getElementById('sched-last-status');
+                if (lastRun) {
+                    if (s.last_run) {
+                        const d = new Date(s.last_run);
+                        lastRun.textContent = d.toLocaleString('pt-BR');
+                        if (lastSt) {
+                            lastSt.textContent = s.last_status === 'ok' ? '✅ ' + s.last_message : '❌ ' + s.last_message;
+                            lastSt.style.color = s.last_status === 'ok' ? '#6ee7b7' : '#fca5a5';
+                        }
+                    } else {
+                        lastRun.textContent = 'Ainda não executou';
+                    }
+                }
+                // Proxima execucao
+                const nextRun = document.getElementById('sched-next-run');
+                if (nextRun) {
+                    if (s.next_run && s.enabled) {
+                        const d = new Date(s.next_run);
+                        nextRun.textContent = d.toLocaleString('pt-BR');
+                    } else {
+                        nextRun.textContent = 'Agendamento pausado';
+                    }
+                }
+            } catch (e) { console.warn('[Scheduler]', e); }
+        }
+
+        async function toggleScheduler(enabled) {
+            const msg = document.getElementById('sched-msg');
+            try {
+                const r = await apiFetch('/api/scheduler-toggle', 'POST', { enabled });
+                if (r.status === 'ok') {
+                    showSchedMsg(enabled ? '✅ Reindexação automática ativada' : '⏸ Reindexação automática pausada',
+                        enabled ? '#6ee7b7' : '#fcd34d');
+                    loadSchedulerStatus();
+                } else {
+                    showSchedMsg('❌ ' + (r.message || 'Erro'), '#fca5a5');
+                }
+            } catch (e) { showSchedMsg('❌ Falha: ' + e, '#fca5a5'); }
+        }
+
+        async function saveSchedulerInterval() {
+            const inp = document.getElementById('sched-interval');
+            const hours = parseFloat(inp ? inp.value : 6);
+            if (isNaN(hours) || hours < 0.5) {
+                showSchedMsg('❌ Informe um intervalo válido (mín. 0.5h)', '#fca5a5'); return;
+            }
+            try {
+                const r = await apiFetch('/api/scheduler-interval', 'POST', { hours });
+                if (r.status === 'ok') {
+                    showSchedMsg(`✅ Intervalo salvo: ${hours}h — próxima execução recalculada`, '#6ee7b7');
+                    if (inp) inp._dirty = false;
+                    loadSchedulerStatus();
+                } else {
+                    showSchedMsg('❌ ' + (r.message || 'Erro'), '#fca5a5');
+                }
+            } catch (e) { showSchedMsg('❌ Falha: ' + e, '#fca5a5'); }
+        }
+
+        function showSchedMsg(text, color) {
+            const el = document.getElementById('sched-msg');
+            if (!el) return;
+            el.textContent = text;
+            el.style.display = 'block';
+            el.style.color = color;
+            el.style.background = 'rgba(255,255,255,.04)';
+            el.style.border = '1px solid rgba(255,255,255,.08)';
+            setTimeout(() => { el.style.display = 'none'; }, 5000);
+        }
+
+        // Marca intervalo como dirty quando usuario edita manualmente
+        document.addEventListener('DOMContentLoaded', () => {
+            const inp = document.getElementById('sched-interval');
+            if (inp) inp.addEventListener('input', () => { inp._dirty = true; });
+        });
+
+        // Poll do scheduler a cada 15s quando na seção drive
+        setInterval(() => {
+            const sec = document.getElementById('section-drive');
+            if (sec && sec.classList.contains('active')) loadSchedulerStatus();
+        }, 15000);
+
+        // Chama ao abrir a secao drive
+        const _origShow = typeof show === 'function' ? show : null;
+        if (_origShow) {
+            window._showWrapped = true;
+        }
+
+        // ── UPLOAD DIRETO ────────────────────────────────────────────────────────────
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const dt = e.dataTransfer;
+            const files = dt.files;
+
+            if (files && files.length > 0) {
+                const input = document.getElementById('localUploadInput');
+                // Use a DataTransfer object to assign files to the input
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(files[0]);
+                input.files = dataTransfer.files;
+
+                updateDropzoneUI(files[0].name);
+            }
+        }
+
+        function handleFileSelect(event) {
+            const files = event.target.files;
+            if (files && files.length > 0) {
+                updateDropzoneUI(files[0].name);
+            }
+        }
+
+        function updateDropzoneUI(fileName) {
+            const dt = document.getElementById('dropzone-text');
+            const ds = document.getElementById('dropzone-subtext');
+            const btn = document.getElementById('btn-upload-file');
+
+            if (dt) {
+                dt.textContent = "Arquivo selecionado: " + fileName;
+                dt.style.color = '#818cf8';
+            }
+            if (ds) {
+                ds.textContent = "Clique em 'Enviar e Aprender' para processar";
+            }
+            if (btn) {
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                btn.style.cursor = 'pointer';
+            }
+        }
+
+        async function uploadLocalFile() {
+            const input = document.getElementById('localUploadInput');
+            const btn = document.getElementById('btn-upload-file');
+            const status = document.getElementById('upload-status-box');
+
+            if (!input || !input.files || input.files.length === 0) {
+                toast('Selecione um arquivo primeiro.', 'error');
+                return;
+            }
+
+            const file = input.files[0];
+            const token = localStorage.getItem('jota_token');
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="index-spinning">⚙️</span> Lendo...';
+            status.style.display = 'block';
+            status.style.color = '#fcd34d';
+            status.textContent = `🔄 Transferindo e processando '${file.name}'. Aguarde (grandes PDFs levam até 10s)...`;
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const res = await fetch('/api/upload', {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token },
+                    body: formData
+                });
+
+                if (res.ok) {
+                    try {
+                        const data = await res.json();
+                        if (data && data.status === 'success') {
+                            status.style.color = '#6ee7b7';
+                            status.innerHTML = `✅ <strong>${data.message || 'Sucesso'}</strong> (${file.name})`;
+                            toast('Arquivo aprendido com sucesso!', 'success');
+                            input.value = ''; // reseta
+                            fetchIndexStatus(); // atualiza docs na tela
+                            if (typeof loadIndexedDocs === 'function') loadIndexedDocs();
+                        } else {
+                            status.style.color = '#fca5a5';
+                            status.textContent = '❌ Erro: ' + ((data && data.message) || 'Falha ao processar.');
+                            toast((data && data.message) || 'Erro', 'error');
+                        }
+                    } catch (e) {
+                        status.style.color = '#fca5a5';
+                        status.textContent = '❌ Erro ao decodificar a resposta do servidor.';
+                    }
+                } else {
+                    const text = await res.text();
+                    status.style.color = '#fca5a5';
+                    status.textContent = '❌ Erro do Servidor: ' + text;
+                }
+            } catch (err) {
+                status.style.color = '#fca5a5';
+                status.textContent = '❌ Erro de conexão: ' + String(err);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '📤 Enviar e Aprender';
+            }
+        }
+
+    </script>
+
+</body>
+
+</html>

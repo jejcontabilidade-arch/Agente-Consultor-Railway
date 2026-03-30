@@ -1,0 +1,51 @@
+# --- API & Web ---
+fastapi
+uvicorn
+python-multipart
+requests
+httpx
+python-dotenv
+pydantic
+starlette
+
+# --- LangChain & RAG ---
+langchain==0.3.0
+langchain-openai==0.2.0
+langchain-community==0.3.0
+langchain-text-splitters==0.3.0
+langchain-google-community[drive]
+faiss-cpu
+tiktoken
+
+# --- Google APIs ---
+google-api-python-client
+google-auth-httplib2
+google-auth-oauthlib
+
+# --- Document Processing ---
+pdfplumber
+PyMuPDF
+pillow
+google-cloud-vision
+python-docx
+openpyxl
+beautifulsoup4
+pyyaml
+python-pptx
+odfpy
+pandas
+
+# --- Auth ---
+bcrypt
+passlib[bcrypt]
+python-jose[cryptography]
+
+# --- RAG Avançado ---
+rank-bm25>=0.2.2
+flashrank>=0.2.9
+easyocr>=1.7.0
+sentence-transformers>=2.6.0
+docling>=1.0.0
+
+# --- Sistema / Monitoramento ---
+psutil>=5.9.0

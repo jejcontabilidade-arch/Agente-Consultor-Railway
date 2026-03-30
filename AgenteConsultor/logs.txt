@@ -1,0 +1,1 @@
+{"running":false,"last_result":null,"doc_count":10}

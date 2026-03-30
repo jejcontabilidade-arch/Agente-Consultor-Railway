@@ -1,0 +1,309 @@
+"""
+index_local.py — Indexador Incremental de Arquivos Locais do JOTA
+
+Varre faiss_index/ em busca de arquivos .md e .json NOVOS ou MODIFICADOS
+e os adiciona ao índice FAISS sem reconstruir tudo.
+
+Como usar:
+    python index_local.py               # indexa só os arquivos novos/modificados
+    python index_local.py --force       # reindexar todos os arquivos locais
+    python index_local.py --dry-run     # mostra o que seria indexado sem indexar
+
+Rastreamento:
+    O script mantém faiss_index/_local_meta.json com o hash de modificação
+    de cada arquivo. Só processa arquivos cujo mtime ou tamanho mudou.
+
+Vantagem:
+    - Muito mais rápido que rebuild completo
+    - Seguro: nunca apaga dados do Drive do índice
+    - Ideal para adicionar .md/.json de conhecimento incremental
+"""
+
+import os
+import sys
+import json
+import hashlib
+import argparse
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from src.config import VECTOR_STORE_PATH, INDEX_META_FILENAME, CHUNK_SIZE, CHUNK_OVERLAP, MAX_CHUNK_CHARS, EMBED_BATCH_SIZE
+
+# ── Constantes ────────────────────────────────────────────────────────────────
+LOCAL_META_FILE = os.path.join(VECTOR_STORE_PATH, "_local_meta.json")
+
+# Arquivos/pastas a ignorar
+IGNORAR_ARQUIVOS  = {INDEX_META_FILENAME, "_local_meta.json", "_financial_meta.json"}
+IGNORAR_PREFIXOS  = ("_",)
+IGNORAR_EXTENSOES = {".faiss", ".pkl", ".py", ".log"}
+
+
+# ── Funções auxiliares ────────────────────────────────────────────────────────
+
+def _file_hash(path: str) -> str:
+    """Gera hash composto de mtime + tamanho — rápido e confiável."""
+    stat = os.stat(path)
+    return f"{stat.st_mtime:.0f}_{stat.st_size}"
+
+
+def _load_local_meta() -> dict:
+    if os.path.exists(LOCAL_META_FILE):
+        with open(LOCAL_META_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {}
+
+
+def _save_local_meta(meta: dict):
+    os.makedirs(VECTOR_STORE_PATH, exist_ok=True)
+    with open(LOCAL_META_FILE, "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=2)
+
+
+def _varrer_arquivos() -> list[dict]:
+    """Retorna lista de dicts com info de cada arquivo .md/.json em faiss_index/."""
+    arquivos = []
+    for root, dirs, files in os.walk(VECTOR_STORE_PATH):
+        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        for filename in files:
+            # Filtros
+            if filename in IGNORAR_ARQUIVOS:
+                continue
+            if any(filename.startswith(p) for p in IGNORAR_PREFIXOS):
+                continue
+            ext = os.path.splitext(filename)[1].lower()
+            if ext in IGNORAR_EXTENSOES:
+                continue
+            if ext not in (".md", ".json", ".txt"):
+                continue
+
+            path = os.path.join(root, filename)
+            rel  = os.path.relpath(path, VECTOR_STORE_PATH)
+            arquivos.append({
+                "path":    path,
+                "rel":     rel,
+                "ext":     ext,
+                "hash":    _file_hash(path),
+                "em_financial": "financial_memories" in root,
+            })
+    return arquivos
+
+
+def _doc_para_texto(path: str, rel: str, ext: str) -> str | None:
+    """Converte arquivo em texto para embedding."""
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            content = f.read()
+
+        if ext == ".json":
+            data = json.loads(content)
+
+            # FAQ financeiro: expande para P&R legíveis
+            if isinstance(data, dict) and "perguntas_e_respostas" in data:
+                linhas = [f"# {data.get('descricao', 'FAQ Financeiro')}"]
+                for campo, valor in data.items():
+                    if campo == "perguntas_e_respostas":
+                        linhas.append("\n## Perguntas e Respostas")
+                        for qa in valor:
+                            linhas.append(f"P: {qa['pergunta']}")
+                            linhas.append(f"R: {qa['resposta']}\n")
+                    elif isinstance(valor, dict):
+                        linhas.append(f"\n## {campo.replace('_',' ').title()}")
+                        for k, v in valor.items():
+                            linhas.append(f"{k.replace('_',' ')}: {v}")
+                return "\n".join(linhas)
+
+            # JSON genérico
+            return f"DADOS: {rel}\n{json.dumps(data, indent=2, ensure_ascii=False)}"
+
+        else:  # .md
+            return content if len(content.strip()) >= 20 else None
+
+    except Exception as e:
+        print(f"  [ERRO] Não foi possível ler {rel}: {e}")
+        return None
+
+
+# ── Função principal ──────────────────────────────────────────────────────────
+
+def index_local_files(force: bool = False, dry_run: bool = False) -> int:
+    """
+    Indexa arquivos locais novos ou modificados no faiss_index/.
+
+    Retorna: número de arquivos indexados.
+    """
+    from langchain.schema import Document
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+    print("=" * 60)
+    print("JOTA — Indexador Incremental de Arquivos Locais")
+    print("=" * 60)
+
+    # 1. Carrega rastreamento de arquivos já indexados
+    local_meta = _load_local_meta() if not force else {}
+
+    # 2. Varre o diretório
+    todos      = _varrer_arquivos()
+    novos      = [a for a in todos if a["hash"] != local_meta.get(a["rel"], {}).get("hash")]
+    ignorados  = len(todos) - len(novos)
+
+    print(f"\nArquivos encontrados: {len(todos)}")
+    print(f"  Já indexados (ignorando): {ignorados}")
+    print(f"  Novos ou modificados:     {len(novos)}")
+
+    if not novos:
+        print("\nNenhum arquivo novo. Índice já está atualizado!")
+        return 0
+
+    print("\nArquivos a indexar:")
+    for a in novos:
+        flag = "[NOVO]" if a["rel"] not in local_meta else "[MODIFICADO]"
+        print(f"  {flag} {a['rel']}")
+
+    if dry_run:
+        print("\n[dry-run] Nenhuma alteração feita.")
+        return len(novos)
+
+    # 3. Carrega FAISS existente
+    print("\nCarregando índice FAISS...")
+    try:
+        from langchain_community.embeddings import HuggingFaceEmbeddings
+        embeddings = HuggingFaceEmbeddings(
+            model_name="sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+            model_kwargs={"device": "cpu"},
+            encode_kwargs={"normalize_embeddings": True},
+        )
+        print("  Embeddings: HuggingFace (local, gratuito)")
+    except Exception:
+        from langchain_openai import OpenAIEmbeddings
+        from src.config import OPENAI_API_KEY
+        embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY)
+        print("  Embeddings: OpenAI (fallback)")
+
+    from langchain_community.vectorstores import FAISS
+
+    if os.path.exists(VECTOR_STORE_PATH):
+        vs = FAISS.load_local(VECTOR_STORE_PATH, embeddings, allow_dangerous_deserialization=True)
+        print(f"  Índice carregado com {vs.index.ntotal} vetores.")
+    else:
+        vs = None
+        print("  Índice novo (primeiro uso).")
+
+    # 4. Processa e indexa cada arquivo
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP,
+    )
+
+    indexados = 0
+    for a in novos:
+        print(f"\n  Processando: {a['rel']}")
+        texto = _doc_para_texto(a["path"], a["rel"], a["ext"])
+        if not texto:
+            print("    Ignorado (vazio ou inválido)")
+            continue
+
+        tipo = "memoria_financeira" if a["em_financial"] else "conhecimento_local"
+        doc  = Document(
+            page_content=texto,
+            metadata={
+                "source": a["rel"],
+                "type":   tipo,
+                "id":     f"local_{a['rel']}",
+            }
+        )
+
+        chunks = splitter.split_documents([doc])
+        # Garante limite de chars por chunk
+        chunks_safe = []
+        for ch in chunks:
+            if len(ch.page_content) <= MAX_CHUNK_CHARS:
+                chunks_safe.append(ch)
+            else:
+                for i in range(0, len(ch.page_content), MAX_CHUNK_CHARS):
+                    part = Document(page_content=ch.page_content[i:i+MAX_CHUNK_CHARS], metadata=ch.metadata)
+                    chunks_safe.append(part)
+
+        print(f"    {len(chunks_safe)} chunks gerados | tipo: {tipo}")
+        t0 = time.time()
+
+        for i in range(0, len(chunks_safe), EMBED_BATCH_SIZE):
+            lote = chunks_safe[i:i + EMBED_BATCH_SIZE]
+            if vs is None:
+                vs = FAISS.from_documents(lote, embeddings)
+            else:
+                vs.add_documents(lote)
+
+        elapsed = time.time() - t0
+        print(f"    Embeddings gerados em {elapsed:.1f}s")
+
+        # Atualiza rastreamento
+        local_meta[a["rel"]] = {"hash": a["hash"], "chunks": len(chunks_safe)}
+        indexados += 1
+
+    if vs is None:
+        print("\nNenhum chunk gerado.")
+        return 0
+
+    # 5. Salva índice e meta
+    print("\nSalvando índice FAISS atualizado...")
+    vs.save_local(VECTOR_STORE_PATH)
+    _save_local_meta(local_meta)
+
+    # 5.1 Atualiza index_meta.json para que o painel (UI) exiba os arquivos locais
+    try:
+        from src.config import INDEX_META_FILENAME
+        import datetime
+        meta_path = os.path.join(VECTOR_STORE_PATH, INDEX_META_FILENAME)
+        global_meta = {}
+        if os.path.exists(meta_path):
+            with open(meta_path, "r", encoding="utf-8") as f:
+                try:
+                    global_meta = json.load(f)
+                except json.JSONDecodeError:
+                    pass
+        
+        for a in novos:
+            mtime = os.stat(a["path"]).st_mtime
+            mod_time = datetime.datetime.fromtimestamp(mtime).isoformat() + "Z"
+            # Usa o mesmo ID de deleção
+            file_id = f"local_{a['rel']}"
+            global_meta[file_id] = {
+                "source": a["rel"],
+                "modifiedTime": mod_time
+            }
+            
+        with open(meta_path, "w", encoding="utf-8") as f:
+            json.dump(global_meta, f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        print(f"  [AVISO] Erro ao atualizar {INDEX_META_FILENAME}: {e}")
+
+    # 6. Invalida cache em memória se o sistema estiver rodando
+    try:
+        from src.rag import invalidate_cache
+        invalidate_cache()
+        print("Cache em memória invalidado.")
+    except Exception:
+        pass
+
+    print(f"\n{'='*60}")
+    print(f"CONCLUÍDO: {indexados} arquivo(s) indexado(s).")
+    print(f"Total de vetores no índice: {vs.index.ntotal}")
+    print(f"{'='*60}")
+    print("\nReinicie o main.py para ativar o novo índice no bot.")
+
+    return indexados
+
+
+# ── CLI ───────────────────────────────────────────────────────────────────────
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        description="Indexa arquivos .md e .json locais no FAISS do JOTA de forma incremental."
+    )
+    parser.add_argument("--force",   action="store_true", help="Reindexar todos os arquivos (ignora rastreamento)")
+    parser.add_argument("--dry-run", action="store_true", help="Mostra o que seria indexado sem fazer nada")
+    args = parser.parse_args()
+
+    n = index_local_files(force=args.force, dry_run=args.dry_run)
+    sys.exit(0 if n >= 0 else 1)

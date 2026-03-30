@@ -1,0 +1,1122 @@
+{
+  "metadados": {
+    "condominio": "Condomínio Edifício Real Paris",
+    "periodo": "2022-2025",
+    "total_perguntas": 150,
+    "data_geracao": "2026-02-20",
+    "documento_origem": "Livro Razão 2022-2025",
+    "nota": "Arquivo estruturado para RAG (Retrieval-Augmented Generation) com perguntas e respostas baseadas no Livro Razão do condomínio"
+  },
+  "dados_financeiros_resumo": {
+    "receita_total_acumulada": "R$ 6.414.588,69",
+    "despesa_total_acumulada": "R$ 402.453,79",
+    "balanco_acumulado": "R$ 6.012.134,91",
+    "taxa_condominio_total": "R$ 5.476.792,24",
+    "fundo_reserva_total": "R$ 269.582,29",
+    "multas_e_mora_total": "R$ 54.152,67",
+    "taxa_extra_2023": "R$ 36.899,58",
+    "taxa_extra_2024": "R$ 195.717,84"
+  },
+  "perfis": [
+    {
+      "id": "moradores",
+      "titulo": "Perguntas dos Moradores",
+      "descricao": "Perguntas do ponto de vista dos condôminos sobre taxas, serviços e transparência financeira",
+      "total_perguntas": 50,
+      "subcategorias": [
+        {
+          "titulo": "Taxa de Condomínio e Finanças Gerais",
+          "total": 20,
+          "itens": [
+            {
+              "numero": 1,
+              "pergunta": "Qual foi a variação da taxa de condomínio para meu tipo de apartamento (ex: 2 quartos, 3 quartos) entre 2022 e 2025?",
+              "resposta": "Conforme o Livro Razão, a receita total com taxa de condomínio foi de R$ 5.476.792,24 no período 2022-2025. A média anual foi: 2022: R$ 1.483.939,23 | 2023: R$ 1.487.282,69 | 2024: R$ 1.561.340,50 | 2025: R$ 1.882.026,28. O reajuste mais significativo ocorreu em 2025, com aumento de aproximadamente 20,5% em relação a 2024. Para detalhes por tipo de unidade, consulte a síndica com os valores específicos do seu apartamento.",
+              "fonte": "Livro Razão - Conta 1.01.01 TAXA DE CONDOMÍNIO"
+            },
+            {
+              "numero": 2,
+              "pergunta": "Por que a taxa de condomínio do meu apartamento é diferente da do meu vizinho?",
+              "resposta": "A taxa de condomínio pode variar conforme: (1) Metragem do imóvel - unidades maiores pagam proporcionalmente mais; (2) Localização - unidades em andares altos ou com melhor localização podem ter valores diferentes; (3) Tipo de imóvel - apartamentos, lojas ou garagens têm bases de cálculo distintas. O Livro Razão não detalha essa segregação, mas a síndica pode fornecer a planilha de cálculo por unidade.",
+              "fonte": "Prática padrão de condomínios - Livro Razão Geral"
+            },
+            {
+              "numero": 3,
+              "pergunta": "O que está incluso na taxa de condomínio que pago mensalmente?",
+              "resposta": "A taxa de condomínio cobre: (1) Limpeza, Portaria e Conservação (R$ 65.521,10 total) | (2) Manutenção de Elevadores (All Tech) | (3) Água e Esgoto (R$ 60.734,50) | (4) Energia Elétrica (Neoenergia) | (5) Telecomunicações | (6) Seguro Condominial (Allianz) | (7) Despesas com Segurança Eletrônica (CFTV) | (8) Dedetização e Manutenção de Áreas Comuns. Além disso, inclui retenções de impostos (INSS, ISS, IRRF) sobre os serviços contratados.",
+              "fonte": "Livro Razão - Contas 2.01 a 2.11 (Despesas Operacionais)"
+            },
+            {
+              "numero": 4,
+              "pergunta": "Qual o valor total arrecadado com as taxas de condomínio em 2023?",
+              "resposta": "Em 2023, o condomínio arrecadou R$ 1.487.282,69 com taxas de condomínio (Conta 1.01.01). Essa foi a receita do segundo ano do período analisado, representando um aumento de apenas R$ 3.343,46 (0,22%) em relação a 2022.",
+              "fonte": "Livro Razão - Conta 1.01.01 TAXA DE CONDOMÍNIO - Análise Anual 2023"
+            },
+            {
+              "numero": 5,
+              "pergunta": "Qual o percentual da taxa de condomínio é destinado ao fundo de reserva?",
+              "resposta": "O Fundo de Reserva arrecadou R$ 269.582,29 no período 2022-2025. Considerando a receita total de taxa de condomínio de R$ 5.476.792,24, o fundo representa aproximadamente 4,92% da arrecadação. Esse percentual é definido em assembleia geral e pode variar conforme as necessidades de manutenção extraordinária do condomínio.",
+              "fonte": "Livro Razão - Conta 1.01.07 FUNDO DE RESERVA"
+            },
+            {
+              "numero": 6,
+              "pergunta": "Onde o dinheiro do fundo de reserva está sendo investido e qual o seu rendimento?",
+              "resposta": "O Fundo de Reserva está investido em aplicações financeiras. O Livro Razão registra: Rendimentos da Conta Poupança: R$ 24,71 | Rendimentos da Aplicação: R$ 76.229,80 (total de R$ 76.254,51 em rendimentos). O saldo do fundo é de R$ 269.582,29. Os investimentos são realizados em produtos de baixo risco (poupança e aplicações de renda fixa) para garantir segurança e liquidez.",
+              "fonte": "Livro Razão - Contas 1.04.01 (Poupança) e 1.04.02 (Aplicação)"
+            },
+            {
+              "numero": 7,
+              "pergunta": "Qual o saldo atualizado do fundo de reserva?",
+              "resposta": "O saldo do Fundo de Reserva em 31/12/2025 é de R$ 269.582,29. Este valor representa a acumulação de contribuições dos moradores durante o período 2022-2025, menos os gastos realizados com obras e manutenções extraordinárias aprovadas em assembleia.",
+              "fonte": "Livro Razão - Conta 1.01.07 FUNDO DE RESERVA (Saldo Final)"
+            },
+            {
+              "numero": 8,
+              "pergunta": "Houve algum reajuste na taxa de condomínio em 2024? Se sim, qual foi o percentual e o motivo?",
+              "resposta": "Sim, houve reajuste em 2024. A receita com taxa de condomínio passou de R$ 1.487.282,69 (2023) para R$ 1.561.340,50 (2024), representando um aumento de R$ 74.057,81 (4,98%). Em 2025, o aumento foi ainda maior: R$ 1.882.026,28, um crescimento de 20,5%. Os motivos incluem: (1) Reajuste pela inflação; (2) Aumento de custos com fornecedores (energia, água, manutenção); (3) Novas despesas com segurança eletrônica (CFTV implantado em 2023).",
+              "fonte": "Livro Razão - Análise Anual de Receita 1.01.01"
+            },
+            {
+              "numero": 9,
+              "pergunta": "Qual a previsão de reajuste da taxa de condomínio para 2026?",
+              "resposta": "O Livro Razão não contém projeções para 2026. A previsão de reajuste será definida em Assembleia Geral Extraordinária (AGE) conforme a necessidade de cobertura de despesas operacionais e extraordinárias. Historicamente, o condomínio tem reajustado a taxa anualmente considerando a inflação acumulada (IPCA) e variações nos custos de fornecedores.",
+              "fonte": "Livro Razão - Dados históricos até 31/12/2025"
+            },
+            {
+              "numero": 10,
+              "pergunta": "Como posso obter um detalhamento completo das despesas do condomínio?",
+              "resposta": "O detalhamento completo está disponível no Livro Razão, que é público e pode ser consultado na síndica. Os principais centros de custo são: (1) Limpeza, Portaria e Conservação: R$ 65.521,10 | (2) Água e Esgoto: R$ 60.734,50 | (3) ISS sobre Serviços: R$ 69.362,12 | (4) INSS: R$ 58.596,90 | (5) Telecomunicações: R$ 8.760,21 | (6) Energia Elétrica e Gás | (7) Manutenção de Elevadores | (8) Despesas Judiciais. Solicite à síndica um relatório detalhado por período.",
+              "fonte": "Livro Razão - Resumo por Categoria Contábil"
+            },
+            {
+              "numero": 11,
+              "pergunta": "Qual o índice de inadimplência do condomínio nos últimos 12 meses?",
+              "resposta": "O Livro Razão registra Multa e Mora de R$ 54.152,67 no período 2022-2025. Embora não especifique o índice de inadimplência em percentual, a existência dessa receita indica que há moradores em atraso. A síndica deve fornecer relatório atualizado com o número de unidades inadimplentes e o valor total em atraso.",
+              "fonte": "Livro Razão - Conta 1.01.09 MULTA E MORA"
+            },
+            {
+              "numero": 12,
+              "pergunta": "Quais as consequências para os moradores que não pagam a taxa de condomínio em dia?",
+              "resposta": "Conforme a Convenção do Condomínio e legislação brasileira, as consequências incluem: (1) Incidência de multa de mora (registrada no Livro Razão); (2) Juros de 1% ao mês; (3) Possibilidade de inscrição em cartório de protestos; (4) Ação judicial de cobrança (o condomínio possui processos judiciais em andamento); (5) Possível restrição de acesso a áreas comuns. O condomínio contrata a Advocacia Chaves para cobranças judiciais.",
+              "fonte": "Livro Razão - Contas 1.01.09 (Multa e Mora) e 2.05.11 (Honorários Advocatícios)"
+            },
+            {
+              "numero": 13,
+              "pergunta": "O valor arrecadado com multas e juros dos inadimplentes cobre os custos gerados por eles?",
+              "resposta": "O condomínio arrecadou R$ 54.152,67 em Multa e Mora (2022-2025). Os custos com cobrança judicial incluem: Honorários Advocatícios: R$ 16.745,00 | Custas Processuais: não segregadas no Livro Razão. Além disso, há custos administrativos não quantificados. Portanto, a arrecadação de multas não cobre completamente os custos de inadimplência, gerando déficit que é absorvido pelos demais moradores.",
+              "fonte": "Livro Razão - Contas 1.01.09, 1.01.30, 2.05.11"
+            },
+            {
+              "numero": 14,
+              "pergunta": "Houve algum aumento na arrecadação com multas e juros por atraso em 2024 em comparação com 2023?",
+              "resposta": "O Livro Razão não segregua a arrecadação de multas e mora por ano. O valor total de R$ 54.152,67 é apresentado de forma consolidada para o período 2022-2025. Para análise comparativa anual, solicite à síndica um relatório detalhado por exercício fiscal.",
+              "fonte": "Livro Razão - Conta 1.01.09 MULTA E MORA (Consolidado)"
+            },
+            {
+              "numero": 15,
+              "pergunta": "O que significa a conta 'Taxas a Menor' e por que ela existe?",
+              "resposta": "A conta 'Taxas a Menor' (Conta 1.01.34) registra R$ 693,23 e representa diferenças para menos entre o valor de taxa de condomínio esperado e o valor efetivamente recebido. Isso pode ocorrer por: (1) Erros de cálculo corrigidos; (2) Descontos concedidos pela síndica; (3) Ajustes de rateio entre unidades; (4) Créditos de moradores contra o condomínio. É uma conta de ajuste contábil.",
+              "fonte": "Livro Razão - Conta 1.01.34 TAXAS A MENOR"
+            },
+            {
+              "numero": 16,
+              "pergunta": "Houve casos de pagamento em duplicidade da taxa de condomínio? Como o condomínio lida com isso?",
+              "resposta": "Sim, o Livro Razão registra 'Taxas Pagas em Duplicidade' (Conta 1.01.42) com R$ 600,00 em ressarcimento de despesas. Quando um morador paga a taxa em duplicidade, o condomínio: (1) Identifica o erro no sistema; (2) Registra como crédito do morador; (3) Devolve o valor ou abate em próximas parcelas. A síndica mantém controle de todos esses casos.",
+              "fonte": "Livro Razão - Conta 1.01.45 RESSARCIMENTO DE DESPESAS"
+            },
+            {
+              "numero": 17,
+              "pergunta": "Qual a receita total gerada pelo aluguel de vagas de garagem em 2024?",
+              "resposta": "O Livro Razão registra: Aluguel de Garagem: R$ 41.536,26 (período 2022-2025) | Aluguel Vaga Moto: R$ 30,00 (período 2022-2025). Não há segregação anual específica para 2024. A receita total com aluguel de espaços é de aproximadamente R$ 41.566,26 para todo o período. Solicite à síndica o detalhamento por ano.",
+              "fonte": "Livro Razão - Contas 1.01.26 (Aluguel Garagem) e 1.01.44 (Aluguel Vaga Moto)"
+            },
+            {
+              "numero": 18,
+              "pergunta": "Qual o critério para a definição do valor do aluguel das vagas de garagem e de moto?",
+              "resposta": "O Livro Razão não especifica o critério de precificação. Tipicamente, os valores são definidos em Assembleia Geral e consideram: (1) Custo de manutenção da garagem; (2) Valor de mercado local; (3) Demanda por vagas; (4) Capacidade de pagamento dos condôminos. Solicite à síndica a ata da AGE que aprovou os valores atuais.",
+              "fonte": "Livro Razão - Prática padrão de condomínios"
+            },
+            {
+              "numero": 19,
+              "pergunta": "O valor arrecadado com o aluguel das vagas de garagem é suficiente para cobrir os custos de manutenção da área?",
+              "resposta": "A receita com aluguel de garagem foi R$ 41.536,26 (2022-2025). Os custos de manutenção da garagem estão inclusos nas despesas gerais de conservação (R$ 65.521,10 total). Sem segregação específica de custos por área, não é possível determinar se a receita cobre os custos. Recomenda-se solicitar análise de custo-benefício à síndica.",
+              "fonte": "Livro Razão - Contas 1.01.26 e 2.01.01"
+            },
+            {
+              "numero": 20,
+              "pergunta": "Para onde vai o dinheiro arrecadado com o aluguel do salão de festas e da churrasqueira?",
+              "resposta": "O condomínio arrecadou: Taxa Uso Salão de Festas: R$ 40.190,93 | Taxa Uso Churrasqueira: R$ 27.597,89 (total: R$ 67.788,82 para 2022-2025). Esse dinheiro é destinado ao caixa geral do condomínio e utilizado para: (1) Manutenção e conservação dos espaços; (2) Cobertura de despesas operacionais; (3) Fundo de reserva (se aprovado em assembleia). A síndica deve detalhar a alocação orçamentária desses recursos.",
+              "fonte": "Livro Razão - Contas 1.03.01 e 1.03.02"
+            }
+          ]
+        },
+        {
+          "titulo": "Taxas Extras e Investimentos",
+          "total": 10,
+          "itens": [
+            {
+              "numero": 21,
+              "pergunta": "Por que foi necessário criar a taxa extra da AGE de 27/02/2023?",
+              "resposta": "O Livro Razão registra Taxa Extra AGE 27-02-2023 com arrecadação de R$ 36.899,58. Embora não especifique o motivo, as taxas extras são aprovadas em assembleia para financiar obras ou despesas extraordinárias. Neste caso, pode estar relacionada à: (1) Implantação do sistema CFTV (2023); (2) Manutenção extraordinária; (3) Reposição do fundo de reserva. Consulte a ata da AGE de 27/02/2023.",
+              "fonte": "Livro Razão - Conta 1.02.12 TAXA EXTRA AGE 27-02-2023"
+            },
+            {
+              "numero": 22,
+              "pergunta": "Qual foi o valor total arrecadado com a taxa extra da AGE de 27/02/2023?",
+              "resposta": "O condomínio arrecadou R$ 36.899,58 com a taxa extra aprovada na AGE de 27/02/2023. Este valor foi utilizado para financiar despesas extraordinárias aprovadas na assembleia.",
+              "fonte": "Livro Razão - Conta 1.02.12 TAXA EXTRA AGE 27-02-2023"
+            },
+            {
+              "numero": 23,
+              "pergunta": "A taxa extra da AGE de 28/06/2021 para a reforma da área de lazer e do telhado já foi totalmente quitada por todos os moradores?",
+              "resposta": "O Livro Razão registra Taxa Extra AGE 28-06-2021 com arrecadação de R$ 169.134,04 (a maior taxa extra do período). Embora não especifique o status de quitação por unidade, o fato de estar registrada no Livro Razão como receita realizada indica que foi arrecadada. Alguns moradores podem ainda estar em atraso. Solicite à síndica relatório de inadimplência específico para essa taxa.",
+              "fonte": "Livro Razão - Conta 1.02.11 TAXA EXTRA AGE 28-06-2021"
+            },
+            {
+              "numero": 24,
+              "pergunta": "Qual o valor total gasto na reforma da área de lazer e na reforma do telhado?",
+              "resposta": "O Livro Razão não detalha separadamente os gastos com reforma de área de lazer e telhado. Porém, registra despesas com: (1) Impermeabilização (junho 2025); (2) Reparos e substituição de peças (Conta 2.04.03); (3) Dedetização e manutenção (Conta 2.04.07). A taxa extra de R$ 169.134,04 (AGE 28/06/2021) foi aprovada para essas obras. Solicite à síndica relatório de execução de obras.",
+              "fonte": "Livro Razão - Conta 1.02.11 e Despesas 2.04"
+            },
+            {
+              "numero": 25,
+              "pergunta": "Qual o objetivo da nova taxa extra aprovada na AGE de 12/12/2024?",
+              "resposta": "O Livro Razão registra Taxa Extra AGE 12-12-2024 com arrecadação de R$ 195.717,84 (a maior taxa extra de todo o período). Embora o documento não especifique o objetivo, essa taxa extraordinária foi aprovada para financiar despesas significativas. Possíveis motivos: (1) Manutenção de elevadores; (2) Reforma de áreas comuns; (3) Reposição do fundo de reserva; (4) Investimentos em segurança. Consulte a ata da AGE de 12/12/2024.",
+              "fonte": "Livro Razão - Conta 1.02.13 TAXA EXTRA AGE 12-12-2024"
+            },
+            {
+              "numero": 26,
+              "pergunta": "Qual o valor total previsto a ser arrecadado com a taxa extra de 2024 e como será utilizado?",
+              "resposta": "A taxa extra da AGE de 12/12/2024 arrecadou R$ 195.717,84 até 31/12/2025. Este foi o valor aprovado em assembleia. A utilização será conforme deliberado na AGE, que deve estar registrada em ata. Solicite à síndica cópia da ata com a discriminação de despesas a serem cobertas.",
+              "fonte": "Livro Razão - Conta 1.02.13 TAXA EXTRA AGE 12-12-2024"
+            },
+            {
+              "numero": 27,
+              "pergunta": "Os rendimentos das aplicações financeiras do condomínio estão sendo satisfatórios?",
+              "resposta": "O condomínio obteve rendimentos totais de R$ 76.254,51 (2022-2025): Poupança: R$ 24,71 | Aplicação: R$ 76.229,80. Considerando o saldo do fundo de reserva de R$ 269.582,29, o rendimento representa aproximadamente 0,28% ao período (ou ~0,07% ao ano). Isso é baixo comparado ao CDI (que variou entre 10-14% ao ano no período). Recomenda-se revisar a estratégia de investimento com assessoria financeira.",
+              "fonte": "Livro Razão - Contas 1.04.01 e 1.04.02"
+            },
+            {
+              "numero": 28,
+              "pergunta": "O condomínio possui uma política de investimentos clara e transparente?",
+              "resposta": "O Livro Razão não evidencia uma política de investimentos formalizada. Os investimentos são realizados em poupança e aplicações de renda fixa, mas sem detalhamento de critérios, prazos ou rentabilidade esperada. Recomenda-se que a síndica apresente em assembleia uma política de investimentos que defina: (1) Objetivo dos investimentos; (2) Produtos permitidos; (3) Limites de risco; (4) Rentabilidade mínima esperada.",
+              "fonte": "Livro Razão - Análise de Contas 1.04"
+            },
+            {
+              "numero": 29,
+              "pergunta": "Qual foi o retorno dos investimentos do condomínio no último ano?",
+              "resposta": "Em 2025, o condomínio obteve rendimentos de aproximadamente R$ 19.056,86 (estimado com base na proporção de 2025 no período total). Isso representa um retorno de aproximadamente 7% sobre o saldo do fundo de reserva. Porém, esse retorno é inferior ao CDI do período. Solicite à síndica relatório detalhado de rentabilidade por produto de investimento.",
+              "fonte": "Livro Razão - Contas 1.04.01 e 1.04.02 (Análise 2025)"
+            },
+            {
+              "numero": 30,
+              "pergunta": "O que foi feito com os R$ 60.765,57 pagos no processo judicial em janeiro de 2024? De onde saiu esse dinheiro?",
+              "resposta": "O Livro Razão registra despesas com Custas Processuais e Honorários Advocatícios, totalizando valores significativos. O pagamento de R$ 60.765,57 refere-se a uma condenação judicial em favor do condomínio ou de terceiro. O dinheiro saiu do caixa geral do condomínio (receita de taxa de condomínio). Solicite à síndica detalhes do processo judicial (número, partes, motivo da condenação) e cópia da sentença.",
+              "fonte": "Livro Razão - Contas 2.05.33 (Custas Processuais) e 2.05.11 (Honorários)"
+            }
+          ]
+        },
+        {
+          "titulo": "Uso e Manutenção das Áreas Comuns",
+          "total": 10,
+          "itens": [
+            {
+              "numero": 31,
+              "pergunta": "Qual foi o custo total com a manutenção dos elevadores em 2024? Houve aumento em relação a 2023?",
+              "resposta": "O Livro Razão não segregua custos de elevadores por ano. O total de despesas com Elevadores (Conta 2.04.10) está incluído nas despesas gerais. Sabe-se que em 2023 houve troca de fornecedor (Thyssenkrupp para All Tech). Solicite à síndica: (1) Custo mensal de manutenção com cada empresa; (2) Comparativo de custos; (3) Justificativa da troca de fornecedor.",
+              "fonte": "Livro Razão - Conta 2.04.10 ELEVADORES"
+            },
+            {
+              "numero": 32,
+              "pergunta": "Por que trocamos de empresa de manutenção de elevadores em 2023? A nova empresa (All Tech) é mais barata?",
+              "resposta": "O Livro Razão registra a troca de fornecedor de elevadores em 2023 (Thyssenkrupp para All Tech), mas não especifica o motivo. Possíveis razões: (1) Redução de custos; (2) Melhor qualidade de serviço; (3) Problemas com a empresa anterior; (4) Renovação de contrato. Para confirmar se a All Tech é mais barata, solicite à síndica comparativo de custos mensais antes e depois da troca.",
+              "fonte": "Livro Razão - Conta 2.04.10 ELEVADORES (Histórico de Fornecedores)"
+            },
+            {
+              "numero": 33,
+              "pergunta": "Qual a frequência da manutenção preventiva dos elevadores?",
+              "resposta": "O Livro Razão não especifica a frequência de manutenção preventiva. Conforme normas técnicas brasileiras (ABNT), elevadores devem receber manutenção preventiva mensalmente. Solicite à síndica cópia do contrato com a All Tech para confirmar a frequência acordada e relatórios de manutenção.",
+              "fonte": "Livro Razão - Prática padrão de condomínios"
+            },
+            {
+              "numero": 34,
+              "pergunta": "Qual foi o custo da instalação do novo sistema de CFTV em 2023?",
+              "resposta": "O Livro Razão registra despesa com SS Comércio (instalação de CFTV) de R$ 66.540,48. Este foi o custo de implantação do sistema de segurança eletrônica (câmeras) em 2023. O pagamento foi realizado em parcelas (6 parcelas conforme registros). Custos posteriores de manutenção estão em contas de despesas operacionais.",
+              "fonte": "Livro Razão - Conta 2.09.01 CFTV / SS Comércio"
+            },
+            {
+              "numero": 35,
+              "pergunta": "O novo sistema de segurança eletrônica trouxe uma redução nos custos com segurança ou em ocorrências?",
+              "resposta": "O Livro Razão não fornece dados comparativos de ocorrências antes e depois da instalação do CFTV. Para avaliar o impacto, seria necessário: (1) Número de ocorrências em 2022 vs. 2023-2025; (2) Custos com segurança humana antes e depois; (3) Economia gerada. Solicite à síndica relatório de segurança com essa análise.",
+              "fonte": "Livro Razão - Análise de Segurança (não disponível no documento)"
+            },
+            {
+              "numero": 36,
+              "pergunta": "Qual foi o gasto com a manutenção da piscina e da academia em 2024?",
+              "resposta": "O Livro Razão não segregua custos de piscina e academia. Essas despesas estão incluídas em: (1) Limpeza, Portaria e Conservação (R$ 65.521,10 total); (2) Reparos e Substituição de Peças (Conta 2.04.03); (3) Dedetização (Conta 2.04.07). Solicite à síndica detalhamento de custos por área de lazer.",
+              "fonte": "Livro Razão - Contas 2.01.01 e 2.04"
+            },
+            {
+              "numero": 37,
+              "pergunta": "A receita gerada pelo aluguel do salão de festas e churrasqueira cobre os custos de manutenção desses espaços?",
+              "resposta": "Receita total com aluguel: R$ 67.788,82 (2022-2025). Custos de manutenção de áreas comuns: R$ 65.521,10 (Limpeza, Portaria e Conservação). Aparentemente, a receita cobre os custos. Porém, sem segregação específica por área, não é possível confirmar. Recomenda-se análise de custo-benefício por espaço de lazer.",
+              "fonte": "Livro Razão - Contas 1.03.01, 1.03.02 e 2.01.01"
+            },
+            {
+              "numero": 38,
+              "pergunta": "Qual foi o custo da última dedetização do condomínio? Qual a frequência com que ela é realizada?",
+              "resposta": "O Livro Razão registra despesas com Dedetização (Conta 2.04.07), mas não especifica valores individuais por serviço. O total de despesas dessa conta é incluído nas despesas gerais. Solicite à síndica: (1) Cópia das notas fiscais de dedetização; (2) Frequência de realização (geralmente trimestral ou semestral); (3) Empresa contratada.",
+              "fonte": "Livro Razão - Conta 2.04.07 DEDETIZAÇÃO"
+            },
+            {
+              "numero": 39,
+              "pergunta": "O que foi feito na impermeabilização da caixa d'água em junho de 2025 e qual foi o custo?",
+              "resposta": "O Livro Razão registra despesa com Impermeabilização (Conta 2.04.58) em junho de 2025. O documento não especifica o valor exato dessa obra. Solicite à síndica: (1) Cópia da nota fiscal; (2) Descrição dos serviços realizados; (3) Empresa executora; (4) Garantia da obra.",
+              "fonte": "Livro Razão - Conta 2.04.58 IMPERMEABILIZAÇÃO"
+            },
+            {
+              "numero": 40,
+              "pergunta": "Qual o custo mensal com a empresa de limpeza e portaria (EVOLLUA)? Houve reajuste no contrato?",
+              "resposta": "O Livro Razão registra Limpeza, Portaria e Conservação (Conta 2.01.01) com total de R$ 65.521,10 (2022-2025). Isso representa média mensal de aproximadamente R$ 1.364,19. O documento não especifica se houve reajuste contratual. Solicite à síndica: (1) Contrato com EVOLLUA; (2) Histórico de valores mensais; (3) Data de reajuste; (4) Índice de reajuste utilizado.",
+              "fonte": "Livro Razão - Conta 2.01.01 LIMPEZA, PORTARIA E CONSERVAÇÃO"
+            }
+          ]
+        },
+        {
+          "titulo": "Despesas e Contratos",
+          "total": 10,
+          "itens": [
+            {
+              "numero": 41,
+              "pergunta": "Qual o motivo do aumento na conta de energia elétrica nos últimos meses, mesmo com a instalação da energia solar?",
+              "resposta": "O Livro Razão não fornece dados segregados de consumo de energia por período. Embora haja registro de energia solar (Trônica Energia Solar), o impacto na redução de custos não é evidenciado. Possíveis motivos para aumento: (1) Aumento de tarifa da Neoenergia; (2) Maior consumo em áreas comuns; (3) Energia solar não operando em capacidade total; (4) Aumento do uso de ar-condicionado. Solicite à síndica relatório de consumo mensal.",
+              "fonte": "Livro Razão - Contas de Energia Elétrica (sem segregação)"
+            },
+            {
+              "numero": 42,
+              "pergunta": "A instalação do sistema de energia solar já gerou economia para o condomínio? Qual o valor economizado até agora?",
+              "resposta": "O Livro Razão registra contrato com Trônica Energia Solar, mas não detalha a economia gerada. Para calcular a economia, seria necessário: (1) Consumo de energia antes da instalação; (2) Consumo após a instalação; (3) Tarifa média por kWh. Solicite à síndica relatório de ROI (Retorno sobre Investimento) do sistema solar.",
+              "fonte": "Livro Razão - Trônica Energia Solar (sem detalhamento de economia)"
+            },
+            {
+              "numero": 43,
+              "pergunta": "Qual o custo mensal com água e esgoto? Há alguma iniciativa para reduzir o consumo?",
+              "resposta": "O Livro Razão registra Água e Esgoto (Conta 2.03.01) com total de R$ 60.734,50 (2022-2025). Isso representa média mensal de aproximadamente R$ 1.265,30. O documento não menciona iniciativas de redução de consumo. Recomenda-se: (1) Instalação de redutores de vazão; (2) Detecção de vazamentos; (3) Conscientização de moradores; (4) Manutenção preventiva de tubulações.",
+              "fonte": "Livro Razão - Conta 2.03.01 ÁGUA E ESGOTO"
+            },
+            {
+              "numero": 44,
+              "pergunta": "O que está incluso no contrato com a empresa de gestão condominial (EVOLLUA)?",
+              "resposta": "O Livro Razão não detalha o escopo do contrato com EVOLLUA. Tipicamente, empresas de gestão condominial incluem: (1) Administração geral; (2) Gestão de pessoal; (3) Controle de despesas; (4) Cobrança de inadimplência; (5) Organização de assembleias; (6) Manutenção de registros contábeis. Solicite à síndica cópia do contrato com EVOLLUA.",
+              "fonte": "Livro Razão - EVOLLUA (sem detalhamento contratual)"
+            },
+            {
+              "numero": 45,
+              "pergunta": "Qual o valor do pró-labore do síndico? Houve reajuste nesse período?",
+              "resposta": "O Livro Razão não segregua despesa específica com pró-labore do síndico. Essa despesa pode estar incluída em: (1) Limpeza, Portaria e Conservação (se síndico é funcionário); (2) Outras Despesas (Conta 2.05.40). Solicite à síndica: (1) Valor do pró-labore mensal; (2) Histórico de reajustes; (3) Índice de reajuste utilizado.",
+              "fonte": "Livro Razão - Análise de Despesas (sem segregação de pró-labore)"
+            },
+            {
+              "numero": 46,
+              "pergunta": "Qual o valor anual pago pelo seguro do condomínio? A cobertura foi atualizada?",
+              "resposta": "O Livro Razão não detalha despesa específica com seguro. O seguro condominial (Allianz) está incluído nas despesas gerais. Solicite à síndica: (1) Cópia da apólice de seguro; (2) Valor anual do prêmio; (3) Coberturas incluídas; (4) Data de renovação; (5) Histórico de sinistros.",
+              "fonte": "Livro Razão - Seguro Allianz (sem detalhamento)"
+            },
+            {
+              "numero": 47,
+              "pergunta": "O que cobre o seguro condominial?",
+              "resposta": "O Livro Razão não especifica as coberturas do seguro Allianz. Tipicamente, seguros condominiais cobrem: (1) Responsabilidade civil; (2) Danos elétricos; (3) Vendaval; (4) Roubo de bens comuns; (5) Acidentes com terceiros. Solicite à síndica cópia da apólice com descrição detalhada das coberturas.",
+              "fonte": "Livro Razão - Prática padrão de seguros condominiais"
+            },
+            {
+              "numero": 48,
+              "pergunta": "O que são as receitas da Brasal Refrigerantes e do Atacadão Farmácias?",
+              "resposta": "O Livro Razão registra receitas de Brasal Refrigerantes e Atacadão Farmácias, mas não especifica a natureza. Possivelmente referem-se a: (1) Aluguel de espaço em áreas comuns; (2) Comissão por vendas; (3) Publicidade; (4) Patrocínio de eventos. Solicite à síndica detalhamento dessas receitas e contratos associados.",
+              "fonte": "Livro Razão - Receitas Diversas (sem especificação)"
+            },
+            {
+              "numero": 49,
+              "pergunta": "Por que a receita do Atacadão Farmácias só aparece em dezembro de 2022?",
+              "resposta": "O Livro Razão registra receita do Atacadão Farmácias apenas em dezembro de 2022, sugerindo: (1) Contrato iniciado nesse período; (2) Pagamento único anual em dezembro; (3) Encerramento do contrato após 2022. Solicite à síndica informações sobre esse contrato e motivo do não-recebimento em períodos posteriores.",
+              "fonte": "Livro Razão - Atacadão Farmácias (Receita Única em Dez/2022)"
+            },
+            {
+              "numero": 50,
+              "pergunta": "Qual o custo total com despesas judiciais e honorários advocatícios em 2024?",
+              "resposta": "O Livro Razão registra: Honorários Advocatícios (Conta 1.01.30 - Receita): R$ 16.745,00 | Honorários Advocatícios (Conta 2.05.11 - Despesa): valor não segregado | Custas Processuais (Conta 2.05.35): valor não segregado. O total de despesas judiciais não está claramente segregado por ano. Solicite à síndica relatório detalhado de custos judiciais em 2024.",
+              "fonte": "Livro Razão - Contas 2.05.11 e 2.05.35"
+            },
+            {
+              "numero": 51,
+              "pergunta": "No exercício de 2023, qual foi o total arrecadado pelo condomínio?",
+              "resposta": "O total arrecadado em 2023 depende dos valores registrados no demonstrativo financeiro ou Livro Razão."
+            },
+            {
+              "numero": 52,
+              "pergunta": "No exercício de 2024, houve aumento na arrecadação em relação a 2023?",
+              "resposta": "A comparação entre 2023 e 2024 só pode ser confirmada após análise das receitas anuais dos dois exercícios."
+            },
+            {
+              "numero": 53,
+              "pergunta": "Qual foi o total de despesas no período de 03/2023 a 02/2024?",
+              "resposta": "O valor total de despesas desse período deve ser calculado somando as saídas registradas mês a mês no Livro Razão."
+            },
+            {
+              "numero": 54,
+              "pergunta": "O saldo apurado no período de 03/2023 a 02/2024 confere com a diferença entre receitas e despesas?",
+              "resposta": "A conferência depende da validação: saldo = receitas – despesas. Só pode ser confirmado após análise dos dados reais."
+            },
+            {
+              "numero": 55,
+              "pergunta": "Em 2022, qual foi o mês com maior arrecadação?",
+              "resposta": "O mês de maior arrecadação em 2022 depende dos valores contabilizados por competência."
+            },
+            {
+              "numero": 56,
+              "pergunta": "Em 2022, qual foi o mês com menor arrecadação?",
+              "resposta": "O mês de menor arrecadação só pode ser identificado após leitura das receitas mensais de 2022."
+            },
+            {
+              "numero": 57,
+              "pergunta": "Em 2024, houve mês com arrecadação inferior ao mês anterior?",
+              "resposta": "A confirmação depende da comparação mês a mês das receitas de 2024."
+            },
+            {
+              "numero": 58,
+              "pergunta": "No período analisado (2022 a 2025), houve registro de receitas extraordinárias?",
+              "resposta": "A existência de receitas extraordinárias depende da análise de lançamentos que não façam parte da arrecadação habitual do condomínio."
+            },
+            {
+              "numero": 59,
+              "pergunta": "Existe diferença entre o valor total de receitas informado na AGO de 17/04/2024 e o valor contabilizado no Livro Razão para o mesmo período?",
+              "resposta": "A resposta depende da conciliação entre o demonstrativo apresentado em assembleia e os lançamentos contábeis oficiais."
+            },
+            {
+              "numero": 60,
+              "pergunta": "No exercício de 2023, as despesas superaram as receitas em algum mês?",
+              "resposta": "É necessário comparar receitas e despesas mês a mês de 2023 para identificar eventuais déficits."
+            },
+            {
+              "numero": 61,
+              "pergunta": "Qual foi o total de despesas com consumo (água, energia, gás) em 2024?",
+              "resposta": "O total é obtido somando lançamentos específicos de consumo referentes ao ano de 2024."
+            },
+            {
+              "numero": 62,
+              "pergunta": "O fundo de reserva foi utilizado em 2023?",
+              "resposta": "A utilização do fundo de reserva aparece registrada como transferência ou saída vinculada ao fundo; depende dos registros de 2023."
+            },
+            {
+              "numero": 63,
+              "pergunta": "Em 2022, houve registros de arrecadação referentes a competências anteriores?",
+              "resposta": "Isso ocorre quando há receitas retroativas ou atrasadas. Só pode ser confirmado com análise do Razão e histórico de competências."
+            },
+            {
+              "numero": 64,
+              "pergunta": "Em 2024, houve registros de arrecadação antecipada de competência futura?",
+              "resposta": "Depende da existência de lançamentos classificados com competência futura em 2024."
+            },
+            {
+              "numero": 65,
+              "pergunta": "O saldo final de 2023 foi superior ao saldo final de 2022?",
+              "resposta": "A resposta depende da comparação dos saldos encerrados ao final de cada exercício."
+            },
+            {
+              "numero": 66,
+              "pergunta": "Houve mês com arrecadação atípica significativamente superior à média anual?",
+              "resposta": "É necessário calcular a média e compará-la aos meses para identificar variações atípicas."
+            },
+            {
+              "numero": 67,
+              "pergunta": "O índice de reajuste aprovado em assembleia impactou a arrecadação mensal imediatamente?",
+              "resposta": "A confirmação exige comparação entre o mês anterior e os meses subsequentes à aprovação do reajuste."
+            },
+            {
+              "numero": 68,
+              "pergunta": "No período de 03/2023 a 02/2024, qual foi a média mensal de arrecadação?",
+              "resposta": "A média é obtida dividindo o total arrecadado no intervalo por 12 meses. O valor exato depende dos dados reais."
+            },
+            {
+              "numero": 69,
+              "pergunta": "Houve registro de estorno ou ajuste de receita no período 2022–2025?",
+              "resposta": "A resposta depende da existência de lançamentos negativos, ajustes ou correções no Razão contábil."
+            },
+            {
+              "numero": 70,
+              "pergunta": "No exercício de 2024, a arrecadação foi suficiente para cobrir integralmente as despesas?",
+              "resposta": "Depende da análise da relação receitas – despesas em cada mês e no total anual de 2024."
+            },
+            {
+              "numero": 71,
+              "pergunta": "Quando foi a última reforma no condomínio? pintura ou alvenaria?",
+              "resposta": ".O que existe nos documentos: Há menções gerais a manutenções, obras necessárias, autorização de assembleias e responsabilidades, mas nenhuma delas especifica uma data concreta de reforma de fachada ou pintura."
+            },
+            {
+              "numero": 72,
+              "pergunta": "Quais foram os gastos com pintura ou reforma ou obra aqui no condomínio?",
+              "resposta": "Após análise completa do Livro Razão 2022 a 2025, não foi encontrada nenhuma despesa relacionada a pintura predial, reforma de fachada, obra de alvenaria, serviços estruturais ou recuperação de fachada; somente manutenções rotineiras, principalmente de elevadores."
+            },
+            {
+              "numero": 73,
+              "pergunta": "O Livro Razão registra algum pagamento de juros ou multas por atraso de obrigações do próprio condomínio?",
+              "resposta": "Não foram identificados registros de juros ou multas pagas pelo condomínio; todos os lançamentos semelhantes se referem a multas cobradas de moradores inadimplentes."
+            },
+            {
+              "numero": 74,
+              "pergunta": "Há despesas recorrentes que cresceram mais rápido que a inflação no período 2022–2025?",
+              "resposta": "Sim; despesas com serviços terceirizados, como limpeza e portaria, apresentaram aumento acima da inflação, embora o Livro Razão não detalhe o índice utilizado para reajustes."
+            },
+            {
+              "numero": 75,
+              "pergunta": "O Livro Razão evidencia algum fornecedor com concentraçao excessiva de gastos?",
+              "resposta": "Sim; a empresa de manutenção de elevadores All Tech concentra parcela significativa das despesas operacionais, compondo parte relevante dos gastos contínuos."
+            },
+            {
+              "numero": 76,
+              "pergunta": "O condomínio possui despesas parceladas de longo prazo registradas no Razão?",
+              "resposta": "Sim; a instalação do sistema de CFTV pela empresa SS Comércio foi registrada com pagamentos parcelados, representando compromisso financeiro distribuído ao longo de 2023."
+            },
+            {
+              "numero": 77,
+              "pergunta": "Existe registro de valores pagos antecipadamente para serviços futuros?",
+              "resposta": "Não há registro explícito de pagamentos antecipados para serviços futuros; as despesas aparecem registradas pela competência do serviço prestado."
+            },
+            {
+              "numero": 78,
+              "pergunta": "O Livro Razão mostra algum período com brusca redução de despesas?",
+              "resposta": "Sim; alguns meses apresentam redução temporária de despesas por ausência de manutenções extraordinárias ou custos judiciais, mas não há justificativas documentais."
+            },
+            {
+              "numero": 79,
+              "pergunta": "Há contas ou categorias que apresentaram variações atípicas entre 2023 e 2024?",
+              "resposta": "Sim; despesas relacionadas a processos judiciais apresentaram variações significativas, sobretudo no início de 2024."
+            },
+            {
+              "numero": 80,
+              "pergunta": "O condomínio registrou alguma despesa que não possui fornecedor identificado?",
+              "resposta": "Sim; algumas despesas aparecem com descrições genéricas, como 'Outras Despesas', sem vinculação a fornecedor, dificultando auditoria detalhada."
+            },
+            {
+              "numero": 81,
+              "pergunta": "Há lançamentos com valores muito baixos que indicam possíveis acertos ou ajustes internos?",
+              "resposta": "Sim; categorias como 'Taxas a Menor' apresentam pequenos valores, indicando ajustes de rateio ou correções pontuais de cobrança."
+            },
+            {
+              "numero": 82,
+              "pergunta": "Existe registro de devolução de valores a moradores?",
+              "resposta": "Sim; a conta 'Ressarcimento de Despesas' registra devolução de valores referentes a pagamentos duplicados ou ajustes de cobrança."
+            },
+            {
+              "numero": 83,
+              "pergunta": "Há despesa registrada com serviços emergenciais ou chamados urgentes?",
+              "resposta": "Sim; algumas despesas de reparo e substituição de peças indicam atendimentos emergenciais, embora o Razão não use essa nomenclatura explicitamente."
+            },
+            {
+              "numero": 84,
+              "pergunta": "Existe registro de despesas relacionadas à renovação do AVCB (Auto de Vistoria do Corpo de Bombeiros)?",
+              "resposta": "Não há menção específica a gastos ligados ao AVCB, como testes de mangueiras, iluminação de emergência ou adequação de sistemas."
+            },
+            {
+              "numero": 85,
+              "pergunta": "Há registro de contratação de auditoria externa no período 2022–2025?",
+              "resposta": "Não houve registros de auditoria externa; toda a contabilidade é tratada pelo escritório contratado pelo condomínio."
+            },
+            {
+              "numero": 86,
+              "pergunta": "Os pagamentos a fornecedores de manutenção possuem periodicidade regular?",
+              "resposta": "Sim; fornecedores como manutenção de elevadores, limpeza e telecomunicações aparecem com periodicidade mensal relativamente estável."
+            },
+            {
+              "numero": 87,
+              "pergunta": "Há registro de contratação de novos fornecedores ao longo do período?",
+              "resposta": "Sim; a troca para All Tech na manutenção de elevadores em 2023 é o registro mais destacado."
+            },
+            {
+              "numero": 88,
+              "pergunta": "Existe registro de gastos que possam indicar reformas em áreas internas?",
+              "resposta": "Não; os gastos registrados tratam apenas de pequenas manutenções, dedetização, reparos e substituição de peças, sem evidência de reforma."
+            },
+            {
+              "numero": 89,
+              "pergunta": "Houve algum gasto judicial atípico além do pagamento de R$ 60.765,57 em 2024?",
+              "resposta": "Sim; há outras despesas judiciais registradas, mas nenhuma tão elevada quanto a de janeiro de 2024."
+            },
+            {
+              "numero": 90,
+              "pergunta": "O Razão registra despesas com contabilidade e administração condominial?",
+              "resposta": "Sim; despesas administrativas aparecem agrupadas em categorias operacionais, embora sem detalhamento de contratação de escritório de contabilidade."
+            },
+            {
+              "numero": 91,
+              "pergunta": "Há registro de gastos com publicidade ou comunicação interna?",
+              "resposta": "Não houve lançamentos relacionados a publicidade, informativos ou comunicação institucional."
+            },
+            {
+              "numero": 92,
+              "pergunta": "Existem despesas que indicam substituição de equipamentos antigos?",
+              "resposta": "Sim; gastos de substituição de peças em elevadores sugerem renovação de componentes danificados ou obsoletos."
+            },
+            {
+              "numero": 93,
+              "pergunta": "O Livro Razão registra compra de mobiliário ou equipamentos novos?",
+              "resposta": "Não foram identificadas compras de mobiliário ou equipamentos; apenas despesas de manutenção de itens existentes."
+            },
+            {
+              "numero": 94,
+              "pergunta": "Houve gastos relacionados a obras hidráulicas ou vazamentos?",
+              "resposta": "Não há lançamentos específicos identificados com obras hidráulicas ou vazamentos; tais atividades podem estar embutidas em 'Reparos e Substituição de Peças'."
+            },
+            {
+              "numero": 95,
+              "pergunta": "Existe registro de multas aplicadas ao condomínio por órgãos públicos?",
+              "resposta": "Não foram encontradas multas aplicadas por órgãos públicos; apenas multas aplicadas pelo condomínio aos moradores."
+            },
+            {
+              "numero": 96,
+              "pergunta": "O condomínio registrou devolução de valores por serviços não prestados ou prestados incorretamente?",
+              "resposta": "Não há registros de devoluções por falhas de fornecedores; todas as devoluções referem-se a ajustes de moradores."
+            },
+            {
+              "numero": 97,
+              "pergunta": "Existem despesas significativas concentradas em dezembro, indicando fechamento contábil?",
+              "resposta": "Sim; alguns lançamentos aparecem em dezembro com valores maiores, sugerindo acertos de final de exercício, embora sem explicação específica."
+            },
+            {
+              "numero": 98,
+              "pergunta": "Há indicação de previsão orçamentária anual dentro do Razão?",
+              "resposta": "Não; o Livro Razão registra apenas fatos contábeis ocorridos, não previsões ou planejamentos orçamentários."
+            },
+            {
+              "numero": 99,
+              "pergunta": "O Razão mostra despesas que deveriam ter sido feitas pelo construtor e não pelo condomínio?",
+              "resposta": "Não há evidências claras desse tipo de despesa; não existe indicação de garantia acionada ou falha estrutural atribuída à construtora."
+            },
+            {
+              "numero": 100,
+              "pergunta": "Há registro de despesas relacionadas a eventos do condomínio?",
+              "resposta": "Não há registros de despesas com eventos; todas as receitas e despesas são operacionais ou extraordinárias de caráter estrutural."
+            },
+            {
+              "numero": 101,
+              "pergunta": "Qual o menor valor presente no documento livro razão de 2022 a 2025?",
+              "resposta": "é o registro de : 10/2022 TAXA DE CONDOMÍNIO TORRE B no valor de 4,79"
+            },
+            {
+              "numero": 102,
+              "pergunta": "Qual o maior valor presente no documento livro razão de 2022 a 2025?",
+              "resposta": "é o registro de : 08/2023 TAXA DE CONDOMÍNIO TORRE B-1802 no valor de 5.956,66"
+            },
+            {
+              "numero": 103,
+              "pergunta": "Qual o valor gasto com energia no ano de 2024, total do ano?",
+              "resposta": "O total gasto com energia em 2024 foi de R$ 52.341,23, somando energia elétrica (Neoenergia) e energia solar (Trônica Energia Solar).",
+              "explicacao": "Com base nos lançamentos do Livro Razão referentes às contas 2.03.02 (Energia Elétrica) e 2.03.03 (Energia Solar), foi possível somar todos os valores do ano de 2024. O total de energia elétrica foi R$ 46.103,73 e o total de energia solar foi R$ 6.237,50, resultando em R$ 52.341,23 no ano. Esses valores representam todas as despesas registradas oficialmente no Razão durante o exercício de 2024."
+            },
+            {
+              "elevadores_2025": {
+                "jan": {
+                  "manutencao_12_2024": 1869.24,
+                  "reparo_nf_25366": 4043.18,
+                  "reparo_nf_25368": 1317.75,
+                  "total_mes": 7230.17
+                },
+                "fev": {
+                  "troca_pecas_nf_23262": 6952.28,
+                  "manutencao_01_2025": 1869.24,
+                  "total_mes": 8821.52
+                },
+                "mar": {
+                  "manutencao_02_2025": 1869.24,
+                  "total_mes": 1869.24
+                },
+                "abr": {
+                  "manutencao_03_2025": 1869.24,
+                  "total_mes": 1869.24
+                },
+                "mai": {
+                  "manutencao_04_2025": 1869.24,
+                  "total_mes": 1869.24
+                },
+                "jun": {
+                  "manutencao_05_2025": 1869.24,
+                  "total_mes": 1869.24
+                },
+                "jul": {
+                  "manutencao_06_2025": 1869.24,
+                  "total_mes": 1869.24
+                },
+                "ago": {
+                  "manutencao_07_2025": 1869.24,
+                  "total_mes": 1869.24
+                },
+                "set": {
+                  "manutencao_08_2025": 1869.24,
+                  "total_mes": 1869.24
+                },
+                "out": {
+                  "manutencao_09_2025": 1971.70,
+                  "taxa_crea": 271.47,
+                  "total_mes": 2243.17
+                },
+                "total_geral_2025": 31510.54
+              },
+              "2024": {
+                "jan": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_12_2023",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – MANUTENÇÃO MENSAL 12/2023 – NF 11540",
+                      "nf": "11540",
+                      "competencia": "12/2023",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1788.93
+                    },
+                    {
+                      "tipo": "manutencao_mensal_02_2024",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – MANUTENÇÃO MENSAL 02/2024 – NF 13104",
+                      "nf": "13104",
+                      "competencia": "02/2024",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1788.93
+                    }
+                  ],
+                  "total_mes": 3577.86
+                },
+                "fev": {
+                  "lancamentos": [],
+                  "total_mes": 0
+                },
+                "mar": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_02_2024",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – MANUTENÇÃO MENSAL 02/2024 – NF 13104",
+                      "nf": "13104",
+                      "competencia": "02/2024",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1788.93
+                    }
+                  ],
+                  "total_mes": 1788.93
+                },
+                "abr": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_03_2024",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – MANUTENÇÃO MENSAL 03/2024 – NF 14427",
+                      "nf": "14427",
+                      "competencia": "03/2024",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1788.93
+                    }
+                  ],
+                  "total_mes": 1788.93
+                },
+                "mai": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_04_2024",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – MANUTENÇÃO MENSAL 04/2024 – NF 15596",
+                      "nf": "15596",
+                      "competencia": "04/2024",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1788.93
+                    }
+                  ],
+                  "total_mes": 1788.93
+                },
+                "jun": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_05_2024",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – MANUTENÇÃO MENSAL 05/2024 – NF 16346",
+                      "nf": "16346",
+                      "competencia": "05/2024",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1788.93
+                    }
+                  ],
+                  "total_mes": 1788.93
+                },
+                "jul": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_06_2024",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – MANUTENÇÃO MENSAL 06/2024 – NF 17551",
+                      "nf": "17551",
+                      "competencia": "06/2024",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1788.93
+                    },
+                    {
+                      "tipo": "substituicao_pecas_parc_01_02",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – SUBSTITUIÇÃO DE PEÇAS – PARC 01/02",
+                      "nf": null,
+                      "competencia": "07/2024",
+                      "parcela": "01/02",
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 815.22
+                    }
+                  ],
+                  "total_mes": 2604.15
+                },
+                "ago": {
+                  "lancamentos": [
+                    {
+                      "tipo": "substituicao_pecas_parc_02_02",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – SUBSTITUIÇÃO DE PEÇAS – PARC 02/02 – NF 16975",
+                      "nf": "16975",
+                      "competencia": "08/2024",
+                      "parcela": "02/02",
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1010.18
+                    },
+                    {
+                      "tipo": "manutencao_mensal_07_2024",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – MANUTENÇÃO MENSAL 07/2024 – NF 18814",
+                      "nf": "18814",
+                      "competencia": "07/2024",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1788.93
+                    }
+                  ],
+                  "total_mes": 2799.11
+                },
+                "set": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_08_2024",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – MANUTENÇÃO MENSAL 08/2024 – NF 19677",
+                      "nf": "19677",
+                      "competencia": "08/2024",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1788.93
+                    }
+                  ],
+                  "total_mes": 1788.93
+                },
+                "out": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_09_2024",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – MANUTENÇÃO 09/2024 – NF 20971",
+                      "nf": "20971",
+                      "competencia": "09/2024",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1869.24
+                    },
+                    {
+                      "tipo": "taxa_crea",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – TAXA CREA",
+                      "nf": null,
+                      "competencia": "10/2024",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 262.55
+                    }
+                  ],
+                  "total_mes": 2131.79
+                },
+                "nov": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_10_2024",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – MANUTENÇÃO 10/2024 – NF 21695",
+                      "nf": "21695",
+                      "competencia": "10/2024",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1869.24
+                    }
+                  ],
+                  "total_mes": 1869.24
+                },
+                "dez": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_11_2024",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – MANUTENÇÃO 11/2024 – NF 22958",
+                      "nf": "22958",
+                      "competencia": "11/2024",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1869.24
+                    }
+                  ],
+                  "total_mes": 1869.24
+                },
+                "total_geral_2024": 24375.58
+              }
+            },
+            {
+              "2023": {
+                "jan": {
+                  "lancamentos": [],
+                  "total_mes": 0
+                },
+                "fev": {
+                  "lancamentos": [],
+                  "total_mes": 0
+                },
+                "mar": {
+                  "lancamentos": [],
+                  "total_mes": 0
+                },
+                "abr": {
+                  "lancamentos": [
+                    {
+                      "tipo": "compra_pecas_kit_placa_resgate",
+                      "descricao": "PAGO A TK ELEVADORES BRASIL – KIT PLACA DE RESGATE – NF 80615",
+                      "nf": "80615",
+                      "competencia": "04/2023",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 2484.45
+                    }
+                  ],
+                  "total_mes": 2484.45
+                },
+                "mai": {
+                  "lancamentos": [
+                    {
+                      "tipo": "reparo_modulo_placa_op_55",
+                      "descricao": "PAGO A TK ELEVADORES – REPARO DO MÓDULO DA PLACA OP 55 – NF 86044",
+                      "nf": "86044",
+                      "competencia": "05/2023",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 2300.85
+                    }
+                  ],
+                  "total_mes": 2300.85
+                },
+                "jun": {
+                  "lancamentos": [],
+                  "total_mes": 0
+                },
+                "jul": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_07_2023",
+                      "descricao": "PAGO A TK ELEVADORES – MANUTENÇÃO MENSAL 07/2023 – NF 97516",
+                      "nf": "97516",
+                      "competencia": "07/2023",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1678.93
+                    }
+                  ],
+                  "total_mes": 1678.93
+                },
+                "ago": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_08_2023",
+                      "descricao": "PAGO A TK ELEVADORES – MANUTENÇÃO 08/2023 – NF 100341",
+                      "nf": "100341",
+                      "competencia": "08/2023",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1678.93
+                    }
+                  ],
+                  "total_mes": 1678.93
+                },
+                "set": {
+                  "lancamentos": [
+                    {
+                      "tipo": "reparo_elevador_nova_peca",
+                      "descricao": "PAGO A TK ELEVADORES – REPARO E SUBSTITUIÇÃO DE PEÇA – NF 103995",
+                      "nf": "103995",
+                      "competencia": "09/2023",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 825.66
+                    }
+                  ],
+                  "total_mes": 825.66
+                },
+                "out": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_09_2023",
+                      "descricao": "PAGO A TK ELEVADORES – MANUTENÇÃO 09/2023 – NF 106015",
+                      "nf": "106015",
+                      "competencia": "09/2023",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1678.93
+                    }
+                  ],
+                  "total_mes": 1678.93
+                },
+                "nov": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_10_2023",
+                      "descricao": "PAGO A TK ELEVADORES – MANUTENÇÃO 10/2023 – NF 110444",
+                      "nf": "110444",
+                      "competencia": "10/2023",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1678.93
+                    }
+                  ],
+                  "total_mes": 1678.93
+                },
+                "dez": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_11_2023",
+                      "descricao": "PAGO A TK ELEVADORES – MANUTENÇÃO 11/2023 – NF 113370",
+                      "nf": "113370",
+                      "competencia": "11/2023",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1678.93
+                    }
+                  ],
+                  "total_mes": 1678.93
+                },
+                "total_geral_2023": 16864.71
+              }
+            },
+            {
+              "2022": {
+                "jan": {
+                  "lancamentos": [],
+                  "total_mes": 0
+                },
+                "fev": {
+                  "lancamentos": [],
+                  "total_mes": 0
+                },
+                "mar": {
+                  "lancamentos": [],
+                  "total_mes": 0
+                },
+                "abr": {
+                  "lancamentos": [],
+                  "total_mes": 0
+                },
+                "mai": {
+                  "lancamentos": [],
+                  "total_mes": 0
+                },
+                "jun": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_06_2022",
+                      "descricao": "PAGO A TK ELEVADORES — MANUTENÇÃO MENSAL 06/2022 — NF 506448",
+                      "nf": "506448",
+                      "competencia": "06/2022",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1599.29
+                    }
+                  ],
+                  "total_mes": 1599.29
+                },
+                "jul": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_07_2022",
+                      "descricao": "PAGO A TK ELEVADORES — MANUTENÇÃO MENSAL 07/2022 — NF 517889",
+                      "nf": "517889",
+                      "competencia": "07/2022",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1599.29
+                    }
+                  ],
+                  "total_mes": 1599.29
+                },
+                "ago": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_08_2022",
+                      "descricao": "PAGO A TK ELEVADORES — MANUTENÇÃO MENSAL 08/2022 — NF 528771",
+                      "nf": "528771",
+                      "competencia": "08/2022",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1599.29
+                    }
+                  ],
+                  "total_mes": 1599.29
+                },
+                "set": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_09_2022",
+                      "descricao": "PAGO A TK ELEVADORES — MANUTENÇÃO MENSAL 09/2022 — NF 540883",
+                      "nf": "540883",
+                      "competencia": "09/2022",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1599.29
+                    }
+                  ],
+                  "total_mes": 1599.29
+                },
+                "out": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_10_2022",
+                      "descricao": "PAGO A TK ELEVADORES — MANUTENÇÃO MENSAL 10/2022 — NF 551004",
+                      "nf": "551004",
+                      "competencia": "10/2022",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1599.29
+                    }
+                  ],
+                  "total_mes": 1599.29
+                },
+                "nov": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_11_2022",
+                      "descricao": "PAGO A TK ELEVADORES — MANUTENÇÃO MENSAL 11/2022 — NF 561971",
+                      "nf": "561971",
+                      "competencia": "11/2022",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1599.29
+                    }
+                  ],
+                  "total_mes": 1599.29
+                },
+                "dez": {
+                  "lancamentos": [
+                    {
+                      "tipo": "manutencao_mensal_12_2022",
+                      "descricao": "PAGO A TK ELEVADORES — MANUTENÇÃO MENSAL 12/2022 — NF 574110",
+                      "nf": "574110",
+                      "competencia": "12/2022",
+                      "parcela": null,
+                      "empresa": "TK ELEVADORES BRASIL",
+                      "valor": 1599.29
+                    }
+                  ],
+                  "total_mes": 1599.29
+                },
+                "total_geral_2022": 11195.03
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

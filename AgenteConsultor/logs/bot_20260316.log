@@ -1,0 +1,632 @@
+2026-03-16 08:38:06,951 - jota_bot - INFO - Iniciando Sistema JOTA Profissional...
+2026-03-16 08:38:06,952 - jota_bot - INFO - Dashboard disponível em: http://localhost:5000
+2026-03-16 08:38:06,952 - jota_bot - INFO - Webhook aguardando em: http://localhost:5000/webhook
+2026-03-16 09:12:02,789 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 09:46:21,472 - jota_bot - INFO - Processando mensagem de: Willian | Conteúdo: {"messageContextInfo": {"threadId": [], "deviceListMetadata": {"senderKeyIndexes": [], "recipientKeyIndexes": [], "senderKeyHash": {"0": 2, "1": 165, "2": 142, "3": 156, "4": 108, "5": 110, "6": 63, "7": 103, "8": 53, "9": 25}, "senderTimestamp": {"low": 1773432802, "high": 0, "unsigned": true}, "recipientKeyHash": {"0": 44, "1": 26, "2": 49, "3": 103, "4": 180, "5": 175, "6": 116, "7": 9, "8": 76, "9": 218}, "recipientTimestamp": {"low": 1772825475, "high": 0, "unsigned": true}}, "deviceListMetadataVersion": 2, "messageSecret": {"0": 75, "1": 216, "2": 149, "3": 116, "4": 238, "5": 101, "6": 104, "7": 25, "8": 247, "9": 108, "10": 82, "11": 97, "12": 165, "13": 203, "14": 116, "15": 182, "16": 57, "17": 144, "18": 50, "19": 96, "20": 193, "21": 157, "22": 145, "23": 23, "24": 34, "25": 107, "26": 49, "27": 231, "28": 239, "29": 170, "30": 81, "31": 28}}, "conversation": "bom dia"}
+2026-03-16 09:46:21,483 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 09:46:21,483 - jota_bot - INFO - Texto: 'bom dia'
+2026-03-16 09:46:22,691 - jota_bot - INFO - RAG query de Willian: 'bom dia'
+2026-03-16 09:47:07,711 - jota_bot - ERROR - Timeout (45s) ao processar query de Willian
+2026-03-16 10:06:58,430 - jota_bot - INFO - Iniciando Sistema JOTA Profissional...
+2026-03-16 10:06:58,430 - jota_bot - INFO - Dashboard disponível em: http://localhost:5000
+2026-03-16 10:06:58,430 - jota_bot - INFO - Webhook aguardando em: http://localhost:5000/webhook
+2026-03-16 10:09:45,234 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 10:09:49,974 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:09:49,974 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:09:49,974 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 10:09:49,976 - jota_bot - INFO - Texto: 'opa'
+2026-03-16 10:10:07,508 - jota_bot - INFO - RAG query de Willian: 'opa'
+2026-03-16 10:10:18,997 - jota_bot - INFO - RAG respondeu em 11.49s
+2026-03-16 10:10:18,998 - jota_bot - INFO - Resposta gerada: 140 caracteres
+2026-03-16 10:10:18,998 - jota_bot - INFO - Enviando resposta para 556186221356 (140 chars)
+2026-03-16 10:10:34,245 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 10:10:34,246 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:10:34,247 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:10:34,249 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 10:10:34,249 - jota_bot - INFO - Texto: 'Qual foi o saldo inicial do condomínio em abril de 2025?'
+2026-03-16 10:10:34,284 - jota_bot - INFO - RAG query de Willian: 'Qual foi o saldo inicial do condomínio em abril de 2025?'
+2026-03-16 10:10:48,809 - jota_bot - INFO - RAG respondeu em 14.52s
+2026-03-16 10:10:48,810 - jota_bot - INFO - Resposta gerada: 313 caracteres
+2026-03-16 10:10:48,810 - jota_bot - INFO - Enviando resposta para 556186221356 (313 chars)
+2026-03-16 10:11:01,377 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 10:11:01,377 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:11:01,378 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:11:01,380 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 10:11:01,382 - jota_bot - INFO - Texto: 'Qual foi o saldo final do condomínio em abril de 2025?'
+2026-03-16 10:11:01,404 - jota_bot - INFO - RAG query de Willian: 'Qual foi o saldo final do condomínio em abril de 2025?'
+2026-03-16 10:11:22,250 - jota_bot - INFO - RAG respondeu em 20.84s
+2026-03-16 10:11:22,251 - jota_bot - INFO - Resposta gerada: 311 caracteres
+2026-03-16 10:11:22,251 - jota_bot - INFO - Enviando resposta para 556186221356 (311 chars)
+2026-03-16 10:11:29,694 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 10:11:29,697 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:11:29,697 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:11:29,699 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 10:11:29,699 - jota_bot - INFO - Texto: 'Qual foi o gasto total com água em abril de 2025?'
+2026-03-16 10:11:29,744 - jota_bot - INFO - RAG query de Willian: 'Qual foi o gasto total com água em abril de 2025?'
+2026-03-16 10:11:52,271 - jota_bot - INFO - RAG respondeu em 22.52s
+2026-03-16 10:11:52,273 - jota_bot - INFO - Resposta gerada: 306 caracteres
+2026-03-16 10:11:52,273 - jota_bot - INFO - Enviando resposta para 556186221356 (306 chars)
+2026-03-16 10:17:31,381 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 10:17:31,382 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:17:31,384 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:17:31,388 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 10:17:31,396 - jota_bot - INFO - Texto: 'Qual foi o valor pago à empresa de energia elétrica em julho de 2025?'
+2026-03-16 10:17:31,490 - jota_bot - INFO - RAG query de Willian: 'Qual foi o valor pago à empresa de energia elétrica em julho de 2025?'
+2026-03-16 10:17:52,698 - jota_bot - INFO - RAG respondeu em 21.20s
+2026-03-16 10:17:52,771 - jota_bot - INFO - Resposta gerada: 326 caracteres
+2026-03-16 10:17:52,790 - jota_bot - INFO - Enviando resposta para 556186221356 (326 chars)
+2026-03-16 10:21:51,683 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 10:21:51,684 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:21:51,685 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:21:51,685 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 10:21:51,690 - jota_bot - INFO - Texto: 'oque voce pode me dizer do condominio real paris'
+2026-03-16 10:21:51,746 - jota_bot - INFO - RAG query de Willian: 'oque voce pode me dizer do condominio real paris'
+2026-03-16 10:22:01,252 - jota_bot - INFO - RAG respondeu em 9.50s
+2026-03-16 10:22:01,253 - jota_bot - INFO - Resposta gerada: 496 caracteres
+2026-03-16 10:22:01,253 - jota_bot - INFO - Enviando resposta para 556186221356 (496 chars)
+2026-03-16 10:41:31,345 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 10:41:31,415 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:41:31,465 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:41:31,499 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 10:41:31,538 - jota_bot - INFO - Texto: 'traga informações financeira'
+2026-03-16 10:41:31,844 - jota_bot - INFO - RAG query de Willian: 'traga informações financeira'
+2026-03-16 10:41:49,828 - jota_bot - INFO - RAG respondeu em 17.95s
+2026-03-16 10:41:49,872 - jota_bot - INFO - Resposta gerada: 936 caracteres
+2026-03-16 10:41:49,897 - jota_bot - INFO - Enviando resposta para 556186221356 (936 chars)
+2026-03-16 10:42:09,299 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 10:42:09,331 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:42:09,355 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:42:09,402 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 10:42:09,435 - jota_bot - INFO - Texto: 'quais os valores e totais'
+2026-03-16 10:42:09,769 - jota_bot - INFO - RAG query de Willian: 'quais os valores e totais'
+2026-03-16 10:42:52,674 - jota_bot - INFO - RAG respondeu em 42.85s
+2026-03-16 10:42:52,708 - jota_bot - INFO - Resposta gerada: 672 caracteres
+2026-03-16 10:42:52,739 - jota_bot - INFO - Enviando resposta para 556186221356 (672 chars)
+2026-03-16 10:43:30,619 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 10:43:30,643 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:43:30,677 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:43:30,724 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 10:43:30,765 - jota_bot - INFO - Texto: 'quais as despesas com água'
+2026-03-16 10:43:30,898 - jota_bot - INFO - RAG query de Willian: 'quais as despesas com água'
+2026-03-16 10:44:11,137 - jota_bot - INFO - RAG respondeu em 40.21s
+2026-03-16 10:44:11,168 - jota_bot - INFO - Resposta gerada: 590 caracteres
+2026-03-16 10:44:11,187 - jota_bot - INFO - Enviando resposta para 556186221356 (590 chars)
+2026-03-16 10:45:31,306 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 10:45:31,332 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:45:31,367 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:45:31,427 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 10:45:31,465 - jota_bot - INFO - Texto: 'Qual foi o total de receitas registradas em agosto de 2025?'
+2026-03-16 10:45:32,723 - jota_bot - INFO - RAG query de Willian: 'Qual foi o total de receitas registradas em agosto de 2025?'
+2026-03-16 10:46:15,688 - jota_bot - INFO - RAG respondeu em 41.80s
+2026-03-16 10:46:15,736 - jota_bot - INFO - Resposta gerada: 316 caracteres
+2026-03-16 10:46:15,783 - jota_bot - INFO - Enviando resposta para 556186221356 (316 chars)
+2026-03-16 10:47:12,982 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 10:47:13,013 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:47:13,039 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 10:47:13,124 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 10:47:13,172 - jota_bot - INFO - Texto: 'despesas com pagamentos de salarios'
+2026-03-16 10:47:13,544 - jota_bot - INFO - RAG query de Willian: 'despesas com pagamentos de salarios'
+2026-03-16 10:47:31,408 - jota_bot - INFO - RAG respondeu em 17.82s
+2026-03-16 10:47:31,408 - jota_bot - INFO - Resposta gerada: 578 caracteres
+2026-03-16 10:47:31,408 - jota_bot - INFO - Enviando resposta para 556186221356 (578 chars)
+2026-03-16 11:10:27,692 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 11:10:27,919 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 11:10:27,919 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 11:10:28,206 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 11:10:28,206 - jota_bot - INFO - Texto: 'valores de dispesas com pagametnso e salarios'
+2026-03-16 11:10:29,377 - jota_bot - INFO - RAG query de Willian: 'valores de dispesas com pagametnso e salarios'
+2026-03-16 11:11:14,897 - jota_bot - INFO - RAG respondeu em 45.52s
+2026-03-16 11:11:15,013 - jota_bot - INFO - Resposta gerada: 665 caracteres
+2026-03-16 11:11:15,013 - jota_bot - INFO - Enviando resposta para 556186221356 (665 chars)
+2026-03-16 11:57:58,812 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 11:57:59,402 - jota_bot - INFO - [Webhook] from=Consórcio Nacional Volkswagen | jid=551143463703@s.whatsapp.net | fromMe=False | tipos=['conversation', 'messageContextInfo']
+2026-03-16 11:57:59,402 - jota_bot - INFO - [Webhook] Despachando para bot: Consórcio Nacional Volkswagen | tipos=['conversation', 'messageContextInfo']
+2026-03-16 11:57:59,889 - jota_bot - INFO - Mensagem de Consórcio (551143463703)
+2026-03-16 11:57:59,895 - jota_bot - INFO - Texto: 'Oi Julio! Meu nome é Tays. Passando rápido pra te avisar que *liberaram uma cond'
+2026-03-16 11:58:02,509 - jota_bot - INFO - RAG query de Consórcio: 'Oi Julio! Meu nome é Tays. Passando rápido pra te avisar que *liberaram uma cond'
+2026-03-16 11:58:51,550 - jota_bot - ERROR - Timeout (45s) ao processar query de Consórcio
+2026-03-16 12:05:11,108 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 12:05:11,480 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 12:05:11,480 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 12:05:11,480 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 12:05:11,480 - jota_bot - INFO - Texto: 'temos algo referente a valor de pagamento pra síndico?'
+2026-03-16 12:05:13,697 - jota_bot - INFO - RAG query de Willian: 'temos algo referente a valor de pagamento pra síndico?'
+2026-03-16 12:06:01,931 - jota_bot - ERROR - Timeout (45s) ao processar query de Willian
+2026-03-16 12:43:08,873 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 12:43:08,876 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 12:43:08,876 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 12:43:08,882 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 12:43:08,892 - jota_bot - INFO - Texto: 'retorne o valor apenas de gaz'
+2026-03-16 12:43:08,934 - jota_bot - INFO - RAG query de Willian: 'retorne o valor apenas de gaz'
+2026-03-16 12:43:27,334 - jota_bot - INFO - RAG respondeu em 18.40s
+2026-03-16 12:43:27,336 - jota_bot - INFO - Resposta gerada: 326 caracteres
+2026-03-16 12:43:27,339 - jota_bot - INFO - Enviando resposta para 556186221356 (326 chars)
+2026-03-16 12:51:42,323 - jota_bot - INFO - Iniciando Sistema JOTA Profissional...
+2026-03-16 12:51:42,323 - jota_bot - INFO - Dashboard disponível em: http://localhost:5000
+2026-03-16 12:51:42,323 - jota_bot - INFO - Webhook aguardando em: http://localhost:5000/webhook
+2026-03-16 12:53:07,646 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 12:54:46,881 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 12:54:46,882 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 12:54:46,898 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 12:54:46,901 - jota_bot - INFO - Texto: 'e agora oque você tem novidade pra me falar'
+2026-03-16 12:54:49,374 - jota_bot - INFO - RAG query de Willian: 'e agora oque você tem novidade pra me falar'
+2026-03-16 12:55:00,979 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 12:55:01,055 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 12:55:01,386 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 12:55:01,572 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 12:55:19,043 - jota_bot - INFO - RAG respondeu em 29.67s
+2026-03-16 12:55:19,047 - jota_bot - INFO - Resposta gerada: 773 caracteres
+2026-03-16 12:55:19,049 - jota_bot - INFO - Enviando resposta para 556186221356 (773 chars)
+2026-03-16 12:55:20,679 - jota_bot - INFO - Texto: 'e agora oque você tem novidade pra me falar'
+2026-03-16 12:55:20,721 - jota_bot - INFO - RAG query de Willian: 'e agora oque você tem novidade pra me falar'
+2026-03-16 12:55:43,134 - jota_bot - INFO - RAG respondeu em 22.41s
+2026-03-16 12:55:43,141 - jota_bot - INFO - Resposta gerada: 759 caracteres
+2026-03-16 12:55:43,143 - jota_bot - INFO - Enviando resposta para 556186221356 (759 chars)
+2026-03-16 13:07:50,936 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:07:50,937 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:07:50,938 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:07:50,941 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:07:50,943 - jota_bot - INFO - Texto: 'Qual é o período coberto pelo Livro Razão analisado?'
+2026-03-16 13:07:59,319 - jota_bot - INFO - RAG query de Willian: 'Qual é o período coberto pelo Livro Razão analisado?'
+2026-03-16 13:08:10,279 - jota_bot - INFO - RAG respondeu em 10.96s
+2026-03-16 13:08:10,279 - jota_bot - INFO - Resposta gerada: 288 caracteres
+2026-03-16 13:08:10,279 - jota_bot - INFO - Enviando resposta para 556186221356 (288 chars)
+2026-03-16 13:08:23,402 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:08:23,403 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:08:23,404 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:08:23,406 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:08:23,410 - jota_bot - INFO - Texto: 'Qual é o nome do condomínio registrado no Livro Razão?'
+2026-03-16 13:08:23,441 - jota_bot - INFO - RAG query de Willian: 'Qual é o nome do condomínio registrado no Livro Razão?'
+2026-03-16 13:08:31,429 - jota_bot - INFO - RAG respondeu em 7.99s
+2026-03-16 13:08:31,435 - jota_bot - INFO - Resposta gerada: 187 caracteres
+2026-03-16 13:08:31,436 - jota_bot - INFO - Enviando resposta para 556186221356 (187 chars)
+2026-03-16 13:08:37,819 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:08:37,820 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:08:37,821 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:08:37,822 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:08:37,824 - jota_bot - INFO - Texto: 'Qual é a empresa responsável pela contabilidade?'
+2026-03-16 13:08:37,853 - jota_bot - INFO - RAG query de Willian: 'Qual é a empresa responsável pela contabilidade?'
+2026-03-16 13:08:48,960 - jota_bot - INFO - RAG respondeu em 11.11s
+2026-03-16 13:08:48,962 - jota_bot - INFO - Resposta gerada: 212 caracteres
+2026-03-16 13:08:48,962 - jota_bot - INFO - Enviando resposta para 556186221356 (212 chars)
+2026-03-16 13:08:54,998 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:08:55,000 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:08:55,001 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:08:55,002 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:08:55,005 - jota_bot - INFO - Texto: 'Quais contas bancárias aparecem no Livro Razão?'
+2026-03-16 13:08:55,031 - jota_bot - INFO - RAG query de Willian: 'Quais contas bancárias aparecem no Livro Razão?'
+2026-03-16 13:09:05,263 - jota_bot - INFO - RAG respondeu em 10.23s
+2026-03-16 13:09:05,264 - jota_bot - INFO - Resposta gerada: 393 caracteres
+2026-03-16 13:09:05,265 - jota_bot - INFO - Enviando resposta para 556186221356 (393 chars)
+2026-03-16 13:09:35,361 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:09:35,365 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:09:35,365 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:09:35,367 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:09:35,368 - jota_bot - INFO - Texto: 'Quais são as principais categorias de despesas do condomínio?'
+2026-03-16 13:09:35,397 - jota_bot - INFO - RAG query de Willian: 'Quais são as principais categorias de despesas do condomínio?'
+2026-03-16 13:09:46,661 - jota_bot - INFO - RAG respondeu em 11.26s
+2026-03-16 13:09:46,662 - jota_bot - INFO - Resposta gerada: 960 caracteres
+2026-03-16 13:09:46,662 - jota_bot - INFO - Enviando resposta para 556186221356 (960 chars)
+2026-03-16 13:09:56,678 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:09:56,680 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:09:56,681 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:09:56,683 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:09:56,684 - jota_bot - INFO - Texto: 'Quais despesas aparecem todos os meses?'
+2026-03-16 13:09:56,703 - jota_bot - INFO - RAG query de Willian: 'Quais despesas aparecem todos os meses?'
+2026-03-16 13:10:03,314 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:10:03,315 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:10:03,316 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:10:03,316 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:10:07,401 - jota_bot - INFO - RAG respondeu em 10.70s
+2026-03-16 13:10:07,401 - jota_bot - INFO - Resposta gerada: 780 caracteres
+2026-03-16 13:10:07,403 - jota_bot - INFO - Enviando resposta para 556186221356 (780 chars)
+2026-03-16 13:10:09,459 - jota_bot - INFO - Texto: 'Quais despesas são esporádicas?'
+2026-03-16 13:10:09,482 - jota_bot - INFO - RAG query de Willian: 'Quais despesas são esporádicas?'
+2026-03-16 13:10:21,674 - jota_bot - INFO - RAG respondeu em 12.19s
+2026-03-16 13:10:21,674 - jota_bot - INFO - Resposta gerada: 901 caracteres
+2026-03-16 13:10:21,675 - jota_bot - INFO - Enviando resposta para 556186221356 (901 chars)
+2026-03-16 13:10:31,155 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:10:31,157 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:10:31,158 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:10:31,160 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:10:31,160 - jota_bot - INFO - Texto: 'Qual fornecedor concentrou a maior parte dos pagamentos do condomínio?'
+2026-03-16 13:10:31,213 - jota_bot - INFO - RAG query de Willian: 'Qual fornecedor concentrou a maior parte dos pagamentos do condomínio?'
+2026-03-16 13:10:40,372 - jota_bot - INFO - RAG respondeu em 9.16s
+2026-03-16 13:10:40,372 - jota_bot - INFO - Resposta gerada: 372 caracteres
+2026-03-16 13:10:40,373 - jota_bot - INFO - Enviando resposta para 556186221356 (372 chars)
+2026-03-16 13:10:46,952 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:10:46,955 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:10:46,956 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:10:46,958 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:10:46,960 - jota_bot - INFO - Texto: 'Qual tipo de despesa representa o maior custo anual?'
+2026-03-16 13:10:47,002 - jota_bot - INFO - RAG query de Willian: 'Qual tipo de despesa representa o maior custo anual?'
+2026-03-16 13:10:57,154 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:10:57,155 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:10:57,156 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:10:57,171 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:11:00,936 - jota_bot - INFO - RAG respondeu em 13.93s
+2026-03-16 13:11:00,939 - jota_bot - INFO - Resposta gerada: 527 caracteres
+2026-03-16 13:11:00,939 - jota_bot - INFO - Enviando resposta para 556186221356 (527 chars)
+2026-03-16 13:11:02,300 - jota_bot - INFO - Texto: 'Existe alguma despesa atípica no período analisado?'
+2026-03-16 13:11:02,329 - jota_bot - INFO - RAG query de Willian: 'Existe alguma despesa atípica no período analisado?'
+2026-03-16 13:11:16,150 - jota_bot - INFO - RAG respondeu em 13.82s
+2026-03-16 13:11:16,150 - jota_bot - INFO - Resposta gerada: 760 caracteres
+2026-03-16 13:11:16,151 - jota_bot - INFO - Enviando resposta para 556186221356 (760 chars)
+2026-03-16 13:11:36,130 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:11:36,132 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:11:36,132 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:11:36,134 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:11:36,135 - jota_bot - INFO - Texto: 'Há evidências de aumento de custo em algum serviço recorrente?'
+2026-03-16 13:11:36,171 - jota_bot - INFO - RAG query de Willian: 'Há evidências de aumento de custo em algum serviço recorrente?'
+2026-03-16 13:11:55,989 - jota_bot - INFO - RAG respondeu em 19.82s
+2026-03-16 13:11:55,991 - jota_bot - INFO - Resposta gerada: 808 caracteres
+2026-03-16 13:11:55,992 - jota_bot - INFO - Enviando resposta para 556186221356 (808 chars)
+2026-03-16 13:12:11,994 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:12:11,996 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:12:11,998 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:12:11,999 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:12:12,000 - jota_bot - INFO - Texto: 'O padrão de gastos indica manutenção preventiva ou corretiva?'
+2026-03-16 13:12:12,043 - jota_bot - INFO - RAG query de Willian: 'O padrão de gastos indica manutenção preventiva ou corretiva?'
+2026-03-16 13:12:23,804 - jota_bot - INFO - RAG respondeu em 11.76s
+2026-03-16 13:12:23,804 - jota_bot - INFO - Resposta gerada: 996 caracteres
+2026-03-16 13:12:23,809 - jota_bot - INFO - Enviando resposta para 556186221356 (996 chars)
+2026-03-16 13:12:30,258 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:12:30,259 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:12:30,259 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:12:30,261 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:12:30,262 - jota_bot - INFO - Texto: 'O condomínio realizou alguma reforma de fachada?'
+2026-03-16 13:12:30,284 - jota_bot - INFO - RAG query de Willian: 'O condomínio realizou alguma reforma de fachada?'
+2026-03-16 13:12:39,419 - jota_bot - INFO - RAG respondeu em 9.13s
+2026-03-16 13:12:39,419 - jota_bot - INFO - Resposta gerada: 604 caracteres
+2026-03-16 13:12:39,420 - jota_bot - INFO - Enviando resposta para 556186221356 (604 chars)
+2026-03-16 13:12:53,307 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:12:53,310 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:12:53,311 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:12:53,312 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:12:53,316 - jota_bot - INFO - Texto: 'Qual foi o custo da última pintura do prédio?'
+2026-03-16 13:12:53,369 - jota_bot - INFO - RAG query de Willian: 'Qual foi o custo da última pintura do prédio?'
+2026-03-16 13:13:03,913 - jota_bot - INFO - RAG respondeu em 10.54s
+2026-03-16 13:13:03,915 - jota_bot - INFO - Resposta gerada: 655 caracteres
+2026-03-16 13:13:03,916 - jota_bot - INFO - Enviando resposta para 556186221356 (655 chars)
+2026-03-16 13:13:06,882 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:13:06,884 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:13:06,885 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:13:06,888 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:13:06,889 - jota_bot - INFO - Texto: 'Quanto foi gasto com construção ou alvenaria?Existe gasto com troca de elevadore'
+2026-03-16 13:13:06,930 - jota_bot - INFO - RAG query de Willian: 'Quanto foi gasto com construção ou alvenaria?Existe gasto com troca de elevadore'
+2026-03-16 13:13:15,993 - jota_bot - INFO - RAG respondeu em 9.06s
+2026-03-16 13:13:15,994 - jota_bot - INFO - Resposta gerada: 813 caracteres
+2026-03-16 13:13:15,996 - jota_bot - INFO - Enviando resposta para 556186221356 (813 chars)
+2026-03-16 13:18:21,373 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:18:21,374 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:18:21,374 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:18:21,376 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:18:21,376 - jota_bot - INFO - Texto: 'nome do subsíndico atual'
+2026-03-16 13:18:21,408 - jota_bot - INFO - RAG query de Willian: 'nome do subsíndico atual'
+2026-03-16 13:18:29,574 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:18:29,581 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:18:29,586 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:18:29,601 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:18:32,842 - jota_bot - INFO - RAG respondeu em 11.43s
+2026-03-16 13:18:32,843 - jota_bot - INFO - Resposta gerada: 252 caracteres
+2026-03-16 13:18:32,843 - jota_bot - INFO - Enviando resposta para 556186221356 (252 chars)
+2026-03-16 13:18:34,496 - jota_bot - INFO - Texto: 'nome do síndico atual'
+2026-03-16 13:18:34,517 - jota_bot - INFO - RAG query de Willian: 'nome do síndico atual'
+2026-03-16 13:18:45,494 - jota_bot - INFO - RAG respondeu em 10.98s
+2026-03-16 13:18:45,497 - jota_bot - INFO - Resposta gerada: 247 caracteres
+2026-03-16 13:18:45,497 - jota_bot - INFO - Enviando resposta para 556186221356 (247 chars)
+2026-03-16 13:46:18,591 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:46:18,594 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:46:18,594 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:46:18,598 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 13:46:18,601 - jota_bot - INFO - Texto: 'me responda sobre notas fiscais da evolua do ano de 2025'
+2026-03-16 13:46:18,629 - jota_bot - INFO - RAG query de Willian: 'me responda sobre notas fiscais da evolua do ano de 2025'
+2026-03-16 13:46:30,544 - jota_bot - INFO - RAG respondeu em 11.91s
+2026-03-16 13:46:30,544 - jota_bot - INFO - Resposta gerada: 519 caracteres
+2026-03-16 13:46:30,547 - jota_bot - INFO - Enviando resposta para 556186221356 (519 chars)
+2026-03-16 13:59:04,301 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:59:04,303 - jota_bot - INFO - [Webhook] from=Julio Lopes | jid=556184880025@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:59:04,304 - jota_bot - INFO - [Webhook] Despachando para bot: Julio Lopes | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:59:04,306 - jota_bot - INFO - Mensagem de Julio (556184880025)
+2026-03-16 13:59:04,306 - jota_bot - INFO - Texto: 'Ola'
+2026-03-16 13:59:04,333 - jota_bot - INFO - RAG query de Julio: 'Ola'
+2026-03-16 13:59:11,740 - jota_bot - INFO - RAG respondeu em 7.41s
+2026-03-16 13:59:11,740 - jota_bot - INFO - Resposta gerada: 121 caracteres
+2026-03-16 13:59:11,740 - jota_bot - INFO - Enviando resposta para 556184880025 (121 chars)
+2026-03-16 13:59:35,386 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 13:59:35,389 - jota_bot - INFO - [Webhook] from=Julio Lopes | jid=556184880025@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:59:35,390 - jota_bot - INFO - [Webhook] Despachando para bot: Julio Lopes | tipos=['messageContextInfo', 'conversation']
+2026-03-16 13:59:35,391 - jota_bot - INFO - Mensagem de Julio (556184880025)
+2026-03-16 13:59:35,392 - jota_bot - INFO - Texto: 'Qualno valor da receita em 04/2025'
+2026-03-16 13:59:35,429 - jota_bot - INFO - RAG query de Julio: 'Qualno valor da receita em 04/2025'
+2026-03-16 13:59:43,829 - jota_bot - INFO - RAG respondeu em 8.40s
+2026-03-16 13:59:43,829 - jota_bot - INFO - Resposta gerada: 249 caracteres
+2026-03-16 13:59:43,829 - jota_bot - INFO - Enviando resposta para 556184880025 (249 chars)
+2026-03-16 14:00:28,041 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 14:00:28,042 - jota_bot - INFO - [Webhook] from=Julio Lopes | jid=556184880025@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:00:28,042 - jota_bot - INFO - [Webhook] Despachando para bot: Julio Lopes | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:00:28,044 - jota_bot - INFO - Mensagem de Julio (556184880025)
+2026-03-16 14:00:28,045 - jota_bot - INFO - Texto: 'Qual o valor da receita total em 04/2025'
+2026-03-16 14:00:28,070 - jota_bot - INFO - RAG query de Julio: 'Qual o valor da receita total em 04/2025'
+2026-03-16 14:00:36,975 - jota_bot - INFO - RAG respondeu em 8.91s
+2026-03-16 14:00:36,978 - jota_bot - INFO - Resposta gerada: 299 caracteres
+2026-03-16 14:00:36,978 - jota_bot - INFO - Enviando resposta para 556184880025 (299 chars)
+2026-03-16 14:19:04,702 - jota_bot - INFO - Iniciando Sistema JOTA Profissional...
+2026-03-16 14:19:04,702 - jota_bot - INFO - Dashboard disponível em: http://localhost:5000
+2026-03-16 14:19:04,702 - jota_bot - INFO - Webhook aguardando em: http://localhost:5000/webhook
+2026-03-16 14:19:44,630 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 14:19:51,383 - jota_bot - INFO - [Webhook] from=Julio Lopes | jid=556184880025@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:19:51,383 - jota_bot - INFO - [Webhook] Despachando para bot: Julio Lopes | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:19:51,385 - jota_bot - INFO - Mensagem de Julio (556184880025)
+2026-03-16 14:19:51,385 - jota_bot - INFO - Texto: 'Qual o valor da receita total em 05/2025'
+2026-03-16 14:20:28,215 - jota_bot - INFO - RAG query de Julio: 'Qual o valor da receita total em 05/2025'
+2026-03-16 14:20:40,655 - jota_bot - INFO - RAG respondeu em 12.44s
+2026-03-16 14:20:40,656 - jota_bot - INFO - Resposta gerada: 298 caracteres
+2026-03-16 14:20:40,656 - jota_bot - INFO - Enviando resposta para 556184880025 (298 chars)
+2026-03-16 14:39:02,959 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 14:39:02,959 - jota_bot - INFO - [Webhook] from=Julio Lopes | jid=556184880025@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:39:02,961 - jota_bot - INFO - [Webhook] Despachando para bot: Julio Lopes | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:39:02,964 - jota_bot - INFO - Mensagem de Julio (556184880025)
+2026-03-16 14:39:02,965 - jota_bot - INFO - Texto: 'Quem é evollua'
+2026-03-16 14:39:02,995 - jota_bot - INFO - RAG query de Julio: 'Quem é evollua'
+2026-03-16 14:39:13,843 - jota_bot - INFO - RAG respondeu em 10.85s
+2026-03-16 14:39:13,844 - jota_bot - INFO - Resposta gerada: 380 caracteres
+2026-03-16 14:39:13,844 - jota_bot - INFO - Enviando resposta para 556184880025 (380 chars)
+2026-03-16 14:48:31,987 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 14:48:31,989 - jota_bot - INFO - [Webhook] from=Julio Lopes | jid=556184880025@s.whatsapp.net | fromMe=False | tipos=['audioMessage', 'messageContextInfo']
+2026-03-16 14:48:31,990 - jota_bot - INFO - [Webhook] Despachando para bot: Julio Lopes | tipos=['audioMessage', 'messageContextInfo']
+2026-03-16 14:48:31,991 - jota_bot - INFO - Mensagem de Julio (556184880025)
+2026-03-16 14:48:31,992 - jota_bot - INFO - Áudio de Julio
+2026-03-16 14:48:34,902 - jota_bot - INFO - Transcrição: Quanto é pago para essa empresa?
+2026-03-16 14:48:34,929 - jota_bot - INFO - RAG query de Julio: 'Quanto é pago para essa empresa?'
+2026-03-16 14:48:44,804 - jota_bot - INFO - RAG respondeu em 9.87s
+2026-03-16 14:48:44,804 - jota_bot - INFO - Resposta gerada: 388 caracteres
+2026-03-16 14:48:44,804 - jota_bot - INFO - Enviando resposta para 556184880025 (409 chars)
+2026-03-16 14:50:38,269 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 14:50:38,271 - jota_bot - INFO - [Webhook] from=Julio Lopes | jid=556184880025@s.whatsapp.net | fromMe=False | tipos=['audioMessage', 'messageContextInfo']
+2026-03-16 14:50:38,272 - jota_bot - INFO - [Webhook] Despachando para bot: Julio Lopes | tipos=['audioMessage', 'messageContextInfo']
+2026-03-16 14:50:38,273 - jota_bot - INFO - Mensagem de Julio (556184880025)
+2026-03-16 14:50:38,274 - jota_bot - INFO - Áudio de Julio
+2026-03-16 14:50:41,170 - jota_bot - INFO - Transcrição: Você tem um livro, Razão, na sua base de conhecimento?
+2026-03-16 14:50:41,197 - jota_bot - INFO - RAG query de Julio: 'Você tem um livro, Razão, na sua base de conhecimento?'
+2026-03-16 14:50:50,208 - jota_bot - INFO - RAG respondeu em 9.00s
+2026-03-16 14:50:50,208 - jota_bot - INFO - Resposta gerada: 428 caracteres
+2026-03-16 14:50:50,210 - jota_bot - INFO - Enviando resposta para 556184880025 (449 chars)
+2026-03-16 14:53:54,068 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 14:53:54,069 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:53:54,070 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:53:54,071 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 14:53:54,073 - jota_bot - INFO - Texto: 'Ola Jota tudo bem'
+2026-03-16 14:53:54,102 - jota_bot - INFO - RAG query de Willian: 'Ola Jota tudo bem'
+2026-03-16 14:54:02,108 - jota_bot - INFO - RAG respondeu em 8.01s
+2026-03-16 14:54:02,108 - jota_bot - INFO - Resposta gerada: 65 caracteres
+2026-03-16 14:54:02,108 - jota_bot - INFO - Enviando resposta para 556186221356 (65 chars)
+2026-03-16 14:54:32,261 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 14:54:32,262 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:54:32,263 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:54:32,266 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 14:54:32,267 - jota_bot - INFO - Texto: 'preciso saber o gasto total de energia do condomínio em 2024'
+2026-03-16 14:54:32,291 - jota_bot - INFO - RAG query de Willian: 'preciso saber o gasto total de energia do condomínio em 2024'
+2026-03-16 14:54:41,365 - jota_bot - INFO - RAG respondeu em 9.07s
+2026-03-16 14:54:41,367 - jota_bot - INFO - Resposta gerada: 436 caracteres
+2026-03-16 14:54:41,367 - jota_bot - INFO - Enviando resposta para 556186221356 (436 chars)
+2026-03-16 14:55:07,567 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 14:55:07,568 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:55:07,569 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:55:07,571 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 14:55:07,572 - jota_bot - INFO - Texto: 'e qual o nome do nosso sindico atual'
+2026-03-16 14:55:07,605 - jota_bot - INFO - RAG query de Willian: 'e qual o nome do nosso sindico atual'
+2026-03-16 14:55:16,555 - jota_bot - INFO - RAG respondeu em 8.95s
+2026-03-16 14:55:16,555 - jota_bot - INFO - Resposta gerada: 247 caracteres
+2026-03-16 14:55:16,555 - jota_bot - INFO - Enviando resposta para 556186221356 (247 chars)
+2026-03-16 14:55:54,535 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 14:55:54,535 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:55:54,535 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:55:54,537 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 14:55:54,538 - jota_bot - INFO - Texto: 'oque foi debatido na assembleia geral Ago 2025?'
+2026-03-16 14:55:54,567 - jota_bot - INFO - RAG query de Willian: 'oque foi debatido na assembleia geral Ago 2025?'
+2026-03-16 14:56:03,401 - jota_bot - INFO - RAG respondeu em 8.83s
+2026-03-16 14:56:03,402 - jota_bot - INFO - Resposta gerada: 622 caracteres
+2026-03-16 14:56:03,402 - jota_bot - INFO - Enviando resposta para 556186221356 (622 chars)
+2026-03-16 14:56:42,482 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 14:56:42,485 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:56:42,486 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:56:42,488 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 14:56:42,489 - jota_bot - INFO - Texto: 'me fale sobre a Análise e deliberação da previsão orçamentaria'
+2026-03-16 14:56:42,513 - jota_bot - INFO - RAG query de Willian: 'me fale sobre a Análise e deliberação da previsão orçamentaria'
+2026-03-16 14:56:55,152 - jota_bot - INFO - RAG respondeu em 12.64s
+2026-03-16 14:56:55,152 - jota_bot - INFO - Resposta gerada: 812 caracteres
+2026-03-16 14:56:55,152 - jota_bot - INFO - Enviando resposta para 556186221356 (812 chars)
+2026-03-16 14:57:42,220 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 14:57:42,220 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:57:42,221 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 14:57:42,222 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 14:57:42,223 - jota_bot - INFO - Texto: 'algum valor foi decidido?'
+2026-03-16 14:57:42,245 - jota_bot - INFO - RAG query de Willian: 'algum valor foi decidido?'
+2026-03-16 14:57:52,130 - jota_bot - INFO - RAG respondeu em 9.89s
+2026-03-16 14:57:52,141 - jota_bot - INFO - Resposta gerada: 732 caracteres
+2026-03-16 14:57:52,142 - jota_bot - INFO - Enviando resposta para 556186221356 (732 chars)
+2026-03-16 16:00:33,852 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 16:00:33,855 - jota_bot - INFO - [Webhook] from=None | jid=5511952137494@s.whatsapp.net | fromMe=False | tipos=['templateMessage', 'messageContextInfo']
+2026-03-16 16:00:33,856 - jota_bot - INFO - [Webhook] Despachando para bot: None | tipos=['templateMessage', 'messageContextInfo']
+2026-03-16 16:00:33,863 - jota_bot - INFO - Mensagem de Usuário (5511952137494)
+2026-03-16 17:11:20,933 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 17:11:20,935 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:11:20,936 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:11:20,941 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 17:11:20,942 - jota_bot - INFO - Texto: 'oi'
+2026-03-16 17:11:20,996 - jota_bot - INFO - RAG query de Willian: 'oi'
+2026-03-16 17:11:41,120 - jota_bot - INFO - RAG respondeu em 20.12s
+2026-03-16 17:11:41,120 - jota_bot - INFO - Resposta gerada: 153 caracteres
+2026-03-16 17:11:41,145 - jota_bot - INFO - Enviando resposta para 556186221356 (153 chars)
+2026-03-16 17:11:53,497 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 17:11:53,498 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:11:53,499 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:11:53,499 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 17:11:53,499 - jota_bot - INFO - Texto: 'tudo bem com voce jota?'
+2026-03-16 17:11:53,522 - jota_bot - INFO - RAG query de Willian: 'tudo bem com voce jota?'
+2026-03-16 17:12:05,555 - jota_bot - INFO - RAG respondeu em 12.03s
+2026-03-16 17:12:05,556 - jota_bot - INFO - Resposta gerada: 167 caracteres
+2026-03-16 17:12:05,559 - jota_bot - INFO - Enviando resposta para 556186221356 (167 chars)
+2026-03-16 17:12:20,463 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 17:12:20,465 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:12:20,467 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:12:20,468 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 17:12:20,472 - jota_bot - INFO - Texto: 'preciso de uma informação'
+2026-03-16 17:12:20,501 - jota_bot - INFO - RAG query de Willian: 'preciso de uma informação'
+2026-03-16 17:12:28,231 - jota_bot - INFO - RAG respondeu em 7.73s
+2026-03-16 17:12:28,233 - jota_bot - INFO - Resposta gerada: 135 caracteres
+2026-03-16 17:12:28,233 - jota_bot - INFO - Enviando resposta para 556186221356 (135 chars)
+2026-03-16 17:13:32,444 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 17:13:32,446 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:13:32,446 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:13:32,448 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 17:13:32,453 - jota_bot - INFO - Texto: 'me diga a receita e a dispesa de 2024, eu quero os totais anual'
+2026-03-16 17:13:32,496 - jota_bot - INFO - RAG query de Willian: 'me diga a receita e a dispesa de 2024, eu quero os totais anual'
+2026-03-16 17:13:42,097 - jota_bot - INFO - RAG respondeu em 9.60s
+2026-03-16 17:13:42,103 - jota_bot - INFO - Resposta gerada: 354 caracteres
+2026-03-16 17:13:42,104 - jota_bot - INFO - Enviando resposta para 556186221356 (354 chars)
+2026-03-16 17:14:07,999 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 17:14:08,000 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:14:08,000 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:14:08,002 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 17:14:08,002 - jota_bot - INFO - Texto: 'no sistema foi carregado anual 2024 e anual 2025 voce pode encontrar la'
+2026-03-16 17:14:08,017 - jota_bot - INFO - RAG query de Willian: 'no sistema foi carregado anual 2024 e anual 2025 voce pode encontrar la'
+2026-03-16 17:14:17,265 - jota_bot - INFO - RAG respondeu em 9.25s
+2026-03-16 17:14:17,269 - jota_bot - INFO - Resposta gerada: 368 caracteres
+2026-03-16 17:14:17,270 - jota_bot - INFO - Enviando resposta para 556186221356 (368 chars)
+2026-03-16 17:30:02,913 - jota_bot - INFO - Iniciando Sistema JOTA Profissional...
+2026-03-16 17:30:02,913 - jota_bot - INFO - Dashboard disponível em: http://localhost:5000
+2026-03-16 17:30:02,913 - jota_bot - INFO - Webhook aguardando em: http://localhost:5000/webhook
+2026-03-16 17:30:19,518 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 17:30:26,179 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:30:26,179 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:30:26,180 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 17:30:26,180 - jota_bot - INFO - Texto: 'Qual foi o saldo final do condomínio em 2025?'
+2026-03-16 17:30:35,052 - jota_bot - INFO - RAG query de Willian: 'Qual foi o saldo final do condomínio em 2025?'
+2026-03-16 17:30:44,533 - jota_bot - INFO - RAG respondeu em 9.48s
+2026-03-16 17:30:44,534 - jota_bot - INFO - Resposta gerada: 355 caracteres
+2026-03-16 17:30:44,534 - jota_bot - INFO - Enviando resposta para 556186221356 (355 chars)
+2026-03-16 17:31:43,795 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 17:31:43,797 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:31:43,798 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:31:43,798 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 17:31:43,800 - jota_bot - INFO - Texto: '1. Qual foi o saldo inicial do condomínio no ano de 2025?'
+2026-03-16 17:31:43,828 - jota_bot - INFO - RAG query de Willian: '1. Qual foi o saldo inicial do condomínio no ano de 2025?'
+2026-03-16 17:31:54,055 - jota_bot - INFO - RAG respondeu em 10.22s
+2026-03-16 17:31:54,057 - jota_bot - INFO - Resposta gerada: 364 caracteres
+2026-03-16 17:31:54,061 - jota_bot - INFO - Enviando resposta para 556186221356 (364 chars)
+2026-03-16 17:31:58,506 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 17:31:58,508 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:31:58,509 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 17:31:58,510 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 17:31:58,512 - jota_bot - INFO - Texto: '2. Qual foi o saldo final do condomínio ao encerrar o ano de 2025?'
+2026-03-16 17:31:58,542 - jota_bot - INFO - RAG query de Willian: '2. Qual foi o saldo final do condomínio ao encerrar o ano de 2025?'
+2026-03-16 17:32:28,046 - jota_bot - INFO - RAG respondeu em 29.50s
+2026-03-16 17:32:28,048 - jota_bot - INFO - Resposta gerada: 373 caracteres
+2026-03-16 17:32:28,048 - jota_bot - INFO - Enviando resposta para 556186221356 (373 chars)
+2026-03-16 19:40:16,506 - jota_bot - INFO - Iniciando Sistema JOTA Profissional...
+2026-03-16 19:40:16,507 - jota_bot - INFO - Dashboard disponível em: http://localhost:5000
+2026-03-16 19:40:16,507 - jota_bot - INFO - Webhook aguardando em: http://localhost:5000/webhook
+2026-03-16 19:40:34,310 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 19:40:43,319 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 19:40:43,319 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 19:40:43,323 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 19:40:43,323 - jota_bot - INFO - Texto: 'Quanto o condomínio gastou com água e esgoto em 2025 no total do ano?'
+2026-03-16 19:40:56,041 - jota_bot - INFO - RAG query de Willian: 'Quanto o condomínio gastou com água e esgoto em 2025 no total do ano?'
+2026-03-16 19:41:19,654 - jota_bot - INFO - RAG respondeu em 23.61s
+2026-03-16 19:41:19,656 - jota_bot - INFO - Resposta gerada: 359 caracteres
+2026-03-16 19:41:19,658 - jota_bot - INFO - Enviando resposta para 556186221356 (359 chars)
+2026-03-16 19:41:26,207 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 19:41:26,209 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 19:41:26,211 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 19:41:26,216 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 19:41:26,219 - jota_bot - INFO - Texto: 'Em 2024, o condomínio fechou o ano com superávit ou déficit? Qual foi o valor?'
+2026-03-16 19:41:26,287 - jota_bot - INFO - RAG query de Willian: 'Em 2024, o condomínio fechou o ano com superávit ou déficit? Qual foi o valor?'
+2026-03-16 19:41:46,544 - jota_bot - INFO - RAG respondeu em 20.26s
+2026-03-16 19:41:46,544 - jota_bot - INFO - Resposta gerada: 403 caracteres
+2026-03-16 19:41:46,544 - jota_bot - INFO - Enviando resposta para 556186221356 (403 chars)
+2026-03-16 19:42:21,318 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 19:42:21,318 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 19:42:21,318 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 19:42:21,321 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 19:42:21,324 - jota_bot - INFO - Texto: 'Quem assinou o relatório anual de 2024 como síndico?'
+2026-03-16 19:42:21,394 - jota_bot - INFO - RAG query de Willian: 'Quem assinou o relatório anual de 2024 como síndico?'
+2026-03-16 19:42:44,212 - jota_bot - INFO - RAG respondeu em 22.82s
+2026-03-16 19:42:44,217 - jota_bot - INFO - Resposta gerada: 371 caracteres
+2026-03-16 19:42:44,218 - jota_bot - INFO - Enviando resposta para 556186221356 (371 chars)
+2026-03-16 20:00:06,458 - jota_bot - INFO - Iniciando Sistema JOTA Profissional...
+2026-03-16 20:00:06,458 - jota_bot - INFO - Dashboard disponível em: http://localhost:5000
+2026-03-16 20:00:06,458 - jota_bot - INFO - Webhook aguardando em: http://localhost:5000/webhook
+2026-03-16 20:01:38,925 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 20:01:48,508 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 20:01:48,508 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 20:01:48,514 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 20:01:48,517 - jota_bot - INFO - Texto: 'Quem assinou o relatório anual de 2024 como síndico?'
+2026-03-16 20:02:01,612 - jota_bot - INFO - RAG query de Willian: 'Quem assinou o relatório anual de 2024 como síndico?'
+2026-03-16 20:02:11,935 - jota_bot - INFO - RAG respondeu em 10.32s
+2026-03-16 20:02:11,936 - jota_bot - INFO - Resposta gerada: 371 caracteres
+2026-03-16 20:02:11,936 - jota_bot - INFO - Enviando resposta para 556186221356 (371 chars)
+2026-03-16 20:02:38,156 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 20:02:38,157 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 20:02:38,159 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 20:02:38,164 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 20:02:38,166 - jota_bot - INFO - Texto: 'Quanto o condomínio gastou com água e esgoto em 2025 no total do ano?'
+2026-03-16 20:02:38,211 - jota_bot - INFO - RAG query de Willian: 'Quanto o condomínio gastou com água e esgoto em 2025 no total do ano?'
+2026-03-16 20:02:46,530 - jota_bot - INFO - RAG respondeu em 8.31s
+2026-03-16 20:02:46,530 - jota_bot - INFO - Resposta gerada: 359 caracteres
+2026-03-16 20:02:46,530 - jota_bot - INFO - Enviando resposta para 556186221356 (359 chars)
+2026-03-16 21:00:05,448 - jota_bot - INFO - Iniciando Sistema JOTA Profissional...
+2026-03-16 21:00:05,454 - jota_bot - INFO - Dashboard disponível em: http://localhost:5000
+2026-03-16 21:00:05,454 - jota_bot - INFO - Webhook aguardando em: http://localhost:5000/webhook
+2026-03-16 21:00:17,648 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 21:00:26,599 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 21:00:26,600 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 21:00:26,600 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 21:00:26,603 - jota_bot - INFO - Texto: 'Quem assinou o relatório anual de 2024 como síndico?"'
+2026-03-16 21:00:48,148 - jota_bot - INFO - RAG query de Willian: 'Quem assinou o relatório anual de 2024 como síndico?"'
+2026-03-16 21:01:15,972 - jota_bot - INFO - RAG respondeu em 27.82s
+2026-03-16 21:01:15,972 - jota_bot - INFO - Resposta gerada: 354 caracteres
+2026-03-16 21:01:15,972 - jota_bot - INFO - Enviando resposta para 556186221356 (354 chars)
+2026-03-16 21:01:38,374 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 21:01:38,375 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 21:01:38,375 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 21:01:38,378 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 21:01:38,379 - jota_bot - INFO - Texto: 'Em 2024, o condomínio fechou o ano com superávit ou déficit? Qual foi o valor?'
+2026-03-16 21:01:38,447 - jota_bot - INFO - RAG query de Willian: 'Em 2024, o condomínio fechou o ano com superávit ou déficit? Qual foi o valor?'
+2026-03-16 21:02:02,168 - jota_bot - INFO - RAG respondeu em 23.70s
+2026-03-16 21:02:02,173 - jota_bot - INFO - Resposta gerada: 266 caracteres
+2026-03-16 21:02:02,174 - jota_bot - INFO - Enviando resposta para 556186221356 (266 chars)
+2026-03-16 21:17:44,525 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 21:17:44,526 - jota_bot - INFO - [Webhook] from=Willian | jid=556186221356@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 21:17:44,528 - jota_bot - INFO - [Webhook] Despachando para bot: Willian | tipos=['messageContextInfo', 'conversation']
+2026-03-16 21:17:44,530 - jota_bot - INFO - Mensagem de Willian (556186221356)
+2026-03-16 21:17:44,540 - jota_bot - INFO - Texto: '1. Qual foi o saldo inicial do condomínio no ano de 2025?'
+2026-03-16 21:17:44,584 - jota_bot - INFO - RAG query de Willian: '1. Qual foi o saldo inicial do condomínio no ano de 2025?'
+2026-03-16 21:18:17,691 - jota_bot - INFO - RAG respondeu em 33.11s
+2026-03-16 21:18:17,691 - jota_bot - INFO - Resposta gerada: 173 caracteres
+2026-03-16 21:18:17,691 - jota_bot - INFO - Enviando resposta para 556186221356 (173 chars)
+2026-03-16 21:48:35,818 - jota_bot - INFO - Iniciando Sistema JOTA Profissional...
+2026-03-16 21:48:35,818 - jota_bot - INFO - Dashboard disponível em: http://localhost:5000
+2026-03-16 21:48:35,818 - jota_bot - INFO - Webhook aguardando em: http://localhost:5000/webhook
+2026-03-16 22:01:48,347 - jota_bot - INFO - Iniciando Sistema JOTA Profissional...
+2026-03-16 22:01:48,347 - jota_bot - INFO - Dashboard disponível em: http://localhost:5000
+2026-03-16 22:01:48,347 - jota_bot - INFO - Webhook aguardando em: http://localhost:5000/webhook
+2026-03-16 22:49:52,052 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 22:49:57,793 - jota_bot - INFO - [Webhook] from=Julio Lopes | jid=556184880025@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 22:49:57,793 - jota_bot - INFO - [Webhook] Despachando para bot: Julio Lopes | tipos=['messageContextInfo', 'conversation']
+2026-03-16 22:49:57,798 - jota_bot - INFO - Mensagem de Julio (556184880025)
+2026-03-16 22:49:57,800 - jota_bot - INFO - Texto: 'Qual foi o crescimento total do periodo?'
+2026-03-16 22:50:18,895 - jota_bot - INFO - RAG query de Julio: 'Qual foi o crescimento total do periodo?'
+2026-03-16 22:50:38,039 - jota_bot - INFO - RAG respondeu em 19.14s
+2026-03-16 22:50:38,041 - jota_bot - INFO - Resposta gerada: 531 caracteres
+2026-03-16 22:50:38,041 - jota_bot - INFO - Enviando resposta para 556184880025 (531 chars)
+2026-03-16 22:53:07,006 - jota_bot - INFO - Webhook messages.upsert recebido
+2026-03-16 22:53:07,010 - jota_bot - INFO - [Webhook] from=Julio Lopes | jid=556184880025@s.whatsapp.net | fromMe=False | tipos=['messageContextInfo', 'conversation']
+2026-03-16 22:53:07,010 - jota_bot - INFO - [Webhook] Despachando para bot: Julio Lopes | tipos=['messageContextInfo', 'conversation']
+2026-03-16 22:53:07,012 - jota_bot - INFO - Mensagem de Julio (556184880025)
+2026-03-16 22:53:07,013 - jota_bot - INFO - Texto: 'Estou falando de jan 2020 a dez 2025'
+2026-03-16 22:53:07,036 - jota_bot - INFO - RAG query de Julio: 'Estou falando de jan 2020 a dez 2025'
+2026-03-16 22:53:18,944 - jota_bot - INFO - RAG respondeu em 11.90s
+2026-03-16 22:53:18,944 - jota_bot - INFO - Resposta gerada: 777 caracteres
+2026-03-16 22:53:18,944 - jota_bot - INFO - Enviando resposta para 556184880025 (777 chars)

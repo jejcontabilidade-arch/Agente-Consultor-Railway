@@ -1,0 +1,77 @@
+services:
+  evolution_postgres:
+    image: postgres:15
+    container_name: evolution_postgres
+    environment:
+      POSTGRES_DB: evolution
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: evolution
+    volumes:
+      - evolution_pgdata:/var/lib/postgresql/data
+    networks:
+      - evolution_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  evolution_redis:
+    image: redis:alpine
+    container_name: evolution_redis
+    networks:
+      - evolution_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  evolution_api:
+    image: evoapicloud/evolution-api:v2.3.7
+    container_name: evolution_api
+    depends_on:
+      evolution_postgres:
+        condition: service_healthy
+      evolution_redis:
+        condition: service_healthy
+    environment:
+      # Banco e Autenticação
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:evolution@evolution_postgres:5432/evolution
+      AUTHENTICATION_TYPE: apikey
+      AUTHENTICATION_API_KEY: "qKh5HsFGSu0fqJjBnnsisp8u36MuFcQg"
+      
+      # Redis Config
+      REDIS_ENABLED: "true"
+      REDIS_URI: redis://evolution_redis:6379
+      
+      # API Config
+      SERVER_PORT: "8080"
+      SERVER_URL: "http://localhost:8085"
+      
+      # Webhook Global (Opcional)
+      WEBHOOK_GLOBAL_ENABLED: "false"
+
+    volumes:
+      - evolution_instances:/evolution/instances
+      - evolution_store:/evolution/store
+    ports:
+      - "8085:8080"
+    networks:
+      - evolution_network
+    restart: unless-stopped
+
+networks:
+  evolution_network:
+    name: agenteconsultor_evolution_network
+
+volumes:
+  evolution_pgdata:
+    name: agenteconsultor_evolution_pgdata
+  evolution_instances:
+    name: agenteconsultor_evolution_instances
+  evolution_store:
+    name: agenteconsultor_evolution_store

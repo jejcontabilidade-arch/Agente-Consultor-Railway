@@ -1,0 +1,60 @@
+{
+  "local_convencao_estruturada.json": {
+    "source": "convencao_estruturada.json",
+    "modifiedTime": "2026-03-16T21:47:36Z"
+  },
+  "local_indexing_checkpoint.json": {
+    "source": "indexing_checkpoint.json",
+    "modifiedTime": "2026-03-18T09:35:47.599232Z"
+  },
+  "local_memoria_condominio.json": {
+    "source": "memoria_condominio.json",
+    "modifiedTime": "2026-03-06T19:50:12Z"
+  },
+  "local_regimento_estruturado.json": {
+    "source": "regimento_estruturado.json",
+    "modifiedTime": "2026-03-16T21:47:30Z"
+  },
+  "local_financial_memories\\anual 2024.md": {
+    "source": "financial_memories\\anual 2024.md",
+    "modifiedTime": "2026-03-16T16:13:04Z"
+  },
+  "local_financial_memories\\anual 2025.md": {
+    "source": "financial_memories\\anual 2025.md",
+    "modifiedTime": "2026-03-16T16:15:56Z"
+  },
+  "local_financial_memories\\faq_financeiro.json": {
+    "source": "financial_memories\\faq_financeiro.json",
+    "modifiedTime": "2026-03-16T20:06:30Z"
+  },
+  "local_uploads\\livro_razao_estruturado.json": {
+    "source": "uploads\\livro_razao_estruturado.json",
+    "modifiedTime": "2026-03-18T10:46:46.806682Z"
+  },
+  "local_uploads\\test_livro_razao.json": {
+    "source": "uploads\\test_livro_razao.json",
+    "modifiedTime": "2026-03-18T10:17:59.078619Z"
+  },
+  "local_uploads\\base_conhecimento_hibrido_2024_2025.txt": {
+    "source": "uploads\\base_conhecimento_hibrido_2024_2025.txt",
+    "modifiedTime": "2026-03-19T11:35:06.707083Z"
+  },
+  "1TC1QTqVGO5FXzVCIWFsnmKp2ctdZ1Txx": {
+    "modifiedTime": "2025-05-07T15:08:18.000Z",
+    "source": "ATA DA ASSEMBLEIA AGO 27-03-2025 - REGISTRADA.pdf"
+  },
+  "b5501dbf57095378": {
+    "modifiedTime": "2026-03-26T11:44:10",
+    "source": "Documento de Referência para Sistema RAG_ Ata da Assembleia Geral Ordinária do Edifício Real Paris.md",
+    "uploaded": true
+  },
+  "5a0ad229ac9f4ade": {
+    "modifiedTime": "2026-03-26T14:42:42",
+    "source": "CONVENÇÃO - REAL PARIS.pdf",
+    "uploaded": true
+  },
+  "local_uploads\\Documento de Referência para Sistema RAG_ Ata da Assembleia Geral Ordinária do Edifício Real Paris.md": {
+    "source": "uploads\\Documento de Referência para Sistema RAG_ Ata da Assembleia Geral Ordinária do Edifício Real Paris.md",
+    "modifiedTime": "2026-03-26T14:32:23.828756Z"
+  }
+}

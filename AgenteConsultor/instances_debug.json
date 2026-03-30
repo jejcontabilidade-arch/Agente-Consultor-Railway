@@ -1,0 +1,45 @@
+[
+  {
+    "id": "889c1d0b-8aae-434a-8e71-052b87f77cfc",
+    "name": "Jota_Real_Paris",
+    "connectionStatus": "open",
+    "ownerJid": "556199261200@s.whatsapp.net",
+    "profileName": "Jota Real Paris",
+    "profilePicUrl": null,
+    "integration": "WHATSAPP-BAILEYS",
+    "number": null,
+    "businessId": null,
+    "token": "D01DAD04BD7A-4FB7-8022-420799CF5141",
+    "clientName": "evolution",
+    "disconnectionReasonCode": null,
+    "disconnectionObject": null,
+    "disconnectionAt": null,
+    "createdAt": "2026-03-06T19:30:42.439Z",
+    "updatedAt": "2026-03-17T22:43:17.050Z",
+    "Chatwoot": null,
+    "Proxy": null,
+    "Rabbitmq": null,
+    "Nats": null,
+    "Sqs": null,
+    "Websocket": null,
+    "Setting": {
+      "id": "cmmfahu2z0hpwpb4jsjfilwl7",
+      "rejectCall": false,
+      "msgCall": "",
+      "groupsIgnore": false,
+      "alwaysOnline": false,
+      "readMessages": false,
+      "readStatus": false,
+      "syncFullHistory": false,
+      "wavoipToken": "",
+      "createdAt": "2026-03-06T19:30:42.443Z",
+      "updatedAt": "2026-03-06T19:30:42.443Z",
+      "instanceId": "889c1d0b-8aae-434a-8e71-052b87f77cfc"
+    },
+    "_count": {
+      "Message": 560,
+      "Contact": 3056,
+      "Chat": 823
+    }
+  }
+]

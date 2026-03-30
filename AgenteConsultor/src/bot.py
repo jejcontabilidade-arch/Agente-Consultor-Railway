@@ -1,0 +1,403 @@
+from datetime import datetime
+import os
+import asyncio
+import logging
+import base64
+from src.utils.config_manager import config_manager
+from src.rag import get_qa_chain, build_brain, invalidate_cache
+from src.database import init_db, save_message, get_user_count, get_chat_history
+from src.vision import analyze_image
+from src.audio import text_to_speech
+from src.stt import speech_to_text
+from src.evolution import EvolutionClient
+from src.document_processor import extrair_texto_de_documento
+from src.utils.logger_manager import logger
+
+import weakref
+
+# ── Singleton da chain e locks por usuário ──
+# NOTA: WeakValueDictionary foi revertido pois asyncio.Lock não é seguro com referências fracas
+# (o lock pode ser coletado pelo GC antes do 'async with' concluir, travando o bot)
+# Usando dict simples com limite de tamanho para evitar memory leak (BUG 13 alternativo)
+_user_locks: dict = {}   # user_id -> asyncio.Lock
+_USER_LOCKS_MAX = 500    # Limite: evita crescimento ilimitado em produção longa
+evo_client = EvolutionClient()
+
+def _get_user_lock(user_id: str) -> asyncio.Lock:
+    """Retorna um Lock único por usuário para evitar processamento paralelo."""
+    global _user_locks
+    # Limpeza preventiva: se dict ficar grande demais, remove locks de IDs antigos
+    if len(_user_locks) > _USER_LOCKS_MAX:
+        logger.warning(f"[Locks] Limpando dict de locks ({len(_user_locks)} entradas)")
+        _user_locks.clear()
+    if user_id not in _user_locks:
+        _user_locks[user_id] = asyncio.Lock()
+    return _user_locks[user_id]
+
+async def process_incoming_message(data: dict):
+    # Ignora mensagens do próprio bot
+    if data.get("key", {}).get("fromMe", False):
+        return
+
+    remote_jid = data.get("key", {}).get("remoteJid", "")
+    if not remote_jid:
+        return
+
+    message_id = data.get("key", {}).get("id", "")
+    user_id = remote_jid.split("@")[0]
+    push_name_full = data.get("pushName", "Usuário")
+    push_name = push_name_full.split(" ")[0] if push_name_full else "Usuário"
+
+    logger.info(f"Mensagem de {push_name} ({user_id})")
+
+    message = data.get("message", {})
+    message_key = data.get("key", {})
+
+    if not message:
+        return
+
+    # Processa uma mensagem por vez por usuário (evita duplicatas)
+    async with _get_user_lock(user_id):
+
+        # 1. Texto
+        if "conversation" in message or "extendedTextMessage" in message:
+            user_query = message.get("conversation") or message.get("extendedTextMessage", {}).get("text", "")
+            logger.info(f"Texto: '{user_query[:80]}'")
+            await handle_text_query(user_id, push_name, user_query)
+
+        # 2. Imagem
+        elif "imageMessage" in message:
+            logger.info(f"Imagem de {push_name}")
+            caption = message.get("imageMessage", {}).get("caption", "")
+            res = await evo_client.download_media(message_key, data)
+            if res and "base64" in res:
+                os.makedirs("temp", exist_ok=True)
+                file_path = f"temp/img_{message_id}.jpg"
+                try:
+                    with open(file_path, "wb") as f:
+                        f.write(base64.b64decode(res["base64"]))
+                    description = analyze_image(file_path, prompt=f"O usuário enviou esta imagem. Legenda: {caption}. Descreva o que vê.")
+                    if caption:
+                        query = f"Imagem com legenda '{caption}'. Descrição: {description}. Responda baseando-se nos documentos e na imagem."
+                    else:
+                        query = f"Imagem enviada. Descrição: {description}. Responda cordialmente."
+                    await handle_text_query(user_id, push_name, query, prefix="🖼️ *Analisando imagem...*\n\n")
+                finally:
+                    if os.path.exists(file_path):
+                        os.remove(file_path)
+            else:
+                await evo_client.send_text(user_id, "Não consegui processar a imagem. Tente novamente.")
+
+        # 3. Áudio
+        elif "audioMessage" in message:
+            logger.info(f"Áudio de {push_name}")
+            res = await evo_client.download_media(message_key, data)
+            if res and "base64" in res:
+                os.makedirs("temp", exist_ok=True)
+                file_path = f"temp/audio_{message_id}.ogg"
+                try:
+                    with open(file_path, "wb") as f:
+                        f.write(base64.b64decode(res["base64"]))
+                    transcription = speech_to_text(file_path)
+                    logger.info(f"Transcrição: {transcription[:80]}")
+                    await handle_text_query(user_id, push_name, transcription, prefix="🎤 *Ouvi seu áudio:*\n\n")
+                finally:
+                    if os.path.exists(file_path):
+                        os.remove(file_path)
+            else:
+                await evo_client.send_text(user_id, "Não consegui processar o áudio. Tente novamente.")
+
+        # 4. Documento
+        elif "documentMessage" in message or "documentWithCaptionMessage" in message:
+            logger.info(f"Documento de {push_name}")
+            doc_msg = message.get("documentMessage") or message.get("documentWithCaptionMessage", {}).get("message", {}).get("documentMessage", {})
+            caption = message.get("documentWithCaptionMessage", {}).get("message", {}).get("conversation", "") or doc_msg.get("caption", "")
+            filename = doc_msg.get("fileName", "documento")
+            mime_type = doc_msg.get("mimetype", "application/octet-stream")
+            res = await evo_client.download_media(message_key, data)
+            if res and "base64" in res:
+                os.makedirs("temp", exist_ok=True)
+                file_path = f"temp/doc_{message_id}_{filename}"
+                try:
+                    with open(file_path, "wb") as f:
+                        f.write(base64.b64decode(res["base64"]))
+                    with open(file_path, "rb") as f:
+                        file_bytes = f.read()
+                    extracted_text = extrair_texto_de_documento(file_bytes, mime_type, filename)
+                    if extracted_text:
+                        if caption:
+                            query = f"Documento '{filename}' com legenda: '{caption}'.\n\n{extracted_text[:3000]}\n\nAnalise e responda."
+                        else:
+                            query = f"Documento '{filename}':\n\n{extracted_text[:3000]}\n\nFaça um resumo com os pontos principais."
+                        await handle_text_query(user_id, push_name, query, prefix=f"📄 *Analisando '{filename}'...*\n\n")
+                    else:
+                        await evo_client.send_text(user_id, f"Não consegui extrair texto de '{filename}'.")
+                finally:
+                    if os.path.exists(file_path):
+                        os.remove(file_path)
+            else:
+                await evo_client.send_text(user_id, "Não consegui baixar o documento. Tente novamente.")
+
+def find_file_link(query):
+    import json
+    meta_path = "faiss_index/index_meta.json"
+    if not os.path.exists(meta_path):
+        return None
+    
+    try:
+        with open(meta_path, "r", encoding="utf-8") as f:
+            meta = json.load(f)
+            
+        query_lower = query.lower()
+        # Procura por nomes de arquivos mencionados na query
+        for fid, data in meta.items():
+            source_name = data.get("source", "")
+            if source_name and source_name.lower() in query_lower:
+                return f"https://drive.google.com/file/d/{fid}/view", source_name
+    except Exception as e:
+        print(f"Erro ao buscar link no meta: {e}")
+    
+    return None, None
+
+async def handle_text_query(user_id, user_name, user_query, prefix=""):
+    try:
+        # Reutiliza o singleton da chain
+        qa = get_qa_chain()
+        if not qa:
+            await evo_client.send_text(user_id, "O sistema ainda não está pronto. Por favor, aguarde.")
+            return
+
+        # Histórico reduzido: 10 mensagens = contexto suficiente + menos tokens
+        chat_history = get_chat_history(user_id, limit=10)
+        if not chat_history:
+            chat_history = "Sem histórico anterior."
+
+        save_message(user_id, user_name, user_name, "user", user_query)
+
+        if user_query.startswith("/"):
+            await handle_commands(user_id, user_name, user_query)
+            return
+
+        logger.info(f"RAG query de {user_name}: '{user_query[:80]}'")
+        start_t = datetime.now()
+
+        inputs = {
+            "query": user_query,
+            "chat_history": chat_history,
+            "user_name": user_name
+        }
+
+        result = await asyncio.wait_for(
+            asyncio.get_event_loop().run_in_executor(None, lambda: qa.invoke(inputs)),
+            timeout=45.0
+        )
+
+        duration = (datetime.now() - start_t).total_seconds()
+        logger.info(f"RAG respondeu em {duration:.2f}s")
+        
+        answer = result.get("result", "Desculpe, não consegui processar sua pergunta.")
+        source_docs = result.get("source_documents", [])
+
+        logger.info(f"Resposta gerada: {len(answer)} caracteres")
+
+        if not answer:
+            final_response = "Não encontrei resposta para isso nos documentos."
+        else:
+            final_response = prefix + answer if prefix else answer
+
+            # Link de arquivo se solicitado explicitamente
+            user_query_lower = user_query.lower()
+            intent_kws = ["me manda", "quero", "envie", "poderia", "cade", "onde", "qual o link", "passa o link"]
+            obj_kws   = ["link", "arquivo", "documento", "url"]
+            if any(k in user_query_lower for k in intent_kws) and any(k in user_query_lower for k in obj_kws):
+                link, fname = find_file_link(user_query)
+                if not link and source_docs:
+                    doc = source_docs[0]
+                    fid = doc.metadata.get("id")
+                    fname = doc.metadata.get("source", "Documento")
+                    if fid:
+                        link = f"https://drive.google.com/file/d/{fid}/view"
+                if link:
+                    final_response += f"\n\n📄 *Link:* [{fname}]({link})"
+
+        # Limita tamanho para WhatsApp
+        if len(final_response) > 3000:
+            final_response = final_response[:2950] + "...\n_(Resposta truncada)_"
+
+        logger.info(f"Enviando resposta para {user_id} ({len(final_response)} chars)")
+        response_api = await evo_client.send_text(user_id, final_response)
+        save_message(user_id, user_name, user_name, "assistant", final_response)
+
+        # TTS Every 4 messages (DESABILITADO CONFORME SOLICITAÇÃO)
+        # count = get_user_count(user_id)
+        # tts_ativado = config_manager.get("TTS_ATIVADO", "1") == "1"
+        # if tts_ativado and count > 0 and count % 4 == 0:
+        #     os.makedirs("temp", exist_ok=True)
+        #     voice_path = f"temp/voice_{user_id}_{datetime.now().timestamp()}.ogg"
+        #     clean_text = final_response.replace("*", "").replace("_", "").replace("[", "").replace("]", "").split("\n\n📖")[0]
+        #     print(f"Gerando áudio (TTS) para {user_id}...")
+        #     text_to_speech(clean_text, voice_path)
+        #     res = await evo_client.send_audio(user_id, voice_path)
+        #     print(f"Resposta de envio de áudio: {res}")
+        #     if os.path.exists(voice_path):
+        #         os.remove(voice_path)
+                
+    except asyncio.TimeoutError:
+        logger.error(f"Timeout (45s) ao processar query de {user_name}")
+        await evo_client.send_text(user_id, "Desculpe, demorei demais para processar. Tente novamente com uma pergunta mais curta.")
+    except Exception as e:
+        import traceback
+        error_details = traceback.format_exc()
+        logger.error(f"ERRO CR\u00cdTICO no handle_text_query:\n{error_details}")  # log interno completo
+        # BUG 8 fix: n\u00e3o expor detalhes t\u00e9cnicos ao usu\u00e1rio
+        await evo_client.send_text(user_id, "Desculpe, ocorreu um erro interno. Por favor, tente novamente em alguns instantes.")
+
+async def handle_commands(user_id, user_name, command):
+    if command == "/start":
+        now = datetime.now()
+        saudacao = "Bom dia" if now.hour < 12 else "Boa tarde" if now.hour < 18 else "Boa noite"
+        msg = f"{saudacao}, {user_name}! Sou o Jota Agente Consultor. Pergunte algo sobre o condomínio Real Paris."
+        await evo_client.send_text(user_id, msg)
+    elif command == "/refresh":
+        await evo_client.send_text(user_id, "Atualizando conhecimento... \u23f3 Pode demorar alguns minutos.")
+        loop = asyncio.get_event_loop()
+        # BUG 3 fix: run_in_executor evita bloquear o event loop do FastAPI
+        await loop.run_in_executor(None, lambda: build_brain(rebuild=False))
+        invalidate_cache()
+        await evo_client.send_text(user_id, "\u2705 Atualiza\u00e7\u00e3o conclu\u00edda!")
+    elif command == "/rebuild":
+        await evo_client.send_text(user_id, "Reindexando tudo... \u23f3 Isso pode demorar bastante.")
+        loop = asyncio.get_event_loop()
+        # BUG 3 fix: run_in_executor evita bloquear o event loop do FastAPI
+        await loop.run_in_executor(None, lambda: build_brain(rebuild=True))
+        invalidate_cache()
+        await evo_client.send_text(user_id, "\u2705 Rebuild conclu\u00eddo!")
+
+async def get_dashboard_html():
+    """
+    Generates the HTML for the connection status dashboard.
+    """
+    from src.config import EVOLUTION_API_URL
+    status = await evo_client.get_connection_status()
+    panel_url = EVOLUTION_API_URL.rstrip("/")
+    
+    qr_html = ""
+    status_text = ""
+    status_color = "#667781"
+    buttons_html = ""
+
+    if status == "open":
+        status_text = "Conectado"
+        status_color = "#25D366"
+        buttons_html = f"""
+            <p>O JOTA Agente Consultor está operando normalmente com o seu número atual.</p>
+            <div class="actions">
+                <button onclick="window.close()" class="button continue">✅ Continuar Logado</button>
+                <button onclick="confirmLogout()" class="button logout">🎥 Desconectar e Usar Novo Número</button>
+                <a href="{panel_url}" target="_blank" class="button panel">⚙️ Abrir Painel Evolution</a>
+            </div>
+        """
+    else:
+        status_text = "Desconectado"
+        status_color = "#ff3b30"
+        connect_data = await evo_client.get_connect_data()
+        if connect_data and "base64" in connect_data:
+            qr_html = f'<img src="{connect_data["base64"]}" alt="QR Code" width="280" height="280">'
+            buttons_html = f"""
+                <p>O seu WhatsApp não está conectado. Escaneie o QR Code acima para vincular o JOTA ao seu número.</p>
+                <div class="actions">
+                    <a href="/" class="button run">🔄 Atualizar QR Code</a>
+                    <a href="{panel_url}" target="_blank" class="button panel">⚙️ Gerenciar Instâncias</a>
+                </div>
+            """
+        else:
+            qr_html = f"<p>⏳ Gerando novo QR Code...<br>Se demorar, você pode criar uma nova instância no painel.</p>"
+            buttons_html = f"""
+                <div class="actions">
+                    <a href="/" class="button run">Tentar Agora</a>
+                    <a href="{panel_url}" target="_blank" class="button panel">⚙️ Abrir Painel Evolution</a>
+                </div>
+            """
+
+    return f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Painel Agente Consultor</title>
+        <meta charset="UTF-8">
+        <style>
+            body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background-color: #f8f9fa; color: #41525d; }}
+            .container {{ background: white; padding: 40px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; max-width: 550px; width: 95%; }}
+            .status-badge {{ background: {status_color}; color: white; padding: 8px 20px; border-radius: 30px; font-weight: bold; font-size: 0.9em; margin-bottom: 25px; display: inline-block; transition: all 0.3s; }}
+            h1 {{ margin: 0 0 10px 0; color: #1c1e21; font-size: 1.8em; }}
+            img {{ margin: 20px 0; border: 12px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-radius: 8px; }}
+            p {{ line-height: 1.6; color: #667781; font-size: 1.05em; }}
+            .button {{ display: inline-block; padding: 12px 20px; border-radius: 10px; text-decoration: none; font-weight: 600; margin: 8px 4px; cursor: pointer; border: none; font-size: 0.95em; transition: all 0.2s; }}
+            .button:hover {{ transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); filter: brightness(0.95); }}
+            .run {{ background-color: #008069; color: white; }}
+            .logout {{ background-color: #ea4335; color: white; }}
+            .continue {{ background-color: #25D366; color: white; }}
+            .panel {{ background-color: #556270; color: white; }}
+            .actions {{ margin-top: 25px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }}
+            .loading {{ display: none; margin-top: 20px; font-style: italic; color: #008069; }}
+        </style>
+        <script>
+            function confirmLogout() {{
+                if (confirm("Tem certeza que deseja desconectar o número atual? Você poderá vincular um NOVO número em seguida.")) {{
+                    document.querySelector('.container').style.opacity = '0.5';
+                    document.getElementById('loading-msg').style.display = 'block';
+                    window.location.href = "/logout";
+                }}
+            }}
+            
+            if ("{status}" !== "open") {{
+                setTimeout(() => window.location.reload(), 12000);
+            }}
+        </script>
+    </head>
+    <body>
+        <div class="container">
+            <div class="status-badge">{status_text}</div>
+            <h1>JOTA Agente Consultor</h1>
+            {qr_html}
+            {buttons_html}
+            <div id="loading-msg" class="loading">Efetuando logout... Redirecionando para novo QR Code.</div>
+        </div>
+    </body>
+    </html>
+    """
+
+def run_bot():
+    init_db()
+
+    # Pré-carrega o vectorstore e a chain em memória no startup
+    try:
+        get_qa_chain()
+        logger.info("RAG carregado em memória com sucesso.")
+    except Exception as e:
+        logger.warning(f"Aviso: RAG não carregado no startup: {e}")
+
+    from src.webhook import app
+
+    @app.on_event("startup")
+    async def configure_startup():
+        logger.info("Iniciando JOTA Agente Consultor...")
+
+        import webbrowser
+        webbrowser.open("http://localhost:5000/")
+
+        logger.info("Configurando webhook na Evolution API...")
+        await evo_client.set_webhook()
+        settings = await evo_client.get_webhook()
+        logger.info(f"Webhook configurado: {settings}")
+
+        # P1 fix: Inicia agendador de reindexação automática (a cada 6h por padrão)
+        from src.scheduler import start_scheduler
+        start_scheduler()
+
+        logger.info("Bot pronto!")
+
+    logger.info("Iniciando servidor de Dashboard e Webhook...")
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=5000, log_level="info")
+

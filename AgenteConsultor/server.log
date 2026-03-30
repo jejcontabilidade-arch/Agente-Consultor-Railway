@@ -1,0 +1,9 @@
+2026-03-26 10:13:50,287 - jota_bot - INFO - Iniciando Sistema JOTA Profissional...
+2026-03-26 10:13:50,287 - jota_bot - INFO - Dashboard disponível em: http://localhost:5000
+2026-03-26 10:13:50,288 - jota_bot - INFO - Webhook aguardando em: http://localhost:5000/webhook
+INFO:     Started server process [23664]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+ERROR:    [Errno 10048] error while attempting to bind on address ('0.0.0.0', 5000): [winerror 10048] normalmente é permitida apenas uma utilização de cada endereço de soquete (protocolo/endereço de rede/porta)
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
