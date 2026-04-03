@@ -14,6 +14,21 @@ def run_bot():
     """
     logger.info("Iniciando Sistema JOTA Profissional...")
     
+    # Garante que as tabelas SQLite existem para TODAS as instâncias
+    from src.instances_db import get_all_instances, create_instance
+    from src.database import init_db
+    try:
+        insts = get_all_instances()
+        if not insts:
+            # Se não há instâncias, cria a master (1) pra evitar crash.
+            create_instance("Condomínio Master")
+            insts = get_all_instances()
+        for i in insts:
+            init_db(i["id"])
+        logger.info(f"✅ DBs inicializados para {len(insts)} instância(s).")
+    except Exception as e:
+        logger.error(f"⚠️ Erro ao inicializar DBs de instâncias: {e}")
+        
     # 1. Iniciar servidor Node (WPP-Manager / Baileys) silenciosamente no background
     node_process = None
     node_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wpp-manager")

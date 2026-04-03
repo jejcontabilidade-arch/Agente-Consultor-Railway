@@ -58,9 +58,10 @@ class WhatsAppClient:
     async def download_media(self, instance_id: str, message_key: dict, data: dict):
         async with httpx.AsyncClient() as client:
             # The data passed should be the webhook payload. 
-            # We need to extract the raw message to pass to getBase64FromMediaMessage
+            # We need to extract the raw message
+            message_payload = data.get("message", data) if isinstance(data, dict) else data
             resp = await client.post(
                 f"{self.base_url}/chat/getBase64FromMediaMessage/{instance_id}",
-                json={"message": data.get("message", getattr(data, 'message', data))}
+                json={"message": message_payload}
             )
             return resp.json()

@@ -38,7 +38,6 @@ from google.oauth2 import service_account
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaIoBaseDownload
 
-import openai
 from langchain.schema import Document
 
 from src.config import (
@@ -53,20 +52,40 @@ from src.config import (
 
 # ── Helpers de config em runtime (bug fix crítico) ────────────────────────────
 
-def _get_folder_ids() -> List[str]:
+def _get_instance_drive_config(instance_id: str) -> dict:
+    from src.rag import get_vector_store_path
+    cfg_path = os.path.join(get_vector_store_path(instance_id), "drive_config.json")
+    if not os.path.exists(cfg_path):
+        return {"folder_ids": [], "file_ids": []}
+    try:
+        with open(cfg_path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {"folder_ids": [], "file_ids": []}
+
+def _save_instance_drive_config(instance_id: str, folder_ids: list, file_ids: list):
+    from src.rag import get_vector_store_path
+    cfg_path = os.path.join(get_vector_store_path(instance_id), "drive_config.json")
+    os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
+    with open(cfg_path, "w", encoding="utf-8") as f:
+        json.dump({"folder_ids": folder_ids, "file_ids": file_ids}, f, ensure_ascii=False, indent=2)
+
+def _get_folder_ids(instance_id: str) -> List[str]:
     """Lê FOLDER IDs em runtime. Aceita URL completa ou ID puro."""
-    raw = os.environ.get("GOOGLE_DRIVE_FOLDER_IDS", "")
+    cfg = _get_instance_drive_config(instance_id)
+    raw_list = cfg.get("folder_ids", [])
     ids = []
-    for fid in raw.split(","):
+    for fid in raw_list:
         fid = fid.strip()
         if fid:
             ids.append(_extrair_id_drive(fid))
     return ids
 
-def _get_file_ids() -> List[str]:
+def _get_file_ids(instance_id: str) -> List[str]:
     """Lê FILE IDs em runtime — pega valor atual do os.environ, não o de import."""
-    raw = os.environ.get("GOOGLE_DRIVE_FILE_IDS", "")
-    return [fid.strip() for fid in raw.split(",") if fid.strip()]
+    cfg = _get_instance_drive_config(instance_id)
+    raw_list = cfg.get("file_ids", [])
+    return [fid.strip() for fid in raw_list if fid.strip()]
 
 def _extrair_id_drive(valor: str) -> str:
     """Extrai ID puro de qualquer formato de URL do Google Drive."""
@@ -119,16 +138,6 @@ def _log_arquivo(nome: str, status: str, chars: int = 0, tempo_ms: int = 0, erro
             "erro": erro,
             "ts": time.strftime("%H:%M:%S"),
         })
-
-# ── OCR — Cliente OpenAI (lazy) ───────────────────────────────────────────────
-
-_openai_client: Optional[openai.OpenAI] = None
-
-def _get_openai_client() -> openai.OpenAI:
-    global _openai_client
-    if _openai_client is None:
-        _openai_client = openai.OpenAI(api_key=OPENAI_API_KEY)
-    return _openai_client
 
 # ── Cache de falhas de OCR ────────────────────────────────────────────────────
 
@@ -883,16 +892,13 @@ def load_single_local_file(filepath: str, file_name: str, mime: str) -> Optional
 
 # ── Função principal ──────────────────────────────────────────────────────────
 
-def load_documents_from_drive() -> List[Document]:
+def load_documents_from_drive(instance_id: str = "default") -> List[Document]:
     """
-    Carrega todos os documentos configurados no Google Drive.
-
-    IMPORTANTE: lê FOLDER_IDS e FILE_IDS do os.environ em runtime,
-    garantindo que configurações salvas pelo painel sejam sempre usadas.
+    Carrega todos os documentos configurados no Google Drive (Por Instância).
     """
-    # ── Leitura RUNTIME das configurações (bug fix crítico) ─────────────────
-    folder_ids = _get_folder_ids()
-    file_ids = [_extrair_id_drive(fid) for fid in _get_file_ids() if fid.strip()]
+    # ── Leitura RUNTIME das configurações por instância ─────────────────
+    folder_ids = _get_folder_ids(instance_id)
+    file_ids = [_extrair_id_drive(fid) for fid in _get_file_ids(instance_id) if fid.strip()]
 
     if not folder_ids and not file_ids:
         print("[Drive] Nenhuma pasta ou arquivo Drive configurado. Usando apenas conteúdo local.")

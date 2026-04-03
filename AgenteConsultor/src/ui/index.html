@@ -1277,7 +1277,7 @@
                             drive.google.com/drive/folders/<strong>ID_AQUI</strong></span>
                     </div>
                     <div class="btn-actions">
-                        <button class="btn btn-save" onclick="saveConfig('GOOGLE_DRIVE_FOLDER_IDS','cfg-drive-ids')">💾
+                        <button class="btn btn-save" onclick="saveDriveConfig()">💾
                             Salvar IDs</button>
                     </div>
                 </div>
@@ -1411,11 +1411,11 @@
 
                         <div style="font-size: 2.5rem; margin-bottom: 0.5rem; opacity: 0.8;">📁</div>
                         <div style="font-weight: 500; font-size: .95rem; color: #e2e8f0; margin-bottom: 0.35rem;"
-                            id="dropzone-text">Clique aqui para selecionar seu arquivo</div>
-                        <div style="font-size: .8rem; color: var(--muted);" id="dropzone-subtext">ou arraste e solte ele
-                            nesta área</div>
+                            id="dropzone-text">Clique aqui para selecionar seu(s) arquivo(s)</div>
+                        <div style="font-size: .8rem; color: var(--muted);" id="dropzone-subtext">ou arraste e solte o(s) PDF(s)
+                            nesta área (Máx 5)</div>
 
-                        <input type="file" id="localUploadInput" accept=".pdf,.docx,.txt,.csv,.png,.jpg,.jpeg,.json,.md"
+                        <input type="file" id="localUploadInput" multiple accept=".pdf,.docx,.txt,.csv,.png,.jpg,.jpeg,.json,.md"
                             style="display: none;" onchange="handleFileSelect(event)">
                     </div>
 
@@ -1472,7 +1472,7 @@
             <div class="section" id="section-whatsapp">
                 <div class="page-header">
                     <h1>WhatsApp Connect (QR Code)</h1>
-                    <p>Conecte o número desta instância via celular.</p>
+                    <p id="qr-subtitle">Conecte o número desta instância via celular.</p>
                 </div>
 
                 <div class="card">
@@ -1899,7 +1899,23 @@
 
             // Nome da instância
             const nameEl = document.getElementById('dash-instance-name');
-            if (nameEl) nameEl.textContent = d.instance_name || 'Instância Desconhecida';
+            const instName = d.instance_name || 'Desconhecida';
+            if (nameEl) nameEl.textContent = instName;
+
+            // Subtítulo do QR
+            const qrSub = document.getElementById('qr-subtitle');
+            if (qrSub) qrSub.innerHTML = `Conecte o aparelho da instância: <strong>${instName}</strong>.`;
+
+            // Títulos das páginas (headers dinâmicos)
+            const headers = document.querySelectorAll('.page-header h1');
+            headers.forEach(h1 => {
+                if (!h1.hasAttribute('data-original-text')) {
+                    h1.setAttribute('data-original-text', h1.textContent);
+                }
+                const original = h1.getAttribute('data-original-text');
+                if (original.includes("Gerenciamento de Instâncias")) return;
+                h1.innerHTML = `${original} <span style="color:var(--brand); font-size:0.6em; margin-left:12px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 6px; background: rgba(255,255,255,0.05); vertical-align: middle; text-transform: uppercase; letter-spacing: 1px;">🟢 ${instName}</span>`;
+            });
 
             // Badge de status
             const badge = document.getElementById('dash-status-badge');
@@ -1940,9 +1956,13 @@
             const set = (id, val) => { const e = document.getElementById(id); if (e) e.value = cleanVal(val) || ''; };
             const setChk = (id, val) => { const e = document.getElementById(id); if (e) e.checked = val === '1' || val === true; };
             const setSel = (id, val) => { const e = document.getElementById(id); if (e && val) e.value = cleanVal(val); };
-            // Drive
-            set('cfg-drive-ids', d.GOOGLE_DRIVE_FOLDER_IDS);
-            set('cfg-drive-file-ids', d.GOOGLE_DRIVE_FILE_IDS);
+            // Carrega config do Drive especificamente da Instância
+            const dres = await api('GET', '/api/drive-config');
+            if (dres && dres.ok) {
+                const docfg = await dres.json();
+                set('cfg-drive-ids', docfg.GOOGLE_DRIVE_FOLDER_IDS);
+            }
+            
             // WhatsApp
             set('cfg-evo-url', d.WPP_API_URL);
             set('cfg-evo-key', d.WPP_API_KEY);
@@ -1980,6 +2000,13 @@
         function saveConfig(key, inputId) {
             const val = document.getElementById(inputId).value.trim();
             postConfig({ [key]: val });
+        }
+
+        async function saveDriveConfig() {
+            const val = document.getElementById('cfg-drive-ids').value.trim();
+            const res = await api('POST', '/api/drive-config', { GOOGLE_DRIVE_FOLDER_IDS: val });
+            if (res && res.ok) toast('IDs do Drive salvos para esta instância!', 'success');
+            else toast('Erro ao salvar Drive config.', 'error');
         }
 
 
@@ -2666,27 +2693,32 @@
                 const input = document.getElementById('localUploadInput');
                 // Use a DataTransfer object to assign files to the input
                 const dataTransfer = new DataTransfer();
-                dataTransfer.items.add(files[0]);
+                // Limita a 5 arquivos
+                for (let i = 0; i < Math.min(files.length, 5); i++) {
+                    dataTransfer.items.add(files[i]);
+                }
                 input.files = dataTransfer.files;
 
-                updateDropzoneUI(files[0].name);
+                updateDropzoneUI(input.files);
             }
         }
 
         function handleFileSelect(event) {
             const files = event.target.files;
             if (files && files.length > 0) {
-                updateDropzoneUI(files[0].name);
+                updateDropzoneUI(files);
             }
         }
 
-        function updateDropzoneUI(fileName) {
+        function updateDropzoneUI(filesList) {
             const dt = document.getElementById('dropzone-text');
             const ds = document.getElementById('dropzone-subtext');
             const btn = document.getElementById('btn-upload-file');
 
             if (dt) {
-                dt.textContent = "Arquivo selecionado: " + fileName;
+                let text = Array.from(filesList).map(f => f.name).join(', ');
+                if (text.length > 60) text = text.substring(0, 57) + '...';
+                dt.textContent = filesList.length + (filesList.length > 1 ? " arquivos selecionados: " : " arquivo selecionado: ") + text;
                 dt.style.color = '#818cf8';
             }
             if (ds) {
@@ -2705,57 +2737,95 @@
             const status = document.getElementById('upload-status-box');
 
             if (!input || !input.files || input.files.length === 0) {
-                toast('Selecione um arquivo primeiro.', 'error');
+                toast('Selecione ao menos um arquivo primeiro.', 'error');
                 return;
             }
 
-            const file = input.files[0];
             const token = localStorage.getItem('jota_token');
+            const numFiles = input.files.length;
 
             btn.disabled = true;
             btn.innerHTML = '<span class="index-spinning">⚙️</span> Lendo...';
             status.style.display = 'block';
             status.style.color = '#fcd34d';
-            status.textContent = `🔄 Transferindo e processando '${file.name}'. Aguarde (grandes PDFs levam até 10s)...`;
+            status.textContent = `🔄 Transferindo ${numFiles} arquivo(s)...`;
 
             try {
                 const formData = new FormData();
-                formData.append('file', file);
+                for (let i = 0; i < input.files.length; i++) {
+                    formData.append('files', input.files[i]);
+                }
 
                 const res = await fetch('/api/upload', {
                     method: 'POST',
-                    headers: { 'Authorization': 'Bearer ' + token },
+                    headers: { 
+                        'Authorization': 'Bearer ' + token,
+                        'X-Instance-ID': typeof currentInstanceId !== 'undefined' ? currentInstanceId : "1"
+                    },
                     body: formData
                 });
 
                 if (res.ok) {
-                    try {
-                        const data = await res.json();
-                        if (data && data.status === 'success') {
-                            status.style.color = '#6ee7b7';
-                            status.innerHTML = `✅ <strong>${data.message || 'Sucesso'}</strong> (${file.name})`;
-                            toast('Arquivo aprendido com sucesso!', 'success');
-                            input.value = ''; // reseta
-                            fetchIndexStatus(); // atualiza docs na tela
-                            if (typeof loadIndexedDocs === 'function') loadIndexedDocs();
-                        } else {
-                            status.style.color = '#fca5a5';
-                            status.textContent = '❌ Erro: ' + ((data && data.message) || 'Falha ao processar.');
-                            toast((data && data.message) || 'Erro', 'error');
-                        }
-                    } catch (e) {
+                    const data = await res.json();
+                    if (data && data.status === 'processing') {
+                        status.innerHTML = `✅ <strong>Transferido!</strong> Aguardando processamento da fila...`;
+                        
+                        // Iniciar Polling do Status de Upload em Background
+                        const poll = setInterval(async () => {
+                            try {
+                                const sr = await fetch('/api/upload-status', {
+                                    headers: { 
+                                        'Authorization': 'Bearer ' + token,
+                                        'X-Instance-ID': typeof currentInstanceId !== 'undefined' ? currentInstanceId : "1"
+                                    }
+                                });
+                                if (sr.ok) {
+                                    const sdata = await sr.json();
+                                    if (sdata.running) {
+                                        status.style.color = '#6ee7b7';
+                                        status.innerHTML = `<span class="index-spinning">⚙️</span> ${sdata.progress || 'Processando em background...'}`;
+                                    } else if (sdata.last_result) {
+                                        clearInterval(poll);
+                                        const resLast = sdata.last_result;
+                                        if (resLast.success) {
+                                            status.style.color = '#6ee7b7';
+                                            status.innerHTML = `✅ <strong>Sucesso:</strong> ${resLast.message}`;
+                                            toast('Upload(s) concluído(s)!', 'success');
+                                            input.value = ''; // reseta
+                                            updateDropzoneUI(input.files); // limpa UI
+                                            const ds = document.getElementById('dropzone-text');
+                                            if (ds) ds.textContent = "Arraste e solte o(s) PDF(s) aqui (Máx 5)";
+                                            fetchIndexStatus(); // atualiza docs na tela
+                                            if (typeof loadIndexedDocs === 'function') loadIndexedDocs();
+                                        } else {
+                                            status.style.color = '#fca5a5';
+                                            status.innerHTML = `❌ <strong>Erro:</strong> ${resLast.message}`;
+                                            toast('Erro ao processar arquivo(s).', 'error');
+                                        }
+                                        btn.disabled = false;
+                                        btn.innerHTML = '📤 Enviar e Aprender';
+                                    }
+                                }
+                            } catch(e) {}
+                        }, 2500);
+                        
+                    } else {
                         status.style.color = '#fca5a5';
-                        status.textContent = '❌ Erro ao decodificar a resposta do servidor.';
+                        status.textContent = '❌ Erro: ' + ((data && data.message) || 'Falha ao processar.');
+                        toast((data && data.message) || 'Erro', 'error');
+                        btn.disabled = false;
+                        btn.innerHTML = '📤 Enviar e Aprender';
                     }
                 } else {
                     const text = await res.text();
                     status.style.color = '#fca5a5';
                     status.textContent = '❌ Erro do Servidor: ' + text;
+                    btn.disabled = false;
+                    btn.innerHTML = '📤 Enviar e Aprender';
                 }
             } catch (err) {
                 status.style.color = '#fca5a5';
                 status.textContent = '❌ Erro de conexão: ' + String(err);
-            } finally {
                 btn.disabled = false;
                 btn.innerHTML = '📤 Enviar e Aprender';
             }

@@ -65,22 +65,27 @@ def _make_whatsapp_client() -> WhatsAppClient:
 # Reindexação assíncrona
 # ───────────────────────────────────────────────
 
-_reindex_status = {"running": False, "last_result": None}
-_single_status = {"running": False, "last_result": None}
+_reindex_status = {}
+_single_status = {}
+
+def _get_status(dict_obj, instance_id: str):
+    if instance_id not in dict_obj:
+        dict_obj[instance_id] = {"running": False, "last_result": None}
+    return dict_obj[instance_id]
 
 
 def _run_reindex(instance_id: str, rebuild: bool):
     global _reindex_status
-    _reindex_status["running"] = True
-    _reindex_status["last_result"] = None
+    _get_status(_reindex_status, instance_id)["running"] = True
+    _get_status(_reindex_status, instance_id)["last_result"] = None
     try:
         from src.rag import build_brain
         vs, meta = build_brain(instance_id=instance_id, rebuild=rebuild)
-        _reindex_status["last_result"] = {"success": True, "docs": len(meta)}
+        _get_status(_reindex_status, instance_id)["last_result"] = {"success": True, "docs": len(meta) if meta else 0}
     except Exception as e:
-        _reindex_status["last_result"] = {"success": False, "error": str(e)}
+        _get_status(_reindex_status, instance_id)["last_result"] = {"success": False, "error": str(e)}
     finally:
-        _reindex_status["running"] = False
+        _get_status(_reindex_status, instance_id)["running"] = False
 
 
 def _run_reindex_single(instance_id: str, file_ids_raw: str):
@@ -89,8 +94,8 @@ def _run_reindex_single(instance_id: str, file_ids_raw: str):
     file_ids_raw: IDs ou URLs do Google Drive separados por vírgula.
     """
     global _single_status
-    _single_status["running"] = True
-    _single_status["last_result"] = None
+    _get_status(_single_status, instance_id)["running"] = True
+    _get_status(_single_status, instance_id)["last_result"] = None
 
     # Parseia os IDs fornecidos (aceita ID puro ou URL completa do Drive)
     from src.drive_loader import load_single_file_from_drive
@@ -115,10 +120,10 @@ def _run_reindex_single(instance_id: str, file_ids_raw: str):
         except Exception:
             from langchain_openai import OpenAIEmbeddings
             from src.config import OPENAI_API_KEY
-            embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY)
+            embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
 
-        vs = _carregar_vectorstore()
-        meta = _carregar_meta()
+        vs = _carregar_vectorstore(instance_id)
+        meta = _carregar_meta(instance_id)
         resultados = []
         total_chunks = 0
 
@@ -155,6 +160,17 @@ def _run_reindex_single(instance_id: str, file_ids_raw: str):
             }
             resultados.append({"id": fid, "success": True, "file": file_name,
                                 "chunks": len(chunks)})
+            
+            # Persiste o arquivo no drive_config.json da instância
+            try:
+                from src.drive_loader import _get_instance_drive_config, _save_instance_drive_config
+                cfg = _get_instance_drive_config(instance_id)
+                if fid not in cfg.get("file_ids", []):
+                    cfg.setdefault("file_ids", []).append(fid)
+                    _save_instance_drive_config(instance_id, cfg.get("folder_ids", []), cfg.get("file_ids", []))
+            except Exception as e:
+                print(f"[SingleFile] Aviso ao salvar drive_config: {e}")
+
             print(f"[SingleFile] ✓ '{file_name}' — {len(chunks)} chunks")
 
         if vs is not None:
@@ -166,7 +182,7 @@ def _run_reindex_single(instance_id: str, file_ids_raw: str):
         falha = total - sucesso
         print(f"[SingleFile] Concluído: {sucesso}/{total} arquivo(s) indexados, "
               f"{total_chunks} chunks totais.")
-        _single_status["last_result"] = {
+        _get_status(_single_status, instance_id)["last_result"] = {
             "success": falha == 0,
             "total": total,
             "indexed": sucesso,
@@ -177,24 +193,23 @@ def _run_reindex_single(instance_id: str, file_ids_raw: str):
     except Exception as e:
         import traceback
         traceback.print_exc()
-        _single_status["last_result"] = {"success": False, "error": str(e)}
+        _get_status(_single_status, instance_id)["last_result"] = {"success": False, "error": str(e)}
     finally:
-        _single_status["running"] = False
+        _get_status(_single_status, instance_id)["running"] = False
 
 
 
-_local_index_status = {"running": False, "last_result": None}
+_local_index_status = {}
 
-
-def _run_index_local(force: bool = False):
+def _run_index_local(instance_id: str, force: bool = False):
     """Roda index_local_files() em thread separada."""
     global _local_index_status
-    _local_index_status["running"] = True
-    _local_index_status["last_result"] = None
+    _get_status(_local_index_status, instance_id)["running"] = True
+    _get_status(_local_index_status, instance_id)["last_result"] = None
     try:
-        from index_local import index_local_files
-        n = index_local_files(force=force)
-        _local_index_status["last_result"] = {
+        from src.index_local import index_local_files
+        n = index_local_files(instance_id, force=force)
+        _get_status(_local_index_status, instance_id)["last_result"] = {
             "success": True,
             "indexed": n,
             "message": f"{n} arquivo(s) indexado(s) com sucesso." if n > 0 else "Nenhum arquivo novo. Índice já atualizado.",
@@ -202,9 +217,9 @@ def _run_index_local(force: bool = False):
     except Exception as e:
         import traceback
         traceback.print_exc()
-        _local_index_status["last_result"] = {"success": False, "error": str(e)}
+        _get_status(_local_index_status, instance_id)["last_result"] = {"success": False, "error": str(e)}
     finally:
-        _local_index_status["running"] = False
+        _get_status(_local_index_status, instance_id)["running"] = False
 
 
 # ───────────────────────────────────────────────
@@ -267,8 +282,10 @@ async def reindex_progress(request: Request):
     total = prog.get("total", 0)
     processados = prog.get("processados", 0)
     pct = int((processados / total) * 100) if total > 0 else 0
+    
+    instance_id = request.headers.get("x-instance-id", "default")
     return {
-        "running": _reindex_status.get("running", False),
+        "running": _get_status(_reindex_status, instance_id).get("running", False),
         "status": prog.get("status", "idle"),
         "arquivo": prog.get("arquivo", ""),
         "total": total,
@@ -286,8 +303,10 @@ async def reindex_logs(request: Request):
         logs = get_logs_arquivos()
     except Exception:
         logs = []
+        
+    instance_id = request.headers.get("x-instance-id", "default")
     return {
-        "running": _reindex_status.get("running", False),
+        "running": _get_status(_reindex_status, instance_id).get("running", False),
         "logs": logs,
     }
 
@@ -296,11 +315,13 @@ async def reindex_logs(request: Request):
 async def api_index_local(request: Request):
     """Indexa arquivos .md/.json locais novos/modificados sem tocar no índice do Drive."""
     require_auth(request)
-    if _local_index_status.get("running"):
+    instance_id = request.headers.get("x-instance-id", "default")
+    if _get_status(_local_index_status, instance_id).get("running"):
         return {"status": "running", "message": "Indexação local já em andamento. Aguarde."}
     data = await request.json()
     force = bool(data.get("force", False))
-    t = threading.Thread(target=_run_index_local, args=(force,), daemon=True)
+    instance_id = request.headers.get("x-instance-id", "default")
+    t = threading.Thread(target=_run_index_local, args=(instance_id, force,), daemon=True)
     t.start()
     return {"status": "started", "force": force}
 
@@ -309,9 +330,11 @@ async def api_index_local(request: Request):
 async def api_index_local_status(request: Request):
     """Retorna o status da última indexação local."""
     require_auth(request)
+    instance_id = request.headers.get("x-instance-id", "default")
+    status = _get_status(_local_index_status, instance_id)
     return {
-        "running": _local_index_status.get("running", False),
-        "result": _local_index_status.get("last_result"),
+        "running": status.get("running", False),
+        "result": status.get("last_result"),
     }
 
 
@@ -493,18 +516,19 @@ async def get_status(request: Request):
 
     is_connected = conn_state in ("open", "connected")
 
-    # TODO: Integrar a busca de estatísticas real do wpp-manager ou banco local
-    contacts = 0
-    chats = 0
-    messages = 0
+    from src.database import get_instance_stats
+    try:
+        stats = get_instance_stats(int(instance_id))
+    except:
+        stats = {"contacts": 0, "chats": 0, "messages": 0}
 
     return {
         "whatsapp_api": "Online" if is_connected else "Offline",
         "instance_status": conn_state if conn_state else "disconnected",
         "instance_name": instance_name,
-        "contacts": contacts,
-        "chats": chats,
-        "messages": messages,
+        "contacts": stats.get("contacts", 0),
+        "chats": stats.get("chats", 0),
+        "messages": stats.get("messages", 0),
         "rag_status": "Ready",
         "openai_status": "Online"
     }
@@ -561,9 +585,16 @@ async def whatsapp_apply(request: Request):
         if field in data and data[field].strip():
             config_manager.set(field, data[field].strip())
 
-    # Usa a URL recém-salva (já atualizada em os.environ pelo config_manager.set)
-    webhook_url = config_manager.get("WEBHOOK_URL", "").strip().strip('"').strip("'")
+    base_url = config_manager.get("WEBHOOK_URL", "").strip().strip('"').strip("'").rstrip("/")
     instance_id = request.headers.get("X-Instance-ID", "1")
+    
+    # Corrige a submissão para sempre conter /webhook/{instance_id}
+    webhook_url = base_url
+    if not webhook_url.endswith(f"/{instance_id}"):
+        if not webhook_url.endswith("/webhook"):
+            webhook_url = f"{webhook_url}/webhook/{instance_id}"
+        else:
+            webhook_url = f"{webhook_url}/{instance_id}"
 
     # Reconecta com as novas configurações
     whatsapp_client = _make_whatsapp_client()
@@ -601,10 +632,18 @@ async def update_config(request: Request):
         if "WEBHOOK_URL" in data and data["WEBHOOK_URL"].strip():
             try:
                 whatsapp_client = _make_whatsapp_client()
-                new_webhook = data["WEBHOOK_URL"].strip()
+                base_url = data["WEBHOOK_URL"].strip().rstrip("/")
                 instance_id = request.headers.get("X-Instance-ID", "1")
-                await whatsapp_client.set_webhook(instance_id, webhook_url=new_webhook)
-                return {"status": "success", "message": f"✅ Configurações salvas! Webhook aplicado imediatamente: {new_webhook}"}
+                
+                webhook_url = base_url
+                if not webhook_url.endswith(f"/{instance_id}"):
+                    if not webhook_url.endswith("/webhook"):
+                        webhook_url = f"{webhook_url}/webhook/{instance_id}"
+                    else:
+                        webhook_url = f"{webhook_url}/{instance_id}"
+                        
+                await whatsapp_client.set_webhook(instance_id, webhook_url=webhook_url)
+                return {"status": "success", "message": f"✅ Configurações salvas! Webhook aplicado imediatamente: {webhook_url}"}
             except Exception as e:
                 return {"status": "success", "message": f"Configurações salvas. Aviso ao aplicar webhook: {str(e)}"}
 
@@ -616,6 +655,29 @@ async def update_config(request: Request):
 # ───────────────────────────────────────────────
 # Google Drive & Reindexação
 # ───────────────────────────────────────────────
+
+@router.get("/api/drive-config")
+async def get_drive_config(request: Request):
+    require_auth(request)
+    instance_id = request.headers.get("x-instance-id", "default")
+    from src.drive_loader import _get_instance_drive_config
+    return _get_instance_drive_config(instance_id)
+
+@router.post("/api/drive-config")
+async def update_drive_config(request: Request):
+    require_auth(request)
+    instance_id = request.headers.get("x-instance-id", "default")
+    from src.drive_loader import _save_instance_drive_config
+    data = await request.json()
+    folders_raw = data.get("GOOGLE_DRIVE_FOLDER_IDS", "")
+    files_raw = data.get("GOOGLE_DRIVE_FILE_IDS", "")
+    
+    folder_ids = [fid.strip() for fid in folders_raw.split(",") if fid.strip()]
+    file_ids = [fid.strip() for fid in files_raw.split(",") if fid.strip()]
+    
+    _save_instance_drive_config(instance_id, folder_ids=folder_ids, file_ids=file_ids)
+    return {"status": "success", "message": f"IDs do Drive salvos na instância {instance_id}"}
+
 
 @router.get("/api/index-status")
 async def index_status(request: Request):
@@ -633,9 +695,10 @@ async def index_status(request: Request):
             doc_count = len(meta)
     except Exception:
         pass
+    status = _get_status(_reindex_status, instance_id)
     return {
-        "running": _reindex_status["running"],
-        "last_result": _reindex_status["last_result"],
+        "running": status.get("running", False),
+        "last_result": status.get("last_result"),
         "doc_count": doc_count
     }
 
@@ -645,7 +708,8 @@ async def reindex(request: Request):
     require_auth(request)
     instance_id = request.headers.get("x-instance-id", "default")
     
-    if _reindex_status["running"]:
+    status = _get_status(_reindex_status, instance_id)
+    if status.get("running"):
         return {"message": "Reindexação já em andamento."}
     data = await request.json()
     rebuild = data.get("rebuild", False)
@@ -663,7 +727,7 @@ async def reindex_single(request: Request):
     """
     require_auth(request)
     instance_id = request.headers.get("x-instance-id", "default")
-    if _single_status["running"]:
+    if _get_status(_single_status, instance_id).get("running"):
         return {"message": "Indexação de arquivo já em andamento."}
     data = await request.json()
     raw = data.get("file_ids", "").strip()
@@ -700,7 +764,7 @@ def _process_upload_sync(instance_id: str, filepath: str, filename: str, mime: s
         except Exception:
             from langchain_openai import OpenAIEmbeddings
             from src.config import OPENAI_API_KEY
-            embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY)
+            embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
 
         vs = _carregar_vectorstore(instance_id)
         meta = _carregar_meta(instance_id)
@@ -733,43 +797,110 @@ def _process_upload_sync(instance_id: str, filepath: str, filename: str, mime: s
         traceback.print_exc()
         return {"status": "error", "message": f"Erro interno: {str(e)}"}
 
+# Dicionário de status global de uploads por instância
+_upload_status = {}
+
+def _run_upload_background(instance_id: str, files_info: list):
+    """
+    files_info = [{"filepath": ..., "filename": ..., "mime": ...}, ...]
+    Verifica cada arquivo chamando _process_upload_sync que já está importando e acionando o FAISS.
+    """
+    if instance_id not in _upload_status:
+        _upload_status[instance_id] = {"running": False, "progress": "", "last_result": None}
+    
+    _upload_status[instance_id]["running"] = True
+    _upload_status[instance_id]["last_result"] = None
+    
+    total = len(files_info)
+    sucessos = 0
+    erros = []
+    
+    try:
+        for idx, fi in enumerate(files_info):
+            fname = fi["filename"]
+            _upload_status[instance_id]["progress"] = f"Processando: {fname} ({idx+1}/{total})"
+            res = _process_upload_sync(instance_id, fi["filepath"], fname, fi["mime"])
+            if res.get("status") == "success":
+                sucessos += 1
+            else:
+                erros.append(f"{fname}: {res.get('message')}")
+        
+        msg = f"{sucessos} de {total} arquivo(s) aprendidos."
+        if erros:
+            msg += f" Erros: {', '.join(erros)}"
+        
+        _upload_status[instance_id]["last_result"] = {
+            "success": (sucessos > 0),
+            "total_sucesso": sucessos,
+            "total_erros": len(erros),
+            "message": msg
+        }
+    except Exception as e:
+        _upload_status[instance_id]["last_result"] = {"success": False, "message": str(e)}
+    finally:
+        _upload_status[instance_id]["running"] = False
+
+
+@router.get("/api/upload-status")
+async def api_upload_status(request: Request):
+    require_auth(request)
+    instance_id = request.headers.get("x-instance-id", "default")
+    return _upload_status.get(instance_id, {"running": False, "progress": "", "last_result": None})
 
 @router.post("/api/upload")
 async def api_upload(request: Request):
     """
-    Recebe um arquivo (PDF, DOCX, TXT, CSV, JPEG, PNG, JSON, MD) e o processa IMEDIATAMENTE.
-    Adiciona ao FAISS e atualiza a base de conhecimento executando o processamento pesado em background.
+    Recebe arquivo(s) (PDF, DOCX, TXT, CSV, JPEG, PNG, JSON, MD) e despacha o processamento assíncrono.
     """
     require_auth(request)
     form = await request.form()
-    file = form.get("file")
-    if not file or not hasattr(file, "filename"):
+    files = form.getlist("files")  # Agora lê múltiplos arquivos
+    
+    # Suporte legado para single file caso algo chame de forma antiga
+    if not files and form.get("file"):
+        files = [form.get("file")]
+        
+    if not files or not hasattr(files[0], "filename"):
         raise HTTPException(status_code=400, detail="Nenhum arquivo enviado.")
 
-    filename = file.filename
-    print(f"[Upload] Recebido: {filename}")
+    print(f"[Upload] Recebido {len(files)} arquivo(s)")
 
-    # Salva na pasta uploads
     from src.rag import get_vector_store_path
     import os
+    import threading
     instance_id = request.headers.get("x-instance-id", "default")
     upload_dir = os.path.join(get_vector_store_path(instance_id), "uploads")
     os.makedirs(upload_dir, exist_ok=True)
-    filepath = os.path.join(upload_dir, filename)
+    
+    files_info = []
+    
+    # Salvar todos fisicamente primeiro para liberar o FrontEnd
+    for file in files[:5]: # limita 5
+        filename = file.filename
+        filepath = os.path.join(upload_dir, filename)
+        content = await file.read()
+        with open(filepath, "wb") as f:
+            f.write(content)
+        files_info.append({
+            "filepath": filepath,
+            "filename": filename,
+            "mime": file.content_type
+        })
+        print(f"[Upload] Recebido na fila: {filename}")
 
-    content = await file.read()
-    with open(filepath, "wb") as f:
-        f.write(content)
-
-    from starlette.concurrency import run_in_threadpool
-    return await run_in_threadpool(_process_upload_sync, instance_id, filepath, filename, file.content_type)
+    # Despacha Thread paralela
+    thread = threading.Thread(target=_run_upload_background, args=(instance_id, files_info), daemon=True)
+    thread.start()
+    
+    return {"status": "processing", "message": "Iniciando processamento em background...", "files_count": len(files_info)}
 
 
 @router.get("/api/reindex-single-status")
 async def reindex_single_status(request: Request):
     """Retorna o status da última indexação de arquivo único."""
     require_auth(request)
-    return _single_status
+    instance_id = request.headers.get("x-instance-id", "default")
+    return _get_status(_single_status, instance_id)
 
 
 @router.get("/api/indexed-docs")
@@ -879,9 +1010,13 @@ async def api_create_instance(request: Request):
         raise HTTPException(status_code=422, detail="O nome da instância é obrigatório.")
     
     from src.instances_db import create_instance, update_instance
+    from src.database import init_db
+    
     inst_id = create_instance(name)
     if not inst_id:
         raise HTTPException(status_code=500, detail="Erro ao criar instância.")
+        
+    init_db(inst_id)
         
     if phone:
         update_instance(inst_id, {"whatsapp_number": phone})

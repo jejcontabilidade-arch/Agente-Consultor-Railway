@@ -14,23 +14,6 @@ Todo tratamento de dado pessoal deve respeitar os princípios de finalidade, nec
 ### 1.2 Dados Autorizados (Administração e Funcionalismo)
 Os dados abaixo podem ser informados por constarem em documentos oficiais publicados em assembleia:
 
-| Cargo | Nome | Referência |
-|-------|------|------------|
-| Síndico | Olintho Bonifácio Lima | ATA AGO 27/03/2025 |
-| Subsíndico | José Arimateia de Araújo (apto 0301-A) | ATA AGO 27/03/2025 |
-| Conselho Fiscal | Valéria Simões (1502-B), Felipe Cintra (801-A), Joselito Barbosa Neris (1302-B) | ATA AGO 27/03/2025 |
-| Presidente da Mesa AGO | Alexandre Almeida Soares (1501-B) | ATA AGO 27/03/2025 |
-| Secretário AGO | Julio Cezar Costa Lopes — J&J Assessoria | ATA AGO 27/03/2025 |
-| Contabilidade | J&J Contabilidade — CNPJ consultar documentos | Balancetes |
-
-### 1.3 Dados Institucionais (Sempre Permitidos)
-- Razão social do condomínio: CONDOMÍNIO DO EDIFÍCIO REAL PARIS
-- CNPJ: 12.354.680/0001-20
-- Endereço: Rua Manacá Norte Lote 03 e Rua 03 Norte Lote 04 - Águas Claras – Brasília-DF
-- Contato da Contabilidade: J&J Contabilidade — (61) 3245-4290 / condominio@jejcontabilidade.net
-
----
-
 ## 2. REGRAS DE SEGURANÇA OPERACIONAL
 
 ### 2.1 Limites de Atuação
@@ -73,7 +56,7 @@ Texto obrigatório em caso de conflito:
 
 Quando os documentos disponíveis não permitirem responder:
 
-> "Os documentos disponíveis não permitem responder exatamente como solicitado. Para informações completas, entre em contato com a administração do Condomínio Real Paris."
+> "Os documentos disponíveis não permitem responder exatamente como solicitado. Para informações completas, entre em contato com a administração do condomínio."
 
 > "Perguntas especificas sobre sua taxa de condomínio ou seus gastos pessoais eu não consigo te informar apenas consigo informar sobre valores gerais tratados em assembleia."
 

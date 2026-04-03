@@ -71,6 +71,7 @@ async def process_incoming_message(instance_id: str, data: dict):
         elif "imageMessage" in message:
             logger.info(f"Imagem de {push_name}")
             caption = message.get("imageMessage", {}).get("caption", "")
+            res = await whatsapp_client.download_media(instance_id, message_key, data)
             if res and "base64" in res:
                 os.makedirs("temp", exist_ok=True)
                 file_path = f"temp/img_{message_id}.jpg"
@@ -231,19 +232,7 @@ async def handle_text_query(instance_id, user_id, user_name, user_query, prefix=
         response_api = await whatsapp_client.send_text(instance_id, target_jid, final_response)
         save_message(user_id, user_name, user_name, "assistant", final_response, instance_id=instance_id)
 
-        # TTS Every 4 messages (DESABILITADO CONFORME SOLICITAÇÃO)
-        # count = get_user_count(user_id)
-        # tts_ativado = config_manager.get("TTS_ATIVADO", "1") == "1"
-        # if tts_ativado and count > 0 and count % 4 == 0:
-        #     os.makedirs("temp", exist_ok=True)
-        #     voice_path = f"temp/voice_{user_id}_{datetime.now().timestamp()}.ogg"
-        #     clean_text = final_response.replace("*", "").replace("_", "").replace("[", "").replace("]", "").split("\n\n📖")[0]
-        #     print(f"Gerando áudio (TTS) para {user_id}...")
-        #     text_to_speech(clean_text, voice_path)
-        #     res = await evo_client.send_audio(user_id, voice_path)
-        #     print(f"Resposta de envio de áudio: {res}")
-        #     if os.path.exists(voice_path):
-        #         os.remove(voice_path)
+
                 
     except asyncio.TimeoutError:
         logger.error(f"Timeout (45s) ao processar query de {user_name}")
@@ -370,38 +359,5 @@ async def get_dashboard_html(instance_id: str):
     </html>
     """
 
-def run_bot():
-    init_db()
 
-    # Pré-carrega o vectorstore e a chain em memória no startup
-    try:
-        get_qa_chain()
-        logger.info("RAG carregado em memória com sucesso.")
-    except Exception as e:
-        logger.warning(f"Aviso: RAG não carregado no startup: {e}")
-
-    from src.webhook import app
-
-    @app.on_event("startup")
-    async def configure_startup():
-        logger.info("Iniciando JOTA Agente Consultor...")
-
-        import webbrowser
-        webbrowser.open("http://localhost:5000/")
-
-        logger.info("Configurando webhook no WPP Manager...")
-        webhook_url = config_manager.get("WEBHOOK_URL", f"http://localhost:5000/webhook/1").strip('"\'')
-        await whatsapp_client.set_webhook(instance_id="1", webhook_url=webhook_url)
-        settings = await whatsapp_client.get_webhook(instance_id="1")
-        logger.info(f"Webhook configurado: {settings}")
-
-        # P1 fix: Inicia agendador de reindexação automática (a cada 6h por padrão)
-        from src.scheduler import start_scheduler
-        start_scheduler()
-
-        logger.info("Bot pronto!")
-
-    logger.info("Iniciando servidor de Dashboard e Webhook...")
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=5000, log_level="info")
 

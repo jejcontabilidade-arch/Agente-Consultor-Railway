@@ -36,31 +36,40 @@ def _ocr_pdf_google_vision(pdf_bytes: bytes, max_paginas: int, dpi: int) -> str:
     """
     Faz OCR página-a-página (PDF -> imagem) usando Google Vision.
     """
-    client = vision.ImageAnnotatorClient()
+    try:
+        client = vision.ImageAnnotatorClient()
+    except Exception as e:
+        print(f"Erro ao inicializar cliente Vision API: {e}")
+        return ""
 
     doc = fitz.open(stream=pdf_bytes, filetype="pdf")
     total_paginas = min(len(doc), max_paginas)
 
     textos = []
     for i in range(total_paginas):
-        page = doc.load_page(i)
-        mat = fitz.Matrix(dpi / 72, dpi / 72)
-        pix = page.get_pixmap(matrix=mat, alpha=False)
+        try:
+            page = doc.load_page(i)
+            mat = fitz.Matrix(dpi / 72, dpi / 72)
+            pix = page.get_pixmap(matrix=mat, alpha=False)
 
-        img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
-        buf = io.BytesIO()
-        img.save(buf, format="PNG")
-        content = buf.getvalue()
+            # Substitui conversão via PIL PIL.Image pela função nativa do PyMuPDF
+            # Isso evita erros quando as páginas têm espaços de cores diferentes de RGB
+            content = pix.tobytes("png")
 
-        image = vision.Image(content=content)
-        response = client.document_text_detection(image=image)
+            image = vision.Image(content=content)
+            response = client.document_text_detection(image=image)
 
-        if response.error.message:
+            if response.error.message:
+                print(f"Aviso no OCR da página {i+1} do PDF: {response.error.message}")
+                continue
+
+            page_text = (response.full_text_annotation.text or "").strip()
+            if page_text:
+                textos.append(page_text)
+
+        except Exception as page_err:
+            print(f"Erro inesperado no OCR da página {i+1}: {page_err}")
             continue
-
-        page_text = (response.full_text_annotation.text or "").strip()
-        if page_text:
-            textos.append(page_text)
 
     return _normalizar_texto("\\n\\n".join(textos))
 
@@ -106,10 +115,14 @@ def extrair_texto_de_documento(file_bytes: bytes, mime_type: str, filename: str)
 
         # === PDFs ===
         if mime_type == "application/pdf":
-            content = _extrair_texto_pdf_pdfplumber(file_bytes)
+            try:
+                content = _extrair_texto_pdf_pdfplumber(file_bytes)
+            except Exception as pdf_err:
+                print(f"Erro na extração textual via pdfplumber de {filename}: {pdf_err}")
+                content = ""
             
             if (not content.strip()) and ocr_ativado:
-                print(f"PDF sem texto detectado (provável scan). Rodando OCR: {filename}")
+                print(f"PDF sem texto detectado ou com erro (provável scan). Rodando OCR: {filename}")
                 try:
                     content = _ocr_pdf_google_vision(
                         pdf_bytes=file_bytes,

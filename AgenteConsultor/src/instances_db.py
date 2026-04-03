@@ -1,7 +1,9 @@
 import sqlite3
 import os
+import shutil
 from datetime import datetime
 import json
+from src.utils.logger_manager import logger
 
 INSTANCES_DB_PATH = "instances.db"
 
@@ -74,8 +76,7 @@ def create_instance(name):
         instance_id = cursor.lastrowid
         return instance_id
     except Exception as e:
-        import logging
-        logging.getLogger(__name__).error(f"[DB_INSTANCES] Erro ao criar instancia: {e}")
+        logger.error(f"[DB_INSTANCES] Erro ao criar instancia: {e}")
         return None
     finally:
         try:
@@ -98,8 +99,7 @@ def update_instance(instance_id, updates: dict):
         ''', tuple(values))
         conn.commit()
     except Exception as e:
-        import logging
-        logging.getLogger(__name__).error(f"[DB_INSTANCES] Erro ao atualizar instancia {instance_id}: {e}")
+        logger.error(f"[DB_INSTANCES] Erro ao atualizar instancia {instance_id}: {e}")
     finally:
         try:
             conn.close()
@@ -107,14 +107,31 @@ def update_instance(instance_id, updates: dict):
             pass
 
 def delete_instance(instance_id):
+    import re
+    # Busca o nome para deletar os arquivos associados
+    inst = get_instance_by_id(instance_id)
+    name_clean = str(instance_id)
+    if inst and inst.get("name"):
+        name_clean = re.sub(r'[^a-zA-Z0-9]', '', inst["name"])
+
     try:
         conn = _connect()
         cursor = conn.cursor()
         cursor.execute('DELETE FROM instances WHERE id = ?', (instance_id,))
         conn.commit()
+        
+        # Limpar os dados da instancia
+        db_path = f"chat_history_{name_clean}.db"
+        if os.path.exists(db_path):
+            os.remove(db_path)
+            
+        faiss_path = f"faiss_index_{name_clean}"
+        if os.path.exists(faiss_path):
+            shutil.rmtree(faiss_path, ignore_errors=True)
+            
+        logger.info(f"[DB_INSTANCES] Instancia {instance_id} apagada com sucesso com seus dados atrelados.")
     except Exception as e:
-        import logging
-        logging.getLogger(__name__).error(f"[DB_INSTANCES] Erro ao deletar instancia {instance_id}: {e}")
+        logger.error(f"[DB_INSTANCES] Erro ao deletar instancia {instance_id}: {e}")
     finally:
         try:
             conn.close()

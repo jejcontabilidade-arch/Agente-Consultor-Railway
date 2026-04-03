@@ -1,6 +1,7 @@
 import sqlite3
 import os
 from datetime import datetime
+from src.utils.logger_manager import logger
 
 def _get_db_path(instance_id: int):
     # Se None, assume a instância base '1'
@@ -76,8 +77,7 @@ def save_message(user_id, username, first_name, role, message, instance_id: int 
         
         conn.commit()
     except Exception as e:
-        import logging
-        logging.getLogger(__name__).error(f"[DB] Erro ao salvar mensagem de {user_id}: {e}")
+        logger.error(f"[DB] Erro ao salvar mensagem de {user_id}: {e}")
     finally:
         try:
             conn.close()
@@ -121,9 +121,28 @@ def get_chat_history(user_id, limit=10, instance_id: int = 1):
         
         return formatted_history.strip()
     except Exception as e:
-        import logging
-        logging.getLogger(__name__).error(f"[DB] Erro ao buscar histórico de {user_id}: {e}")
+        logger.error(f"[DB] Erro ao buscar histórico de {user_id}: {e}")
         return "Sem histórico anterior."
+
+def get_instance_stats(instance_id: int):
+    """
+    Retorna o número total de contatos/usuários e mensagens trafegadas na instância.
+    """
+    try:
+        conn = _connect(instance_id=instance_id, timeout=2.0)
+        cursor = conn.cursor()
+        
+        cursor.execute("SELECT COUNT(*) FROM users")
+        contacts = cursor.fetchone()[0]
+        
+        cursor.execute("SELECT COUNT(*) FROM messages")
+        messages = cursor.fetchone()[0]
+        
+        conn.close()
+        return {"contacts": contacts, "chats": contacts, "messages": messages}
+    except Exception:
+        # DB pode não existir ainda ou erro de conexão
+        return {"contacts": 0, "chats": 0, "messages": 0}
 
 if __name__ == "__main__":
     init_db(1)

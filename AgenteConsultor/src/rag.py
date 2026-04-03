@@ -179,7 +179,7 @@ def _get_embeddings():
     except Exception as e:
         print(f"[Embeddings] HuggingFace falhou ({e}). Fallback para OpenAI.")
         from langchain_openai import OpenAIEmbeddings
-        return OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY)
+        return OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
 
 
 def _carregar_vectorstore(instance_id: str) -> Optional[FAISS]:
@@ -233,7 +233,7 @@ def build_brain(instance_id: str, rebuild: bool = False) -> Tuple[FAISS | None, 
         clear_ocr_failed_cache()
 
     # Fontes de documentos
-    docs_drive = load_documents_from_drive() # TODO: pass instance_id in future
+    docs_drive = load_documents_from_drive(instance_id) # Lê agora da própria pasta da instância no Drive Config
     docs_locais = load_local_knowledge(instance_id)
     docs_comportamento = load_behavior_documents(instance_id)   # ← exemplos.md + refinamento.md
 
@@ -454,16 +454,7 @@ def _rerank_docs(query: str, docs: List[Document], top_n: int = 5) -> List[Docum
         return docs[:top_n]
 
 
-# ─────────────────────────────────────────────
-# Context Compression (LLMChainFilter)
-# ─────────────────────────────────────────────
 
-def _compress_docs(query: str, docs: List[Document], llm: ChatOpenAI) -> List[Document]:
-    """
-    Desabilitado para melhorar drasticamente a performance de resposta.
-    O FlashRank já faz a seleção de relevância (reranking) muito bem.
-    """
-    return docs
 
 
 # ─────────────────────────────────────────────
@@ -603,8 +594,7 @@ class JotaChain:
         # 1. Hybrid Search: expansão + FAISS + BM25 + reranking → até 6 candidatos
         docs = _hybrid_search(self.instance_id, query, self.vs, self.llm)
 
-        # 2. Context Compression: filtra trechos irrelevantes dentro de cada chunk
-        docs = _compress_docs(query, docs, self.llm)
+
 
         # 3. Monta contexto com fonte
         partes = []
@@ -648,9 +638,20 @@ def get_qa_chain(instance_id: str) -> Optional["JotaChain"]:
 
     vs = _carregar_vectorstore(instance_id)
     if vs is None:
-        vs, _ = build_brain(instance_id, rebuild=True)
-        if vs is None:
-            return None
+        # Cria um FAISS oco/vazio em memória para não explodir o Chat nem travar a API rodando build_brain sync
+        from langchain_community.vectorstores import FAISS
+        try:
+            from langchain_community.embeddings import HuggingFaceEmbeddings
+            embeddings = HuggingFaceEmbeddings(
+                model_name="sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+                model_kwargs={"device": "cpu"},
+                encode_kwargs={"normalize_embeddings": True},
+            )
+        except Exception:
+            from langchain_openai import OpenAIEmbeddings
+            embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
+            
+        vs = FAISS.from_texts(["O índice desta instância ainda está vazio ou nenhum RAG foi configurado."], embeddings)
 
     llm = ChatOpenAI(
         model_name="gpt-4o-mini",

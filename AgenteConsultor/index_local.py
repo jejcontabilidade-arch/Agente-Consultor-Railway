@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from src.config import VECTOR_STORE_PATH, INDEX_META_FILENAME, CHUNK_SIZE, CHUNK_OVERLAP, MAX_CHUNK_CHARS, EMBED_BATCH_SIZE
 
 # ── Constantes ────────────────────────────────────────────────────────────────
-LOCAL_META_FILE = os.path.join(VECTOR_STORE_PATH, "_local_meta.json")
+# Substituído LOCAL_META_FILE global por dinâmico abaixo
 
 # Arquivos/pastas a ignorar
 IGNORAR_ARQUIVOS  = {INDEX_META_FILENAME, "_local_meta.json", "_financial_meta.json"}
@@ -47,23 +47,25 @@ def _file_hash(path: str) -> str:
     return f"{stat.st_mtime:.0f}_{stat.st_size}"
 
 
-def _load_local_meta() -> dict:
-    if os.path.exists(LOCAL_META_FILE):
-        with open(LOCAL_META_FILE, "r", encoding="utf-8") as f:
+def _load_local_meta(local_meta_file: str) -> dict:
+    if os.path.exists(local_meta_file):
+        with open(local_meta_file, "r", encoding="utf-8") as f:
             return json.load(f)
     return {}
 
 
-def _save_local_meta(meta: dict):
-    os.makedirs(VECTOR_STORE_PATH, exist_ok=True)
-    with open(LOCAL_META_FILE, "w", encoding="utf-8") as f:
+def _save_local_meta(vector_store_path: str, local_meta_file: str, meta: dict):
+    os.makedirs(vector_store_path, exist_ok=True)
+    with open(local_meta_file, "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
 
 
-def _varrer_arquivos() -> list[dict]:
+def _varrer_arquivos(vector_store_path: str) -> list[dict]:
     """Retorna lista de dicts com info de cada arquivo .md/.json em faiss_index/."""
     arquivos = []
-    for root, dirs, files in os.walk(VECTOR_STORE_PATH):
+    if not os.path.exists(vector_store_path):
+        return arquivos
+    for root, dirs, files in os.walk(vector_store_path):
         dirs[:] = [d for d in dirs if not d.startswith(".")]
         for filename in files:
             # Filtros
@@ -78,7 +80,7 @@ def _varrer_arquivos() -> list[dict]:
                 continue
 
             path = os.path.join(root, filename)
-            rel  = os.path.relpath(path, VECTOR_STORE_PATH)
+            rel  = os.path.relpath(path, vector_store_path)
             arquivos.append({
                 "path":    path,
                 "rel":     rel,
@@ -126,9 +128,9 @@ def _doc_para_texto(path: str, rel: str, ext: str) -> str | None:
 
 # ── Função principal ──────────────────────────────────────────────────────────
 
-def index_local_files(force: bool = False, dry_run: bool = False) -> int:
+def index_local_files(instance_id: str = "1", force: bool = False, dry_run: bool = False) -> int:
     """
-    Indexa arquivos locais novos ou modificados no faiss_index/.
+    Indexa arquivos locais novos ou modificados no faiss_index/ da instância passada.
 
     Retorna: número de arquivos indexados.
     """
@@ -139,11 +141,15 @@ def index_local_files(force: bool = False, dry_run: bool = False) -> int:
     print("JOTA — Indexador Incremental de Arquivos Locais")
     print("=" * 60)
 
+    from src.rag import get_vector_store_path
+    vector_store_path = get_vector_store_path(instance_id)
+    local_meta_file = os.path.join(vector_store_path, "_local_meta.json")
+
     # 1. Carrega rastreamento de arquivos já indexados
-    local_meta = _load_local_meta() if not force else {}
+    local_meta = _load_local_meta(local_meta_file) if not force else {}
 
     # 2. Varre o diretório
-    todos      = _varrer_arquivos()
+    todos      = _varrer_arquivos(vector_store_path)
     novos      = [a for a in todos if a["hash"] != local_meta.get(a["rel"], {}).get("hash")]
     ignorados  = len(todos) - len(novos)
 
@@ -177,13 +183,13 @@ def index_local_files(force: bool = False, dry_run: bool = False) -> int:
     except Exception:
         from langchain_openai import OpenAIEmbeddings
         from src.config import OPENAI_API_KEY
-        embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY)
+        embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
         print("  Embeddings: OpenAI (fallback)")
 
     from langchain_community.vectorstores import FAISS
 
-    if os.path.exists(VECTOR_STORE_PATH):
-        vs = FAISS.load_local(VECTOR_STORE_PATH, embeddings, allow_dangerous_deserialization=True)
+    if os.path.exists(vector_store_path):
+        vs = FAISS.load_local(vector_store_path, embeddings, allow_dangerous_deserialization=True)
         print(f"  Índice carregado com {vs.index.ntotal} vetores.")
     else:
         vs = None
@@ -247,14 +253,14 @@ def index_local_files(force: bool = False, dry_run: bool = False) -> int:
 
     # 5. Salva índice e meta
     print("\nSalvando índice FAISS atualizado...")
-    vs.save_local(VECTOR_STORE_PATH)
-    _save_local_meta(local_meta)
+    vs.save_local(vector_store_path)
+    _save_local_meta(vector_store_path, local_meta_file, local_meta)
 
     # 5.1 Atualiza index_meta.json para que o painel (UI) exiba os arquivos locais
     try:
         from src.config import INDEX_META_FILENAME
         import datetime
-        meta_path = os.path.join(VECTOR_STORE_PATH, INDEX_META_FILENAME)
+        meta_path = os.path.join(vector_store_path, INDEX_META_FILENAME)
         global_meta = {}
         if os.path.exists(meta_path):
             with open(meta_path, "r", encoding="utf-8") as f:
