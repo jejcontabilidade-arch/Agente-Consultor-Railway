@@ -1,6 +1,18 @@
 import os
 import json
+import threading
+import asyncio
+import shutil
+import time
 from typing import Dict, List, Tuple, Optional
+
+# Controle anti-colisão (Mutex) para salvar/carregar FAISS na mesma instância
+_faiss_locks = {}
+
+def get_instance_lock(instance_id: str) -> threading.Lock:
+    if instance_id not in _faiss_locks:
+        _faiss_locks[instance_id] = threading.Lock()
+    return _faiss_locks[instance_id]
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import FAISS
@@ -9,11 +21,21 @@ from langchain.schema import Document
 from langchain.prompts import PromptTemplate
 from langchain.chains import LLMChain
 
+from cachetools import LRUCache
+
+# ── Locks por instância para leitura/gravação de disco segura ──
+_instance_locks: Dict[str, threading.Lock] = {}
+
+def _get_io_lock(instance_id: str) -> threading.Lock:
+    if instance_id not in _instance_locks:
+        _instance_locks[instance_id] = threading.Lock()
+    return _instance_locks[instance_id]
+
 # ── Singletons em memória (evitam recarregar do disco a cada mensagem) ──
-_vs_cache: Dict[str, FAISS] = {}
-_chain_cache: Dict[str, "JotaChain"] = {}
-_bm25_cache: Dict[str, any] = {}  # BM25 index em memória
-_compressor_cache: Dict[str, any] = {}  # LLMChainFilter para Context Compression
+_vs_cache = LRUCache(maxsize=10)
+_chain_cache = LRUCache(maxsize=10)
+_bm25_cache = LRUCache(maxsize=10)  # BM25 index em memória
+_compressor_cache = LRUCache(maxsize=10)  # LLMChainFilter para Context Compression
 
 def invalidate_cache(instance_id: str = None):
     """Força recarga do vectorstore e chain após rebuild."""
@@ -119,17 +141,19 @@ def _meta_path(instance_id: str) -> str:
 
 
 def _carregar_meta(instance_id: str) -> Dict[str, Dict]:
-    path = _meta_path(instance_id)
-    if not os.path.exists(path):
-        return {}
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    with _get_io_lock(instance_id):
+        path = _meta_path(instance_id)
+        if not os.path.exists(path):
+            return {}
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
 
 
 def _salvar_meta(instance_id: str, meta: Dict[str, Dict]) -> None:
-    os.makedirs(get_vector_store_path(instance_id), exist_ok=True)
-    with open(_meta_path(instance_id), "w", encoding="utf-8") as f:
-        json.dump(meta, f, ensure_ascii=False, indent=2)
+    with _get_io_lock(instance_id):
+        os.makedirs(get_vector_store_path(instance_id), exist_ok=True)
+        with open(_meta_path(instance_id), "w", encoding="utf-8") as f:
+            json.dump(meta, f, ensure_ascii=False, indent=2)
 
 
 def _cortar_documento(doc: Document, max_chars: int) -> List[Document]:
@@ -188,26 +212,28 @@ def _carregar_vectorstore(instance_id: str) -> Optional[FAISS]:
         return _vs_cache[instance_id]
     embeddings = _get_embeddings()  # BUG 2 fix: usa mesmo modelo do build_brain (768 dims)
     path = get_vector_store_path(instance_id)
-    if os.path.exists(path):
-        try:
-            vs = FAISS.load_local(
-                path,
-                embeddings,
-                allow_dangerous_deserialization=True
-            )
-            _vs_cache[instance_id] = vs
-            return vs
-        except Exception as e:
-            print(f"[FAISS] Erro ao carregar vectorstore: {e}")
-            return None
+    with _get_io_lock(instance_id):
+        if os.path.exists(path):
+            try:
+                vs = FAISS.load_local(
+                    path,
+                    embeddings,
+                    allow_dangerous_deserialization=True
+                )
+                _vs_cache[instance_id] = vs
+                return vs
+            except Exception as e:
+                print(f"[FAISS] Erro ao carregar vectorstore: {e}")
+                return None
     return None
 
 
 def _salvar_vectorstore(instance_id: str, vs: FAISS) -> None:
     global _vs_cache
     path = get_vector_store_path(instance_id)
-    os.makedirs(path, exist_ok=True)
-    vs.save_local(path)
+    with _get_io_lock(instance_id):
+        os.makedirs(path, exist_ok=True)
+        vs.save_local(path)
     _vs_cache[instance_id] = vs
 
 
@@ -230,7 +256,7 @@ def build_brain(instance_id: str, rebuild: bool = False) -> Tuple[FAISS | None, 
     # Em rebuild: limpa o cache de falhas ANTES de carregar os documentos
     # para que PDFs que falharam anteriormente sejam re-tentados via OCR
     if rebuild:
-        clear_ocr_failed_cache()
+        clear_ocr_failed_cache(instance_id)
 
     # Fontes de documentos
     docs_drive = load_documents_from_drive(instance_id) # Lê agora da própria pasta da instância no Drive Config
@@ -273,26 +299,26 @@ def build_brain(instance_id: str, rebuild: bool = False) -> Tuple[FAISS | None, 
                         vs = FAISS.from_documents(lote, embeddings)
                     else:
                         vs.add_documents(lote)
-                    print(f"  ✓ Lote {i} indexado com sucesso.")
+                    print(f"  OK Lote {i} indexado com sucesso.")
                     break  # sucesso — próximo lote
                 except Exception as e:
                     msg = str(e)
                     if "Connection" in msg or "connection" in msg or "getaddrinfo" in msg or "APIConnection" in type(e).__name__:
                         espera_emb = [10, 30, 60][tentativa_emb - 1]
-                        print(f"  ⚠ Conexão falhou no lote {i} (tentativa {tentativa_emb}/3) — aguardando {espera_emb}s...")
+                        print(f"  Aviso: Conexão falhou no lote {i} (tentativa {tentativa_emb}/3) — aguardando {espera_emb}s...")
                         _tempo_emb.sleep(espera_emb)
                         if tentativa_emb == 3:
                             print(f"  ❌ ERRO no lote {i} após 3 tentativas: {type(e).__name__}: {e}")
                             _tb.print_exc()
                             if vs is not None:
-                                print("  ⚠ Salvando índice parcial...")
+                                print("  Aviso: Salvando índice parcial...")
                                 _salvar_vectorstore(vs)
                     else:
                         print(f"  ❌ ERRO no lote {i}: {type(e).__name__}: {e}")
                         _tb.print_exc()
                         # Salva o que foi feito até aqui se possível
                         if vs is not None:
-                            print("  ⚠ Salvando índice parcial...")
+                            print("  Aviso: Salvando índice parcial...")
                             _salvar_vectorstore(vs)
                         break  # erro não-recuperável, para o loop de lotes
 

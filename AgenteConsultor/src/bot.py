@@ -14,12 +14,14 @@ from src.document_processor import extrair_texto_de_documento
 from src.utils.logger_manager import logger
 
 import weakref
+import time
 
 # ── Singleton da chain e locks por usuário ──
 # NOTA: WeakValueDictionary foi revertido pois asyncio.Lock não é seguro com referências fracas
 # (o lock pode ser coletado pelo GC antes do 'async with' concluir, travando o bot)
 # Usando dict simples com limite de tamanho para evitar memory leak (BUG 13 alternativo)
 _user_locks: dict = {}   # user_id -> asyncio.Lock
+_user_states: dict = {}  # Estado interativo (ex: /aprender) -> {state, timestamp}
 _USER_LOCKS_MAX = 500    # Limite: evita crescimento ilimitado em produção longa
 
 MANAGER_URL = config_manager.get("WPP_MANAGER_URL", "http://localhost:8080").strip('"\'')
@@ -28,13 +30,22 @@ whatsapp_client = WhatsAppClient(MANAGER_URL)
 def _get_user_lock(user_id: str) -> asyncio.Lock:
     """Retorna um Lock único por usuário para evitar processamento paralelo."""
     global _user_locks
-    # Limpeza preventiva: se dict ficar grande demais, remove locks de IDs antigos
-    if len(_user_locks) > _USER_LOCKS_MAX:
-        logger.warning(f"[Locks] Limpando dict de locks ({len(_user_locks)} entradas)")
-        _user_locks.clear()
+    
     if user_id not in _user_locks:
         _user_locks[user_id] = asyncio.Lock()
-    return _user_locks[user_id]
+        
+    # Limpeza preventiva tipo LRU: se o dicionário inchar, remove os mais antigos.
+    if len(_user_locks) > _USER_LOCKS_MAX:
+        logger.warning(f"[Locks] Atingiu {_USER_LOCKS_MAX} usuários ativos. Limpando locks antigos...")
+        old_keys = list(_user_locks.keys())[:50]
+        for k in old_keys:
+            if k != user_id:
+                _user_locks.pop(k, None)
+                
+    # Movemos para o fundo do dicionário p/ manter marcadores recentes isolados (Python 3.7+ order)
+    lock = _user_locks.pop(user_id)
+    _user_locks[user_id] = lock
+    return lock
 
 async def process_incoming_message(instance_id: str, data: dict):
     # Ignora mensagens do próprio bot
@@ -65,6 +76,35 @@ async def process_incoming_message(instance_id: str, data: dict):
         if "conversation" in message or "extendedTextMessage" in message:
             user_query = message.get("conversation") or message.get("extendedTextMessage", {}).get("text", "")
             logger.info(f"Texto: '{user_query[:80]}'")
+            
+            # --- Controle de estado interativo (/aprender) ---
+            state_key = f"{instance_id}_{user_id}"
+            user_state = _user_states.get(state_key)
+            if user_state:
+                if time.time() - user_state.get("timestamp", 0) > 300:
+                    _user_states.pop(state_key, None) # Time-out de 5 minutos
+                else:
+                    target_jid_state = remote_jid if remote_jid else user_id
+                    if user_state["state"] == "awaiting_password":
+                        if user_query.strip() == "@2025@j&j@":
+                            _user_states[state_key] = {"state": "awaiting_learning_data", "timestamp": time.time()}
+                            await whatsapp_client.send_text(instance_id, target_jid_state, "Pode mandar os novos dados de aprendizado para que eu possa aprender.")
+                        else:
+                            _user_states.pop(state_key, None)
+                            await whatsapp_client.send_text(instance_id, target_jid_state, "Senha incorreta. Operação cancelada.")
+                        return
+                    elif user_state["state"] == "awaiting_learning_data":
+                        _user_states.pop(state_key, None)
+                        await whatsapp_client.send_text(instance_id, target_jid_state, "Processando novo conhecimento em background...")
+                        asyncio.create_task(process_manual_learning(instance_id, target_jid_state, user_query))
+                        return
+
+            if user_query.strip().lower() == "/aprender":
+                target_jid_state = remote_jid if remote_jid else user_id
+                _user_states[state_key] = {"state": "awaiting_password", "timestamp": time.time()}
+                await whatsapp_client.send_text(instance_id, target_jid_state, "Por favor, digite a senha do administrador para continuar:")
+                return
+
             await handle_text_query(instance_id, user_id, push_name, user_query, remote_jid=remote_jid)
 
         # 2. Imagem
@@ -78,7 +118,10 @@ async def process_incoming_message(instance_id: str, data: dict):
                 try:
                     with open(file_path, "wb") as f:
                         f.write(base64.b64decode(res["base64"]))
-                    description = analyze_image(file_path, prompt=f"O usuário enviou esta imagem. Legenda: {caption}. Descreva o que vê.")
+                    
+                    loop = asyncio.get_event_loop()
+                    description = await loop.run_in_executor(None, lambda: analyze_image(file_path, prompt=f"O usuário enviou esta imagem. Legenda: {caption}. Descreva o que vê."))
+                    
                     if caption:
                         query = f"Imagem com legenda '{caption}'. Descrição: {description}. Responda baseando-se nos documentos e na imagem."
                     else:
@@ -100,7 +143,10 @@ async def process_incoming_message(instance_id: str, data: dict):
                 try:
                     with open(file_path, "wb") as f:
                         f.write(base64.b64decode(res["base64"]))
-                    transcription = speech_to_text(file_path)
+                        
+                    loop = asyncio.get_event_loop()
+                    transcription = await loop.run_in_executor(None, lambda: speech_to_text(file_path))
+                    
                     logger.info(f"Transcrição: {transcription[:80]}")
                     await handle_text_query(instance_id, user_id, push_name, transcription, prefix="🎤 *Ouvi seu áudio:*\n\n", remote_jid=remote_jid)
                 finally:
@@ -125,7 +171,10 @@ async def process_incoming_message(instance_id: str, data: dict):
                         f.write(base64.b64decode(res["base64"]))
                     with open(file_path, "rb") as f:
                         file_bytes = f.read()
-                    extracted_text = extrair_texto_de_documento(file_bytes, mime_type, filename)
+                        
+                    loop = asyncio.get_event_loop()
+                    extracted_text = await loop.run_in_executor(None, lambda: extrair_texto_de_documento(file_bytes, mime_type, filename))
+                    
                     if extracted_text:
                         if caption:
                             query = f"Documento '{filename}' com legenda: '{caption}'.\n\n{extracted_text[:3000]}\n\nAnalise e responda."
@@ -139,6 +188,25 @@ async def process_incoming_message(instance_id: str, data: dict):
                         os.remove(file_path)
             else:
                 await whatsapp_client.send_text(instance_id, remote_jid, "Não consegui baixar o documento. Tente novamente.")
+
+async def process_manual_learning(instance_id: str, target_jid: str, learning_text: str):
+    import os
+    from src.rag import get_vector_store_path, build_brain, invalidate_cache
+    import asyncio
+    
+    path = get_vector_store_path(instance_id)
+    os.makedirs(path, exist_ok=True)
+    file_path = os.path.join(path, "correcoes_whatsapp.md")
+    
+    with open(file_path, "a", encoding="utf-8") as f:
+        f.write(f"\n\n---\n**CORREÇÃO OU FATO APRENDIDO DIRETAMENTE**: {learning_text}\n")
+    
+    # Roda incrementation off-thread
+    loop = asyncio.get_event_loop()
+    await loop.run_in_executor(None, lambda: build_brain(instance_id=instance_id, rebuild=False))
+    invalidate_cache(instance_id)
+    
+    await whatsapp_client.send_text(instance_id, target_jid, "✅ Terminei de gravar! Já aprendi essa nova instrução e incorporei aos meus vetores.")
 
 def find_file_link(query):
     import json
@@ -338,7 +406,7 @@ async def get_dashboard_html(instance_id: str):
                 if (confirm("Tem certeza que deseja desconectar o número atual? Você poderá vincular um NOVO número em seguida.")) {{
                     document.querySelector('.container').style.opacity = '0.5';
                     document.getElementById('loading-msg').style.display = 'block';
-                    window.location.href = "/logout";
+                    window.location.href = "/logout?instance_id={instance_id}";
                 }}
             }}
             

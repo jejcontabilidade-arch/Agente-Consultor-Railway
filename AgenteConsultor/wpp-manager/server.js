@@ -5,6 +5,11 @@ const qrcode = require('qrcode');
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, downloadMediaMessage, Browsers, fetchLatestBaileysVersion } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 const fs = require('fs');
+const dotenv = require('dotenv');
+
+// Carrega as variáveis de ambiente do projeto principal Python
+dotenv.config({ path: '../.env' });
+const WEBHOOK_TOKEN = process.env.WEBHOOK_TOKEN || '';
 
 const app = express();
 app.use(cors());
@@ -92,6 +97,21 @@ async function startSession(instance) {
     });
 }
 
+async function sendWebhookWithRetry(instance, url, payload, config, retries = 3) {
+    for (let i = 0; i < retries; i++) {
+        try {
+            await axios.post(url, payload, config);
+            return; // Success
+        } catch (err) {
+            console.error(`[Webhook | ${instance}] Erro ${err.response?.status || err.message} ao enviar para ${url}. Tentativa ${i + 1}/${retries}`);
+            if (i < retries - 1) {
+                await new Promise(resolve => setTimeout(resolve, 3000 * (i + 1))); // 3s, 6s...
+            }
+        }
+    }
+    console.error(`[Webhook | ${instance}] ❌ Falha definitiva no webhook (Perda de evento).`);
+}
+
 function sendWebhook(instance, payload) {
     let url = sessions[instance]?.webhookUrl;
     if (!url) {
@@ -100,9 +120,13 @@ function sendWebhook(instance, payload) {
         url = url.replace("{instance_id}", instance);
     }
 
-    axios.post(url, payload).catch(err => {
-        console.error(`[Webhook | ${instance}] Erro HTTP ${err.response?.status} ao enviar para ${url}`);
-    });
+    const config = { timeout: 10000 }; // 10s timeout por tentativa
+    if (WEBHOOK_TOKEN) {
+        config.headers = { 'X-JOTA-Token': WEBHOOK_TOKEN };
+    }
+
+    // Fire and forget, mas internamente tenta até 3 vezes (retry)
+    sendWebhookWithRetry(instance, url, payload, config).catch(() => {});
 }
 
 // ============================================

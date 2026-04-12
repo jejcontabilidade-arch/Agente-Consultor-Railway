@@ -103,7 +103,7 @@ def get_chat_history(user_id, limit=10, instance_id: int = 1):
         cursor = conn.cursor()
         # Pega as últimas 'limit' mensagens, ordenadas por tempo, mas em ordem cronológica
         cursor.execute('''
-            SELECT role, message FROM (
+            SELECT role, message, timestamp FROM (
                 SELECT role, message, timestamp FROM messages 
                 WHERE user_id = ? 
                 ORDER BY timestamp DESC 
@@ -115,9 +115,17 @@ def get_chat_history(user_id, limit=10, instance_id: int = 1):
         conn.close()
         
         formatted_history = ""
-        for role, message in rows:
+        for role, message, ts in rows:
             label = "Usuário" if role == "user" else "Jota"
-            formatted_history += f"{label}: {message}\n"
+            try:
+                # ts vem do banco como "YYYY-MM-DD HH:MM:SS" (padrão ISO do SQLite CURRENT_TIMESTAMP)
+                dt_obj = datetime.strptime(ts, "%Y-%m-%d %H:%M:%S")
+                # Converte para dia/mês/ano; hora:minuto:segundo
+                br_ts = dt_obj.strftime("%d/%m/%Y %H:%M:%S")
+                formatted_history += f"[{br_ts}] {label}: {message}\n"
+            except Exception:
+                # Fallback caso dê algum erro no parse
+                formatted_history += f"[{ts}] {label}: {message}\n"
         
         return formatted_history.strip()
     except Exception as e:

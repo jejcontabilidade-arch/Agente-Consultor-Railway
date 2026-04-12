@@ -84,6 +84,6 @@ def load_behavior_documents(instance_id: str) -> List[Document]:
             chunk.metadata.update(raw_doc.metadata)
 
         docs.extend(chunks)
-        print(f"[knowledge_indexer] {filename}.md → {len(chunks)} chunks gerados")
+        print(f"[knowledge_indexer] {filename}.md -> {len(chunks)} chunks gerados")
 
     return docs

@@ -134,35 +134,51 @@ def _reindex_loop() -> None:
 
 
 def _run_reindex() -> None:
-    """Executa reindexação incremental e atualiza estado."""
+    """Executa reindexação num processo isolado, blindando o bot contra falhas de falta de RAM."""
     global _last_run, _last_status, _last_message
-    logger.info("[Scheduler] Executando reindexação automática incremental...")
+    logger.info("[Scheduler] Executando reindexação incremental em termial invisível isolado...")
     try:
-        from src.rag import build_brain, invalidate_cache
+        import subprocess
+        import sys
         from src.instances_db import get_all_instances
         
         instances = get_all_instances()
-        n_docs_total = 0
+        sucessos = 0
+        falhas = 0
+        
+        script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts", "reindex_instance.py")
         
         for inst in instances:
             instance_id = str(inst.get("id"))
+            logger.info(f"[Scheduler] Lançando terminal fantasma para instância {instance_id}...")
             try:
-                vs, meta = build_brain(instance_id=instance_id, rebuild=False)
-                invalidate_cache(instance_id)
-                n_docs_total += len(meta) if meta else 0
+                result = subprocess.run([sys.executable, script_path, instance_id], capture_output=True, text=True)
+                
+                if result.returncode == 0:
+                    sucessos += 1
+                    logger.info(f"[Scheduler] Instância {instance_id} indexada gradualmente com sucesso.")
+                    # log da saida apenas se precisar investigar
+                    logger.debug(f"[Scheduler] Saída (stdout) {instance_id}:\n{result.stdout.strip()}")
+                else:
+                    falhas += 1
+                    logger.error(f"[Scheduler] Falha isolada na instância {instance_id} (o bot continua de pé). Código {result.returncode}")
+                    if result.stderr or result.stdout:
+                        logger.error(f"[Scheduler] Detalhes do crash ignorado:\n{result.stderr}\n{result.stdout}")
             except Exception as e:
-                logger.error(f"[Scheduler] Erro reindexando instancia {instance_id}: {e}")
+                falhas += 1
+                logger.error(f"[Scheduler] Erro ao criar subprocesso da instancia {instance_id}: {e}")
 
-        msg = f"{n_docs_total} documentos (total em todas as instâncias)"
+        msg = f"{sucessos} com sucesso, {falhas} falhas isoladas tratadas"
         with _lock:
             _last_run     = datetime.now()
-            _last_status  = "ok"
+            _last_status  = "ok" if falhas == 0 else "warning"
             _last_message = msg
-        logger.info(f"[Scheduler] Reindexação concluída — {msg}")
+        logger.info(f"[Scheduler] Reindexação isolada concluída — {msg}")
     except Exception as e:
         msg = str(e)
         with _lock:
             _last_run     = datetime.now()
             _last_status  = "error"
             _last_message = msg
-        logger.error(f"[Scheduler] Erro na reindexação automática: {e}")
+        logger.error(f"[Scheduler] Erro na orquestração bloqueando tudo: {e}")
+

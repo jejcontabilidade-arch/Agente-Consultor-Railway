@@ -1735,36 +1735,47 @@
         //  API HELPERS
         // ══════════════════════════════════════
         async function api(method, path, body = null) {
-            const opts = { method, headers: { 'Content-Type': 'application/json' } };
-            if (TOKEN) opts.headers['Authorization'] = `Bearer ${TOKEN}`;
-            if (typeof currentInstanceId !== 'undefined' && currentInstanceId) {
-                opts.headers['X-Instance-ID'] = currentInstanceId;
+            try {
+                const opts = { method, headers: { 'Content-Type': 'application/json' } };
+                if (TOKEN) opts.headers['Authorization'] = `Bearer ${TOKEN}`;
+                if (typeof currentInstanceId !== 'undefined' && currentInstanceId) {
+                    opts.headers['X-Instance-ID'] = currentInstanceId;
+                }
+                if (body) opts.body = JSON.stringify(body);
+                const res = await fetch(path, opts);
+                if (res.status === 401) { doLogout(); return null; }
+                return res;
+            } catch (err) {
+                console.warn(`[JOTA API] Falha na rede (${method} ${path}):`, err);
+                return null;
             }
-            if (body) opts.body = JSON.stringify(body);
-            const res = await fetch(path, opts);
-            if (res.status === 401) { doLogout(); return null; }
-            return res;
         }
 
         // ══════════════════════════════════════
         //  BOOT
         // ══════════════════════════════════════
         async function boot() {
-            const res = await fetch('/api/setup-status');
-            const data = await res.json();
-            if (!data.setup_done) {
-                showAuth('setup');
-                return;
+            try {
+                const res = await fetch('/api/setup-status');
+                const data = await res.json();
+                if (!data.setup_done) {
+                    showAuth('setup');
+                    return;
+                }
+                if (TOKEN) {
+                    // Validate token
+                    const test = await api('GET', '/api/logs');
+                    if (test && test.ok) { enterApp(); return; }
+                    TOKEN = null; CURRENT_USER = null;
+                    localStorage.removeItem('jota_token');
+                    localStorage.removeItem('jota_user');
+                }
+                showAuth('login');
+            } catch (err) {
+                console.error('[JOTA] Erro de rede ao conectar com o servidor:', err);
+                toast('Servidor offline ou sem conexão. Tentando novamente...', 'error');
+                setTimeout(boot, 5000); // Auto-reconnect poll
             }
-            if (TOKEN) {
-                // Validate token
-                const test = await api('GET', '/api/logs');
-                if (test && test.ok) { enterApp(); return; }
-                TOKEN = null; CURRENT_USER = null;
-                localStorage.removeItem('jota_token');
-                localStorage.removeItem('jota_user');
-            }
-            showAuth('login');
         }
 
         function showAuth(mode) {
@@ -1799,9 +1810,14 @@
             errEl.style.display = 'none';
             if (!username || pass.length < 6) { errEl.textContent = 'Usuário e senha (mín. 6 chars) obrigatórios.'; errEl.style.display = 'block'; return; }
             if (pass !== confirm) { errEl.textContent = 'Senhas não coincidem.'; errEl.style.display = 'block'; return; }
-            const res = await fetch('/api/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password: pass }) });
-            if (res.ok) { toast('Usuário mestre criado! Faça login.', 'success'); showAuth('login'); }
-            else { const d = await res.json(); errEl.textContent = d.detail || 'Erro.'; errEl.style.display = 'block'; }
+            try {
+                const res = await fetch('/api/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password: pass }) });
+                if (res.ok) { toast('Usuário mestre criado! Faça login.', 'success'); showAuth('login'); }
+                else { const d = await res.json(); errEl.textContent = d.detail || 'Erro.'; errEl.style.display = 'block'; }
+            } catch (err) {
+                errEl.textContent = 'Erro de rede ou servidor inacessível.'; 
+                errEl.style.display = 'block';
+            }
         }
 
         // ══════════════════════════════════════
@@ -1814,17 +1830,23 @@
             const btn = document.getElementById('login-btn');
             errEl.style.display = 'none';
             btn.textContent = 'Entrando…'; btn.disabled = true;
-            const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
-            btn.textContent = 'Entrar'; btn.disabled = false;
-            if (res.ok) {
-                const data = await res.json();
-                TOKEN = data.token; CURRENT_USER = { username: data.username, role: data.role };
-                localStorage.setItem('jota_token', TOKEN);
-                localStorage.setItem('jota_user', JSON.stringify(CURRENT_USER));
-                enterApp();
-            } else {
-                const d = await res.json();
-                errEl.textContent = d.detail || 'Credenciais inválidas.';
+            try {
+                const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+                btn.textContent = 'Entrar'; btn.disabled = false;
+                if (res.ok) {
+                    const data = await res.json();
+                    TOKEN = data.token; CURRENT_USER = { username: data.username, role: data.role };
+                    localStorage.setItem('jota_token', TOKEN);
+                    localStorage.setItem('jota_user', JSON.stringify(CURRENT_USER));
+                    enterApp();
+                } else {
+                    const d = await res.json();
+                    errEl.textContent = d.detail || 'Credenciais inválidas.';
+                    errEl.style.display = 'block';
+                }
+            } catch (err) {
+                btn.textContent = 'Entrar'; btn.disabled = false;
+                errEl.textContent = 'Erro ao contatar servidor.';
                 errEl.style.display = 'block';
             }
         }
@@ -2177,6 +2199,7 @@
             // Suporta: /file/d/ID/view, /open?id=ID, /d/ID, ID puro
             const patterns = [
                 /\/file\/d\/([a-zA-Z0-9_-]{25,})/,
+                /\/folders\/([a-zA-Z0-9_-]+)/,
                 /[?&]id=([a-zA-Z0-9_-]{25,})/,
                 /\/d\/([a-zA-Z0-9_-]{25,})/,
                 /^([a-zA-Z0-9_-]{25,})$/
@@ -2234,7 +2257,23 @@
                     const mins = Math.floor(elapsed / 60);
                     const secs = elapsed % 60;
                     const tempo = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
-                    statusBox.innerHTML = `⏳ Processando… (${tempo} decorridos — PDFs grandes podem levar até 20 min)`;
+                    const p = d.progress || "Iniciando leituras...";
+                    
+                    statusBox.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <span style="color: #60a5fa; font-weight: 500;">
+                                <i class="fas fa-spinner fa-spin" style="margin-right: 6px;"></i> ${p}
+                            </span>
+                            <span style="font-size: 0.85em; color: #94a3b8;">
+                                <i class="fas fa-clock"></i> ${tempo}
+                            </span>
+                        </div>
+                        <progress max="100" style="width: 100%; height: 8px; border-radius: 4px;"></progress>
+                        <div style="font-size: 0.75em; color: #64748b; margin-top: 6px; display: flex; justify-content: space-between;">
+                            <span>Por favor aguarde sem fechar esta janela. PDFs grandes levam até 10min.</span>
+                            <span>⏳ Processando Inteligência</span>
+                        </div>
+                    `;
                     setTimeout(pollSingleStatus, 2000);
                     return;
                 }

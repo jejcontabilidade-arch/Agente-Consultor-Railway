@@ -231,6 +231,23 @@ def index_local_files(instance_id: str = "1", force: bool = False, dry_run: bool
                     chunks_safe.append(part)
 
         print(f"    {len(chunks_safe)} chunks gerados | tipo: {tipo}")
+        
+        # --- EXCLUSÃO DE MEMÓRIAS ANTIGAS ---
+        if vs is not None:
+            try:
+                ids_to_delete = []
+                # Varre todo o dicionário interno do docstore
+                for doc_id, doc_meta in vs.docstore._dict.items():
+                    # Se achar o mesmo source ou ID do arquivo sendo repassado, a gente arquiva para deleção
+                    if doc_meta.metadata.get("source") == a["rel"] or doc_meta.metadata.get("id") == f"local_{a['rel']}":
+                        ids_to_delete.append(doc_id)
+                if ids_to_delete:
+                    vs.delete(ids_to_delete)
+                    print(f"    [SUBSTITUIÇÃO] Excluídos {len(ids_to_delete)} fragmentos antigas do cérebro.")
+            except Exception as e:
+                print(f"    [AVISO] Erro ao tentar excluir fragmentos antigos: {e}")
+        # ------------------------------------
+
         t0 = time.time()
 
         for i in range(0, len(chunks_safe), EMBED_BATCH_SIZE):

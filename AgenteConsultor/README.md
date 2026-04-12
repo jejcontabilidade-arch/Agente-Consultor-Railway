@@ -4,34 +4,54 @@ O **Agente JOTA** é um assistente de inteligência artificial (IA) avançado e 
 
 ---
 
-## 🚀 Como Rodar o Projeto
+## 🚀 Como Rodar o Projeto (Nova Arquitetura Estável)
 
-Para executar o JOTA localmente ou no servidor, você precisará configurar e ligar as dependências corretas, ativando o serviço Python que internamente subirá e orquestrará a conexão NodeJS (WhatsApp).
+O projeto foi migrado para um ambiente robusto regido pelo **PM2** e filas **Redis (RQ Worker)**, impedindo gargalos em tarefas pesadas (como reindexação e leitura de embeddings).
+
+**Pré-requisitos:**
+- [Node.js e PM2](https://pm2.keymetrics.io/) instalados globalmente (`npm install -g pm2`).
+- [Redis Server](https://redis.io/) ativo na máquina ou rodando via WSL/Docker.
+- Ambiente Python configurado (`venv`) com todas dependências (`pip install -r requirements.txt`).
 
 1. **Abra o terminal e acesse a raiz do projeto:**
-   ```bash
+   ```powershell
    cd AgenteConsultor
    ```
 
-2. **Ative o seu ambiente virtual Python:**
-   *(Garante que todas as bibliotecas necessárias - FastAPI, Langchain, etc. - sejam carregadas)*
+2. **Garanta que o Servidor Redis está rodando:**
+   *(O Redis é obrigatório para processamento assíncrono das filas do AI Worker).*
    ```bash
-   .\venv\Scripts\activate
+   redis-server
    ```
 
-3. **Inicie o Servidor Principal (Backend UI + Agente):**
-   ```bash
-   python main.py
-   ```
-   *(Ele ativará automaticamente no fundo, via subprocesso, o seu serviço de WhatsApp "wpp-manager" rodando em NodeJS e liberará o painel administrativo na porta 5001).*
-
-4. **Inicie o Túnel Ngrok (Opcional, em outro terminal):**
-   Para expor chamadas de Webhook (se houver alguma dependência externa), abra **outro prompt**:
-   ```bash
-   ngrok http --domain=calista-agitatorial-overenthusiastically.ngrok-free.dev 5001
+3. **Inicie Todos os Serviços via PM2:**
+   O arquivo `ecosystem.config.js` está preparado para ligar automaticamente as três camadas do projeto (FastAPI, Webhook Manager e RQ-Worker).
+   ```powershell
+   pm2 start ecosystem.config.js
    ```
 
-5. Acesse o painel pelo seu navegador: **`http://localhost:5001`**.
+4. **Para checar o status e logs do sistema:**
+   ```powershell
+   pm2 logs
+   # ou
+   pm2 status
+   ```
+
+5. **Acesse o painel pelo seu navegador:**
+   **`http://localhost:5001`**.
+
+---
+
+## 🏗️ Estrutura de Microsserviços e Componentes
+
+A plataforma agora atua subdividida em três processos independentes orquestrados pelo PM2:
+
+1. **`jota-fastapi` (`main.py`)**: 
+   Servidor do Painel Web de UI, Banco de Dados SQLite, e API de Administração RAG. Roteia requisições do gestor e envia tarefas demoradas para a Fila do Redis.
+2. **`jota-wpp-manager` (Node.js - `server.js`)**: 
+   Mantém a lib `@whiskeysockets/baileys` rodando constantemente para múltiplas instâncias de WhatsApp localmente através de Websockets, despachando `messages.upsert` de forma super ágil para o backend via chamadas POST. Possui tolerância a falhas na entrega (retry + backoff).
+3. **`jota-rq-worker` (`worker.py`)**:
+   Trabalhador focado somente em pescar as tarefas de fila (RAG e indexação do OpenAI) e mastigá-las em plano de fundo sem travar a interface visual nem a recepção do servidor REST de WhatsApp.
 
 ---
 
@@ -44,32 +64,63 @@ A verdadeira força do Agente JOTA está na arquitetura isolada do seu conhecime
 - Ao criar uma instância real, o Agente a isola computacionalmente, de modo que cada instância possa escanear **o seu próprio QR Code**, enviar **as suas próprias mídias e documentos** e utilizar **os seus próprios tokens e arquivos credenciais**.
 - O sistema intercepta mensagens de qualquer WhatsApp rodando, detecta automaticamente o "Dono da Instância" e roteia a resposta para o *cérebro* correto mediante o ID.
 
-### 2. A Memória Transacional Diária (Chat History)
-- A memória do curto/médio prazo (histórico das mensagens entre os condôminos e o Agente JOTA) é separada rigorosamente.
-- Para cada instância existe um arquivo de banco de dados exclusivo (por exemplo: `chat_history_RealParis.db`).
-- Isso garante que a IA **nunca** cruze os moradores de "Real Paris" com um morador de "Condomínio Flores", impedindo problemas drásticos de segurança de LGPD ou contexto alucinado nas mensagens contínuas da conversa.
+### 2. Memória e Segurança
+- O histórico curto/médio é separado em bancos de dados distintos.
+- **Data Locks Concorrentes:** Toda leitura ou gravação pesada de metadados FAISS é estritamente travada por `threading.Lock` para impedir corrupção das partições do conhecimento caso múltiplas mensagens RAG entrem paralelamente.
+- O Frontend é tolerante a falhas, com painéis se reconectando sozinhos em micro-quedas através do mecanismo de polling inteligente.
 
 ### 3. O "Cérebro" de Aprendizado e o RAG (Conhecimento Profundo)
-A Inteligência Artificial do JOTA funciona como um *Aluno que Lê Regulamentos*:
 - **Alimentação (Google Drive):** Cada instância possui uma vinculação ao ID de uma Pasta do seu Google Drive.
-- **Processamento:** Quando você clica em "Treinar / Fazer Download" no painel, o painel do Backend acessa remotamente aqueles PDFs, DOCX, e TXT do Drive correspondente, converte essas vastas páginas de manuais de regras e atas condominiais para formatação legível, e entra em processo de segmentação (Chunking).
-- **Vetorização (Embeddings):** Os segmentos de documentos são empacotados matematicamente usando modelos como o OpenAI Embeddings em repositórios independentes para cada condomínio (`faiss_index_ID`). Nós chamamos isso de "Cérebro".
-- **Busca:** Toda vez que um morador pergunta: *"A que horas abre a piscina?"*, o agente analisa quem é, vai na gaveta física (`faiss_index`) exclusiva dele e "recupera" os documentos antes de processar pelo Modelo da OpenAI, o que faz os agentes responderem com embasamento 100% certeiro sobre regras e documentos restritos.
+- **Processamento:** Quando você clica em "Treinar", o RQ-Worker entra em ação via `BackgroundTasks` e faz Segmentação dos arquivos.
+- **Cache Rápido (LRUCache):** Os vetores em disco (`faiss_index_ID`) ficam em uma memória Cache dinâmica LRU para responder perguntas quase que instantaneamente após a primeira consulta.
 
 ### Prompts de Sistema
-Você pode configurar os "Módulos de Reação" também separadamente (Prompts). O painel entrega uma aba inteira na qual você molda como aquele Agente se apresenta: qual o seu nome fictício, tom de voz ou se ele tem limitações sobre que tipo de dúvida deve se redimir de responder. E sim, isso é separado por instância.
+Moldagem do Agente: Nome fictício, tom de voz ou limitações de respostas separadas por instância.
 
 ---
 
 ## ⚙️ Como Operar a Plataforma
 
-Para garantir que cada novo cliente/condomínio esteja ativo operando sob a máxima inteligência artificial da plataforma, o seu "Checklist de Ativação" no painel deve ser:
-
-1. **Instâncias:** Inicie clicando em criar "+ Nova Instância". O sistema irá pedir o Nome e o Número de telefone e gerar o perfil isolado. 
-   *(Importante: ao logar no QR Code no sistema de 'WhatsApp Connect', o número detectado substitui/confirma dinamicamente o número salvo no banco).*
-2. **Contexto Ativo:** Sempre que você for operar o Agente JOTA, na tela principal das instâncias, selecione o Botão que define a Instância atual (`Selecionar Mudar Contexto`). Tudo que for alterado no menu lateral daqui para a frente afetará apenas aquela instância selecionada.
-3. **Credenciais OpenAI & Drive:** Navegue pelo menu e adicione suas chaves Secretas da OpenAI e o ID da pasta do Regulamento no Google Drive daquele cliente. 
+1. **Instâncias:** Inicie clicando em "+ Nova Instância". Geração do perfil isolado. 
+2. **Contexto Ativo:** Sempre que você for operar o Agente JOTA, na tela principal das instâncias, clique em `Selecionar Mudar Contexto`. Isso é imperativo!
+3. **Credenciais OpenAI & Drive:** Navegue pelo menu e adicione suas chaves Secretas da OpenAI e o ID da pasta.
 4. **Alimentando o Cérebro:** Acesse a Indexação de Arquivos RAG e clique no Botão "Importar do Google Drive e Atualizar Cérebro FAISS".
-5. **Automação Disparada:** Vá até "WhatsApp Connect (QR Code)" e utilize o aparelho que rodará a API do Whatsapp desse condomínio para gerar o código e escaneá-lo. 
+5. **Automação Disparada:** Vá até "WhatsApp Connect (QR Code)" e escaneie. 
 
-A partir do momento que registrar *"Conectado!"* na cor verde, está finalizado e pronto! O seu Agente está online atuando, e você não presenciará atrasos nas mensagens graças ao serviço robusto do `wpp-manager` NodeJS rodando o Baileys nos bastidores, tudo sendo mostrado métricas dinâmicas (chats, mensagens) ali na tela do Dashboard!
+A partir do momento que registrar *"Conectado!"* na cor verde, está finalizado e pronto! O seu Agente está online atuando com a máxima estabilidade corporativa proporcionada pelas filas de background + Nodejs autônomo.
+
+
+
+Como Ligar:
+Basta buscar no seu Windows Explorer e dar um clique duplo no arquivo local que já configurei para você aí na raiz do projeto:
+
+Processo manual por terminal:
+
+entrar no diretorio certo: cd/AgenteConsultor
+ativar o ambiente virtual: venv\Scripts\activate
+rodar com : python main.py
+
+Processo pelo start.bat:
+
+👉 start.bat   ou pelo terminal: .\start.bat
+
+
+pm2 restart all
+pm2 status
+pm2 logs
+
+
+Ao executar este arquivo, ele ativará o PM2 e iniciará três serviços em background de forma silenciosa e resiliente (ou seja, se um deles cair, o PM2 religa automaticamente):
+
+jota-fastapi: O seu servidor principal de IA (Python) e o Dashboard WEB.
+jota-wpp-manager: O motor Baileys/Node.js que orquestra e dispara os WhatsApps.
+jota-rq-worker: O processador de filas assíncrono que processa webhooks velozmente.
+✅ Como verificar se está tudo online perfeitamente:
+Se você quiser ver o "Console" com os códigos da matriz correndo (logs) e atestar de perto os processamentos assíncronos que fizemos trabalhando:
+
+Abra um terminal/PowerShell na pasta do projeto.
+Digite: pm2 status para ver se os 3 módulos aparecem verdinhos (online).
+Digite: pm2 logs ou pm2 log jota-fastapi para poder espionar em tempo real todas as queries e ações acontecendo no servidor!
+Para acessar o painel agora, basta abrir seu navegador em: http://localhost:8000 e fazer login com sua senha Master.
+
+Pode apertar o Play! 🚀 Sugiro subir o Dashboard pelo http://localhost:8000, engatar o celular no QR Code, e mandar um /aprender @2025@j&j@ seguido da correção que você imaginar, pra ver o Async trabalhar ao vivo!

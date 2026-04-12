@@ -4,7 +4,7 @@ Versão: 3.0 (reescrita completa)
 
 Correções críticas:
 - FOLDER_IDS/FILE_IDS lidos em runtime (os.environ), não em import-time
-- EasyOCR gratuito para imagens (substitui GPT-4o Vision pago)
+- EasyOCR gratuito para imagens
 - Workers dinâmicos baseados em CPU (máx 8)
 - Log por arquivo com status detalhado
 - Sem limite de páginas OCR
@@ -141,39 +141,50 @@ def _log_arquivo(nome: str, status: str, chars: int = 0, tempo_ms: int = 0, erro
 
 # ── Cache de falhas de OCR ────────────────────────────────────────────────────
 
-_OCR_FAILED_CACHE_PATH = os.path.join(VECTOR_STORE_PATH, "ocr_failed_ids.json")
-_ocr_failed_ids: Optional[set] = None
+def _get_ocr_failed_path(instance_id: str) -> str:
+    from src.rag import get_vector_store_path
+    return os.path.join(get_vector_store_path(instance_id), "ocr_failed_ids.json")
 
-def _load_ocr_failed_cache() -> set:
+_ocr_failed_ids: Dict[str, set] = {}
+
+def _load_ocr_failed_cache(instance_id: str = "1") -> set:
     global _ocr_failed_ids
-    if _ocr_failed_ids is not None:
-        return _ocr_failed_ids
-    if os.path.exists(_OCR_FAILED_CACHE_PATH):
+    if instance_id in _ocr_failed_ids:
+        return _ocr_failed_ids[instance_id]
+    
+    path = _get_ocr_failed_path(instance_id)
+    if os.path.exists(path):
         try:
-            with open(_OCR_FAILED_CACHE_PATH, "r", encoding="utf-8") as f:
-                _ocr_failed_ids = set(json.load(f))
-                print(f"[OCR] Cache de falhas: {len(_ocr_failed_ids)} arquivos ignorados.")
-                return _ocr_failed_ids
+            with open(path, "r", encoding="utf-8") as f:
+                loaded_set = set(json.load(f))
+                _ocr_failed_ids[instance_id] = loaded_set
+                print(f"[OCR] Cache de falhas inst={instance_id}: {len(loaded_set)} arquivos ignorados.")
+                return loaded_set
         except Exception:
             pass
-    _ocr_failed_ids = set()
-    return _ocr_failed_ids
+    
+    _ocr_failed_ids[instance_id] = set()
+    return _ocr_failed_ids[instance_id]
 
-def _save_ocr_failed_id(file_id: str):
-    failed = _load_ocr_failed_cache()
+def _save_ocr_failed_id(file_id: str, instance_id: str = "1"):
+    from src.rag import get_vector_store_path
+    failed = _load_ocr_failed_cache(instance_id)
     failed.add(file_id)
-    os.makedirs(VECTOR_STORE_PATH, exist_ok=True)
-    with open(_OCR_FAILED_CACHE_PATH, "w", encoding="utf-8") as f:
+    os.makedirs(get_vector_store_path(instance_id), exist_ok=True)
+    with open(_get_ocr_failed_path(instance_id), "w", encoding="utf-8") as f:
         json.dump(list(failed), f)
 
-def clear_ocr_failed_cache():
-    """Limpa completamente o cache de falhas de OCR (usado no rebuild total)."""
+def clear_ocr_failed_cache(instance_id: str = "1"):
+    """Limpa completamente o cache de falhas de OCR da instância (usado no rebuild total)."""
     global _ocr_failed_ids
-    _ocr_failed_ids = set()
-    if os.path.exists(_OCR_FAILED_CACHE_PATH):
+    if instance_id in _ocr_failed_ids:
+        _ocr_failed_ids[instance_id] = set()
+    
+    path = _get_ocr_failed_path(instance_id)
+    if os.path.exists(path):
         try:
-            os.remove(_OCR_FAILED_CACHE_PATH)
-            print("[OCR] Cache de falhas limpo.")
+            os.remove(path)
+            print(f"[OCR] Cache de falhas da inst={instance_id} limpo.")
         except Exception:
             pass
 
@@ -237,7 +248,7 @@ def _docling_batch_size() -> int:
         return 8
     return 30  # fallback sem psutil
 
-def _extrair_pdf_docling(pdf_path: str, file_name: str = "") -> str:
+def _extrair_pdf_docling(pdf_path: str, file_name: str = "", progress_callback=None) -> str:
     """
     OCR via Docling com processamento em batches adaptativos para evitar OOM.
     Recebe o CAMINHO para o arquivo em disco (não bytes em RAM).
@@ -266,7 +277,9 @@ def _extrair_pdf_docling(pdf_path: str, file_name: str = "") -> str:
             textos = []
             for batch_num, start in enumerate(range(0, total_pages, batch_size), 1):
                 end = min(start + batch_size, total_pages)
-                print(f"  [Docling] Batch {batch_num}/{total_batches}: páginas {start+1}-{end}")
+                msg = f"📚 IA Textual extraindo páginas {start+1} a {end} (Batch {batch_num}/{total_batches})"
+                print(f"  [Docling] {msg}")
+                if progress_callback: progress_callback(msg)
 
                 # Extrai sub-PDF para arquivo temporário (evita bytes em RAM)
                 doc_sub = fitz.open(pdf_path)
@@ -355,22 +368,22 @@ def _ocr_imagem_easyocr(image_bytes: bytes, file_name: str = "") -> str:
         print(f"  [EasyOCR] Erro em {file_name}: {e}")
         return ""
 
-def _ocr_imagem(image_bytes: bytes, file_name: str = "", file_id: str = "") -> str:
+def _ocr_imagem(image_bytes: bytes, file_name: str = "", file_id: str = "", instance_id: str = "1", progress_callback=None) -> str:
     """
     OCR local gratuito para imagens usando o modelo EasyOCR.
     """
-    if file_id and file_id in _load_ocr_failed_cache():
+    if file_id and file_id in _load_ocr_failed_cache(instance_id):
         print(f"  [OCR] {file_name} está na blocklist, ignorando.")
         return ""
 
     texto = _ocr_imagem_easyocr(image_bytes, file_name)
     if not texto.strip() and file_id:
-        _save_ocr_failed_id(file_id)
+        _save_ocr_failed_id(file_id, instance_id)
     return texto
 
 # ── OCR de PDF escaneado — pipeline completo ─────────────────────────────────
 
-def _extrair_pdf_completo(pdf_bytes: bytes, file_name: str, file_id: str, pdf_path: str = "") -> str:
+def _extrair_pdf_completo(pdf_bytes: bytes, file_name: str, file_id: str, pdf_path: str = "", instance_id: str = "1", progress_callback=None) -> str:
     """
     Pipeline de extracao de PDF:
     1. pdfplumber (texto nativo -- rapido, usa arquivo em disco se disponivel)
@@ -392,7 +405,7 @@ def _extrair_pdf_completo(pdf_bytes: bytes, file_name: str, file_id: str, pdf_pa
         return texto
 
     # Tentativa 3: Docling (OCR local de qualidade)
-    if file_id in _load_ocr_failed_cache():
+    if file_id in _load_ocr_failed_cache(instance_id):
         print(f"  [OCR] {file_name} na blocklist, ignorando OCR.")
         return ""
 
@@ -409,8 +422,10 @@ def _extrair_pdf_completo(pdf_bytes: bytes, file_name: str, file_id: str, pdf_pa
         _created_tmp = False
 
     try:
-        print(f"  [Docling] Iniciando OCR para {file_name}...")
-        texto = _extrair_pdf_docling(docling_src, file_name)
+        msg = f"Iniciando OCR rápido textual ({file_name})..."
+        print(f"  [Docling] {msg}")
+        if progress_callback: progress_callback(msg)
+        texto = _extrair_pdf_docling(docling_src, file_name, progress_callback=progress_callback)
     finally:
         if _created_tmp:
             try:
@@ -438,16 +453,19 @@ def _extrair_pdf_completo(pdf_bytes: bytes, file_name: str, file_id: str, pdf_pa
             
             # Aqui acionamos o _ocr_imagem para aproveitar o Vision primeiro!
             # Isso descreverá escaneamentos super bem (graficos, layouts, pessoas e texto legivel).
-            print(f"  [Scanner-Vision] Lendo PDF página {i+1} via IA Visual...")
-            t = _ocr_imagem(img_bytes, f"{file_name}_p{i+1}")
+            msg_v = f"[Scanner] Lendo página {i+1} via IA Visual..."
+            print(f"  [Scanner-Vision] {msg_v}")
+            if progress_callback: progress_callback(msg_v)
+            t = _ocr_imagem(img_bytes, f"{file_name}_p{i+1}", instance_id=instance_id, progress_callback=progress_callback)
             
             del img_bytes
             if t.strip():
+                if progress_callback: progress_callback(f"✅ Extraídos {len(t)} caracteres da pág {i+1}")
                 textos.append(f"--- Documento Página {i+1} ---\n{t}")
         return _normalizar_texto("\n\n".join(textos))
     except Exception as e:
         print(f"  [OCR-Fallback] Erro: {e}")
-        _save_ocr_failed_id(file_id)
+        _save_ocr_failed_id(file_id, instance_id)
         # Se chegou até aqui e falhou, garante que o usuário saiba o real motivo
         return "ERRO_SISTEMICO_OCR_ILEGIVEL_SCANNER"
 
@@ -573,7 +591,7 @@ def clear_checkpoint():
             pass
 
 
-def _processar_arquivo(file: dict, service, creds) -> Optional[Document]:
+def _processar_arquivo(file: dict, service, creds, instance_id: str = "1", progress_callback=None) -> Optional[Document]:
     """Baixa e processa um arquivo do Drive, retornando um Document."""
     file_id = file["id"]
     file_name = file.get("name", file_id)
@@ -599,11 +617,12 @@ def _processar_arquivo(file: dict, service, creds) -> Optional[Document]:
 
             try:
                 # Download direto para disco — sem bytes em RAM
+                if progress_callback: progress_callback(f"[Download] Baixando arquivo {file_name} do drive...")
                 pdf_tmp_path = _baixar_pdf_para_disco(service, file_id)
                 # Para pdfplumber e fitz, lemos em bytes apenas quando necessario
                 with open(pdf_tmp_path, "rb") as f:
                     raw_bytes = f.read()
-                content = _extrair_pdf_completo(raw_bytes, file_name, file_id, pdf_path=pdf_tmp_path)
+                content = _extrair_pdf_completo(raw_bytes, file_name, file_id, pdf_path=pdf_tmp_path, instance_id=instance_id, progress_callback=progress_callback)
                 del raw_bytes  # libera bytes da RAM imediatamente apos uso
             finally:
                 if pdf_tmp_path and os.path.exists(pdf_tmp_path):
@@ -656,18 +675,18 @@ def _processar_arquivo(file: dict, service, creds) -> Optional[Document]:
         # Imagens PNG/JPG/TIFF
         elif mime in ("image/png", "image/jpeg", "image/jpg", "image/tiff"):
             raw_bytes = _baixar_arquivo(service, file_id, mime)
-            content = _ocr_imagem(raw_bytes, file_name, file_id)
+            content = _ocr_imagem(raw_bytes, file_name, file_id, instance_id=instance_id)
 
     except Exception as e:
         elapsed_ms = int((time.time() - t0) * 1000)
-        print(f"[Drive] ⚠ Erro ao processar '{file_name}': {type(e).__name__}: {e}")
+        print(f"[Drive] Aviso: Erro ao processar '{file_name}': {type(e).__name__}: {e}")
         _log_arquivo(file_name, "erro", 0, elapsed_ms, str(e))
         return None
 
     elapsed_ms = int((time.time() - t0) * 1000)
 
     if content.strip() and content.strip() != "ERRO_SISTEMICO_OCR_ILEGIVEL_SCANNER":
-        print(f"  ✓ {file_name} ({len(content)} chars, {elapsed_ms}ms)")
+        print(f"  OK {file_name} ({len(content)} chars, {elapsed_ms}ms)")
         _log_arquivo(file_name, "ok", len(content), elapsed_ms)
         return Document(
             page_content=content,
@@ -679,18 +698,18 @@ def _processar_arquivo(file: dict, service, creds) -> Optional[Document]:
             },
         )
     elif content.strip() == "ERRO_SISTEMICO_OCR_ILEGIVEL_SCANNER":
-        print(f"  ✗ OCR Ilegível: {file_name}")
+        print(f"  [X] OCR Ilegível: {file_name}")
         _log_arquivo(file_name, "ocr_falhou", 0, elapsed_ms, "O Scanner não conseguiu ler o texto.")
         return None
     else:
-        print(f"  ✗ Conteúdo vazio: {file_name}")
+        print(f"  [X] Conteúdo vazio: {file_name}")
         _log_arquivo(file_name, "vazio", 0, elapsed_ms)
         return None
 
 
 # ── Função de arquivo único ───────────────────────────────────────────────────
 
-def load_single_file_from_drive(file_id: str) -> Optional[Document]:
+def load_single_file_from_drive(file_id: str, instance_id: str = "1", progress_callback=None) -> Optional[Document]:
     """
     Carrega e processa UM ÚNICO arquivo do Google Drive pelo seu ID.
     Reutiliza todo o pipeline de OCR/extração existente.
@@ -736,19 +755,19 @@ def load_single_file_from_drive(file_id: str) -> Optional[Document]:
         return None
 
     print(f"\n[SingleFile] Processando: {nome} ({mime})")
-    doc = _processar_arquivo(meta, service, creds)
+    doc = _processar_arquivo(meta, service, creds, instance_id=instance_id, progress_callback=progress_callback)
 
     if doc:
-        print(f"[SingleFile] ✓ '{nome}' processado: {len(doc.page_content)} chars")
+        print(f"[SingleFile] OK '{nome}' processado: {len(doc.page_content)} chars")
     else:
-        print(f"[SingleFile] ✗ '{nome}' retornou conteúdo vazio ou erro.")
+        print(f"[SingleFile] ERRO '{nome}' retornou conteúdo vazio ou erro.")
 
     return doc
 
 
 # ── Função Única para Arquivos Locais (Uploads) ───────────────────────────────
 
-def load_single_local_file(filepath: str, file_name: str, mime: str) -> Optional[Document]:
+def load_single_local_file(filepath: str, file_name: str, mime: str, instance_id: str = "1") -> Optional[Document]:
     """
     Carrega e processa UM ÚNICO arquivo local da pasta faiss_index/uploads.
     Reutiliza todo o pipeline de OCR/extração existente.
@@ -820,7 +839,7 @@ def load_single_local_file(filepath: str, file_name: str, mime: str) -> Optional
         elif mime == "application/pdf":
             with open(filepath, "rb") as f:
                 raw_bytes = f.read()
-            content = _extrair_pdf_completo(raw_bytes, file_name, file_name, pdf_path=filepath)
+            content = _extrair_pdf_completo(raw_bytes, file_name, file_name, pdf_path=filepath, instance_id=instance_id)
         elif mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
             import docx
             with open(filepath, "rb") as f:
@@ -828,7 +847,7 @@ def load_single_local_file(filepath: str, file_name: str, mime: str) -> Optional
                 content = _normalizar_texto("\n".join(p.text for p in d.paragraphs if p.text.strip()))
         elif mime in ("image/png", "image/jpeg", "image/jpg", "image/tiff"):
             with open(filepath, "rb") as f:
-                content = _ocr_imagem(f.read(), file_name, file_name)
+                content = _ocr_imagem(f.read(), file_name, file_name, instance_id=instance_id)
         elif ext in ("xlsx", "xls") or mime == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
             import openpyxl
             wb = openpyxl.load_workbook(filepath, data_only=True)
@@ -852,14 +871,14 @@ def load_single_local_file(filepath: str, file_name: str, mime: str) -> Optional
 
     except Exception as e:
         elapsed_ms = int((time.time() - t0) * 1000)
-        print(f"[LocalFile] ⚠ Erro ao processar '{file_name}': {type(e).__name__}: {e}")
+        print(f"[LocalFile] Aviso: Erro ao processar '{file_name}': {type(e).__name__}: {e}")
         _log_arquivo(file_name, "erro", 0, elapsed_ms, str(e))
         return None
 
     elapsed_ms = int((time.time() - t0) * 1000)
 
     if content.strip() and content.strip() != "ERRO_SISTEMICO_OCR_ILEGIVEL_SCANNER":
-        print(f"  ✓ {file_name} ({len(content)} chars, {elapsed_ms}ms)")
+        print(f"  OK {file_name} ({len(content)} chars, {elapsed_ms}ms)")
         _log_arquivo(file_name, "ok", len(content), elapsed_ms)
         from langchain.schema import Document
         import hashlib
@@ -881,11 +900,11 @@ def load_single_local_file(filepath: str, file_name: str, mime: str) -> Optional
             },
         )
     elif content.strip() == "ERRO_SISTEMICO_OCR_ILEGIVEL_SCANNER":
-        print(f"  ✗ OCR Ilegível: {file_name}")
+        print(f"  [X] OCR Ilegível: {file_name}")
         _log_arquivo(file_name, "ocr_falhou", 0, elapsed_ms, "Falha ao extrair texto do Scanner.")
         return None
     else:
-        print(f"  ✗ Conteúdo vazio: {file_name}")
+        print(f"  [X] Conteúdo vazio: {file_name}")
         _log_arquivo(file_name, "vazio", 0, elapsed_ms)
         return None
 
@@ -1016,17 +1035,43 @@ def load_documents_from_drive(instance_id: str = "default") -> List[Document]:
     if OCR_ATIVADO and total_imgs > 0:
         print(f"OCR de imagens: EasyOCR (gratuito) -> GPT-4o Vision (fallback)")
 
-    # M3: Carrega checkpoint para pular arquivos ja processados
-    checkpoint = _load_checkpoint()
+    # M3: Carrega Blocklist e Meta-FAISS para controle de aprendizado gradual
+    from src.rag import get_vector_store_path, _carregar_meta
+    instance_path = get_vector_store_path(instance_id)
+    os.makedirs(instance_path, exist_ok=True)
+    c_path = os.path.join(instance_path, "indexing_checkpoint.json")
+    
+    checkpoint = {"processed_ids": [], "failed_ids": []}
+    if os.path.exists(c_path):
+        try:
+            with open(c_path, "r", encoding="utf-8") as f:
+                checkpoint = json.load(f)
+        except Exception:
+            pass
+
     processed_set = set(checkpoint.get("processed_ids", []))
     failed_set = set(checkpoint.get("failed_ids", []))
+    
+    # Garante que pulará arquivos que já estão dentro do cérebro (FAISS)
+    meta_existente = _carregar_meta(instance_id)
+    for fid in meta_existente.keys():
+        processed_set.add(fid)
 
-    files_pendentes = [f for f in files_found if f["id"] not in processed_set]
-    if processed_set:
-        print(f"[Checkpoint] {len(processed_set)} arquivos ja processados, pulando.")
-        print(f"[Checkpoint] {len(files_pendentes)} arquivos pendentes.")
+    files_pendentes = [f for f in files_found if f["id"] not in processed_set and f["id"] not in failed_set]
+    
+    if processed_set or failed_set:
+        print(f"[Aprendizado] {len(processed_set)} já sabidos, {len(failed_set)} na blocklist de erros.")
+    
+    # --- REGRA DE APRENDIZADO GRADUAL ---
+    LIMITE = 10
+    files_pendentes = files_pendentes[:LIMITE]
+    print(f"[Aprendizado] {len(files_pendentes)} na fila desta rodada para não derrubar a memória.")
+    
+    def _salvar_progresso_isolado():
+        with open(c_path, "w", encoding="utf-8") as f:
+            json.dump({"processed_ids": list(processed_set), "failed_ids": list(failed_set)}, f, ensure_ascii=False)
 
-    # ── Processamento com checkpoint ─────────────────────────────────────────
+    # ── Processamento incremental e protegido ────────────────────────────────
     docs: List[Document] = []
     _set_progresso(status="indexando", total=len(files_found), processados=len(processed_set))
     _concluidos = len(processed_set)
@@ -1036,7 +1081,7 @@ def load_documents_from_drive(instance_id: str = "default") -> List[Document]:
 
     with ThreadPoolExecutor(max_workers=n_workers) as executor:
         futures = {
-            executor.submit(_processar_arquivo, file, service, creds): file
+            executor.submit(_processar_arquivo, file, service, creds, instance_id): file
             for file in files_pendentes
         }
         for future in as_completed(futures):
@@ -1057,11 +1102,10 @@ def load_documents_from_drive(instance_id: str = "default") -> List[Document]:
                     processed_set.add(fid)
                 else:
                     failed_set.add(fid)
-                # M3: salva checkpoint a cada arquivo concluido
-                _save_checkpoint(list(processed_set), list(failed_set))
+                _salvar_progresso_isolado()
             except Exception as e:
                 failed_set.add(fid)
-                _save_checkpoint(list(processed_set), list(failed_set))
+                _salvar_progresso_isolado()
                 print(f"[Drive] Worker falhou para '{fname}': {type(e).__name__}: {e}")
 
     # M5: Descarrega EasyOCR da RAM apos processar todos os arquivos
@@ -1075,8 +1119,7 @@ def load_documents_from_drive(instance_id: str = "default") -> List[Document]:
     print(f"{'='*60}\n")
     _set_progresso(status="idle", total=len(files_found), processados=len(files_found))
 
-    # Limpa checkpoint ao finalizar com sucesso
-    if not failed_set or len(docs) > 0:
-        clear_checkpoint()
+    # Não apagamos a blocklist para memorizar erros infinitamente
+    _salvar_progresso_isolado()
 
     return docs

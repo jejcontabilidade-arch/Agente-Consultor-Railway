@@ -56,11 +56,12 @@ async def configure_startup():
     logger.info("Bot pronto!")
 
 @app.get("/logout")
-async def logout_route():
+async def logout_route(request: Request):
     from src.bot import whatsapp_client
-    logger.info("Efetuando logout da instância...")
-    # NOTE: /logout needs to specify instance_id, assuming default "1" for top-level logout
-    await whatsapp_client.logout("1")
+    # Capturar qual instancia esta deslogando, fallback "1"
+    instance_id = request.query_params.get("instance_id", "1")
+    logger.info(f"Efetuando logout da instância {instance_id}...")
+    await whatsapp_client.logout(instance_id)
     import asyncio
     await asyncio.sleep(2)
     return RedirectResponse(url="/")
@@ -68,6 +69,15 @@ async def logout_route():
 @app.post("/webhook/{instance_id}")
 async def whatsapp_webhook(instance_id: str, request: Request, background_tasks: BackgroundTasks):
     try:
+        from src.utils.config_manager import config_manager
+        expected_token = config_manager.get("WEBHOOK_TOKEN", "")
+        if expected_token:
+            received_token = request.headers.get("X-JOTA-Token")
+            if received_token != expected_token:
+                logger.warning(f"Tentativa de webhook com token inválido na instância {instance_id}")
+                from fastapi import HTTPException
+                raise HTTPException(status_code=401, detail="Unauthorized webhook caller")
+
         data = await request.json()
         # BUG 7 fix: dump apenas em modo debug (não expor dados de usuários em produção)
         if os.environ.get("DEBUG_WEBHOOK", "0") == "1":
@@ -126,8 +136,17 @@ async def whatsapp_webhook(instance_id: str, request: Request, background_tasks:
                 elif not msg_content:
                     logger.warning(f"[Webhook] Conteudo vazio de {push_name} — descartada")
                 else:
-                    logger.info(f"[Webhook] Despachando para bot da intancia {instance_id}: {push_name} | tipos={msg_types}")
-                    background_tasks.add_task(process_incoming_message, instance_id, msg_to_process)
+                    logger.info(f"[Webhook] Despachando para fila RQ: instancia {instance_id}: {push_name} | tipos={msg_types}")
+                    
+                    try:
+                        from src.queue_manager import message_queue
+                        from src.worker import process_message_task
+                        message_queue.enqueue(process_message_task, instance_id, msg_to_process)
+                    except Exception as q_err:
+                        logger.error(f"Erro ao despachar para a fila RQ: {q_err}")
+                        # Fallback to local background tasks se Redis nao estiver configurado
+                        from src.bot import process_incoming_message
+                        background_tasks.add_task(process_incoming_message, instance_id, msg_to_process)
             else:
                 logger.warning(f"[Webhook] payload_data nao e dict: {type(payload_data)} — ignorado")
         

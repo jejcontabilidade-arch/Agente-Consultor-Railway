@@ -82,7 +82,7 @@ def build_system_prompt(instance_id: str) -> str:
         "\n\n---\nREGRAS CRÍTICAS DE RESPOSTA:\n"
         "1. Responda SEMPRE com base nos documentos do contexto abaixo. "
         "Se a informação estiver lá, traga na íntegra com detalhes.\n"
-        "2. Se não encontrar a informação no contexto, diga claramente que não tem essa informação.\n"
+        "2. Se não encontrar a informação exata no contexto fornecido, você NUNCA deve tentar adivinhar ou usar conhecimentos externos. Diga estritamente: 'Ainda não possuo essa informação.' e pare por aí.\n"
         "3. Use bullet points para facilitar a leitura no WhatsApp.\n"
         "4. Máximo de 1500 caracteres. Para comparações ou listas completas, pode usar mais.\n"
         "5. Cite a fonte (nome do documento) quando trouxer dados específicos.\n"

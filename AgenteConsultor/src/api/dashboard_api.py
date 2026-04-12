@@ -7,7 +7,7 @@ import os
 import threading
 from functools import wraps
 
-from fastapi import APIRouter, Request, HTTPException
+from fastapi import APIRouter, Request, HTTPException, BackgroundTasks
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from src.utils.logger_manager import get_recent_logs
@@ -67,6 +67,7 @@ def _make_whatsapp_client() -> WhatsAppClient:
 
 _reindex_status = {}
 _single_status = {}
+_upload_status = {}
 
 def _get_status(dict_obj, instance_id: str):
     if instance_id not in dict_obj:
@@ -96,6 +97,7 @@ def _run_reindex_single(instance_id: str, file_ids_raw: str):
     global _single_status
     _get_status(_single_status, instance_id)["running"] = True
     _get_status(_single_status, instance_id)["last_result"] = None
+    _get_status(_single_status, instance_id)["progress"] = "Preparando arquivos..."
 
     # Parseia os IDs fornecidos (aceita ID puro ou URL completa do Drive)
     from src.drive_loader import load_single_file_from_drive
@@ -122,61 +124,67 @@ def _run_reindex_single(instance_id: str, file_ids_raw: str):
             from src.config import OPENAI_API_KEY
             embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
 
-        vs = _carregar_vectorstore(instance_id)
-        meta = _carregar_meta(instance_id)
-        resultados = []
-        total_chunks = 0
+        from src.rag import get_instance_lock
+        with get_instance_lock(instance_id):
+            vs = _carregar_vectorstore(instance_id)
+            meta = _carregar_meta(instance_id)
+            resultados = []
+            total_chunks = 0
 
-        for fid in ids:
-            print(f"[SingleFile] Processando: {fid}")
-            doc = load_single_file_from_drive(fid)
+            for fid in ids:
+                print(f"[SingleFile] Processando: {fid}")
+                
+                def _cb(msg: str):
+                    _get_status(_single_status, instance_id)["progress"] = f"[{fid[:8]}] {msg}"
 
-            if doc is None:
-                resultados.append({"id": fid, "success": False,
-                                   "error": "Vazio, tipo não suportado ou erro."})
-                continue
+                doc = load_single_file_from_drive(fid, instance_id=instance_id, progress_callback=_cb)
 
-            file_name = doc.metadata.get("source", fid)
-            chunks = _split_em_chunks([doc])
-            
-            if len(chunks) == 0:
-                resultados.append({"id": fid, "success": False,
-                                   "error": "0 chunks - Arquivo efetivamente vazio ou texto muito curto. Verifique OCR."})
-                continue
+                if doc is None:
+                    resultados.append({"id": fid, "success": False,
+                                       "error": "Vazio, tipo não suportado ou erro."})
+                    continue
 
-            total_chunks += len(chunks)
+                file_name = doc.metadata.get("source", fid)
+                chunks = _split_em_chunks([doc])
+                
+                if len(chunks) == 0:
+                    resultados.append({"id": fid, "success": False,
+                                       "error": "0 chunks - Arquivo efetivamente vazio ou texto muito curto. Verifique OCR."})
+                    continue
 
-            if vs is None:
-                from langchain_community.vectorstores import FAISS
-                vs = FAISS.from_documents(chunks, embeddings)
-            else:
-                vs.add_documents(chunks)
+                total_chunks += len(chunks)
 
-            # Atualiza meta
-            doc_fid = doc.metadata.get("id", fid)
-            meta[doc_fid] = {
-                "modifiedTime": doc.metadata.get("modifiedTime"),
-                "source": file_name,
-            }
-            resultados.append({"id": fid, "success": True, "file": file_name,
-                                "chunks": len(chunks)})
-            
-            # Persiste o arquivo no drive_config.json da instância
-            try:
-                from src.drive_loader import _get_instance_drive_config, _save_instance_drive_config
-                cfg = _get_instance_drive_config(instance_id)
-                if fid not in cfg.get("file_ids", []):
-                    cfg.setdefault("file_ids", []).append(fid)
-                    _save_instance_drive_config(instance_id, cfg.get("folder_ids", []), cfg.get("file_ids", []))
-            except Exception as e:
-                print(f"[SingleFile] Aviso ao salvar drive_config: {e}")
+                if vs is None:
+                    from langchain_community.vectorstores import FAISS
+                    vs = FAISS.from_documents(chunks, embeddings)
+                else:
+                    vs.add_documents(chunks)
 
-            print(f"[SingleFile] ✓ '{file_name}' — {len(chunks)} chunks")
+                # Atualiza meta
+                doc_fid = doc.metadata.get("id", fid)
+                meta[doc_fid] = {
+                    "modifiedTime": doc.metadata.get("modifiedTime"),
+                    "source": file_name,
+                }
+                resultados.append({"id": fid, "success": True, "file": file_name,
+                                    "chunks": len(chunks)})
+                
+                # Persiste o arquivo no drive_config.json da instância
+                try:
+                    from src.drive_loader import _get_instance_drive_config, _save_instance_drive_config
+                    cfg = _get_instance_drive_config(instance_id)
+                    if fid not in cfg.get("file_ids", []):
+                        cfg.setdefault("file_ids", []).append(fid)
+                        _save_instance_drive_config(instance_id, cfg.get("folder_ids", []), cfg.get("file_ids", []))
+                except Exception as e:
+                    print(f"[SingleFile] Aviso ao salvar drive_config: {e}")
 
-        if vs is not None:
-            _salvar_vectorstore(instance_id, vs)
-            _salvar_meta(instance_id, meta)
-            invalidate_cache(instance_id)
+                print(f"[SingleFile] OK '{file_name}' — {len(chunks)} chunks")
+
+            if vs is not None:
+                _salvar_vectorstore(instance_id, vs)
+                _salvar_meta(instance_id, meta)
+                invalidate_cache(instance_id)
 
         sucesso = sum(1 for r in resultados if r.get("success"))
         falha = total - sucesso
@@ -312,7 +320,7 @@ async def reindex_logs(request: Request):
 
 
 @router.post("/api/index-local")
-async def api_index_local(request: Request):
+async def api_index_local(request: Request, background_tasks: BackgroundTasks):
     """Indexa arquivos .md/.json locais novos/modificados sem tocar no índice do Drive."""
     require_auth(request)
     instance_id = request.headers.get("x-instance-id", "default")
@@ -321,8 +329,7 @@ async def api_index_local(request: Request):
     data = await request.json()
     force = bool(data.get("force", False))
     instance_id = request.headers.get("x-instance-id", "default")
-    t = threading.Thread(target=_run_index_local, args=(instance_id, force,), daemon=True)
-    t.start()
+    background_tasks.add_task(_run_index_local, instance_id, force)
     return {"status": "started", "force": force}
 
 
@@ -342,6 +349,79 @@ async def api_index_local_status(request: Request):
 async def get_logs(request: Request):
     require_auth(request)
     return {"logs": get_recent_logs()}
+
+
+@router.get("/api/indexed-docs")
+async def get_indexed_docs(request: Request):
+    require_auth(request)
+    instance_id = request.headers.get("x-instance-id", "default")
+    from src.rag import get_vector_store_path, INDEX_META_FILENAME
+    import json
+    import os
+    
+    path = os.path.join(get_vector_store_path(instance_id), INDEX_META_FILENAME)
+    if not os.path.exists(path):
+        return {"docs": []}
+        
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            meta = json.load(f)
+            files = [{"id": fid, "source": d.get("source", "Desconhecido"), "time": d.get("modifiedTime", "N/A")} for fid, d in meta.items()]
+            return {"docs": files}
+    except Exception as e:
+        return {"docs": [], "error": str(e)}
+
+
+@router.delete("/api/indexed-docs/{file_id}")
+async def delete_indexed_doc(file_id: str, request: Request):
+    require_auth(request)
+    instance_id = request.headers.get("x-instance-id", "default")
+    
+    from src.rag import _carregar_vectorstore, _salvar_vectorstore, _carregar_meta, _salvar_meta, invalidate_cache
+    import os
+    
+    vs = _carregar_vectorstore(instance_id)
+    if not vs:
+        raise HTTPException(status_code=404, detail="Vector store não encontrado")
+        
+    meta = _carregar_meta(instance_id)
+    if file_id in meta:
+        source_name = meta[file_id].get("source", "")
+        
+        # Remove do FAISS
+        ids_to_delete = []
+        if hasattr(vs, "docstore") and hasattr(vs.docstore, "_dict"):
+            for docstore_id, doc_meta in list(vs.docstore._dict.items()):
+                doc_file_id = doc_meta.metadata.get("id", "")
+                doc_source = doc_meta.metadata.get("source", "")
+                # As metadata "id" for chunks is sometimes f"{file_id}_{chunk_index}"
+                if file_id in doc_file_id or (source_name and source_name == doc_source):
+                    ids_to_delete.append(docstore_id)
+                
+        if ids_to_delete:
+            vs.delete(ids_to_delete)
+            _salvar_vectorstore(instance_id, vs)
+            
+        # Remove do meta
+        del meta[file_id]
+        _salvar_meta(instance_id, meta)
+        invalidate_cache(instance_id)
+        
+        # Apagar também se houver PDF ou TXT local salvo (limpeza profunda)
+        from src.rag import get_vector_store_path
+        vs_path = get_vector_store_path(instance_id)
+        
+        # Procura arquivos correspondentes na raiz ou em uploads/ e exclui
+        for root, dirs, files in os.walk(vs_path):
+            for file in files:
+                if file.startswith(file_id) or (source_name and file == source_name):
+                    try:
+                        os.remove(os.path.join(root, file))
+                    except:
+                        pass
+        return {"status": "success", "deleted_chunks": len(ids_to_delete), "message": "Arquivo removido totalmente."}
+    else:
+        raise HTTPException(status_code=404, detail="Arquivo não encontrado no meta")
 
 
 @router.get("/api/analytics")
@@ -628,22 +708,27 @@ async def update_config(request: Request):
         for key, value in data.items():
             config_manager.set(key, str(value))
 
-        # Se WEBHOOK_URL foi alterado, aplica imediatamente no WhatsApp Manager (sem reiniciar)
+        # Se WEBHOOK_URL foi alterado, aplica imediatamente no WhatsApp Manager (sem reiniciar) para todas as instâncias
         if "WEBHOOK_URL" in data and data["WEBHOOK_URL"].strip():
             try:
                 whatsapp_client = _make_whatsapp_client()
                 base_url = data["WEBHOOK_URL"].strip().rstrip("/")
-                instance_id = request.headers.get("X-Instance-ID", "1")
+                from src.instances_db import get_all_instances
                 
-                webhook_url = base_url
-                if not webhook_url.endswith(f"/{instance_id}"):
-                    if not webhook_url.endswith("/webhook"):
-                        webhook_url = f"{webhook_url}/webhook/{instance_id}"
-                    else:
-                        webhook_url = f"{webhook_url}/{instance_id}"
-                        
-                await whatsapp_client.set_webhook(instance_id, webhook_url=webhook_url)
-                return {"status": "success", "message": f"✅ Configurações salvas! Webhook aplicado imediatamente: {webhook_url}"}
+                applied_webhooks = []
+                for inst in get_all_instances():
+                    inst_id = str(inst["id"])
+                    webhook_url = base_url
+                    if not webhook_url.endswith(f"/{inst_id}"):
+                        if not webhook_url.endswith("/webhook"):
+                            webhook_url = f"{webhook_url}/webhook/{inst_id}"
+                        else:
+                            webhook_url = f"{webhook_url}/{inst_id}"
+                            
+                    await whatsapp_client.set_webhook(inst_id, webhook_url=webhook_url)
+                    applied_webhooks.append(webhook_url)
+                    
+                return {"status": "success", "message": f"✅ Configurações salvas! Webhooks aplicados: {', '.join(applied_webhooks)}"}
             except Exception as e:
                 return {"status": "success", "message": f"Configurações salvas. Aviso ao aplicar webhook: {str(e)}"}
 
@@ -704,7 +789,7 @@ async def index_status(request: Request):
 
 
 @router.post("/api/reindex")
-async def reindex(request: Request):
+async def reindex(request: Request, background_tasks: BackgroundTasks):
     require_auth(request)
     instance_id = request.headers.get("x-instance-id", "default")
     
@@ -713,13 +798,12 @@ async def reindex(request: Request):
         return {"message": "Reindexação já em andamento."}
     data = await request.json()
     rebuild = data.get("rebuild", False)
-    thread = threading.Thread(target=_run_reindex, args=(instance_id, rebuild,), daemon=True)
-    thread.start()
+    background_tasks.add_task(_run_reindex, instance_id, rebuild)
     return {"message": "Reindexação iniciada em background.", "rebuild": rebuild}
 
 
 @router.post("/api/reindex-single")
-async def reindex_single(request: Request):
+async def reindex_single(request: Request, background_tasks: BackgroundTasks):
     """
     Indexa UM ou VÁRIOS arquivos específicos do Drive (IDs/URLs separados por vírgula).
     Adiciona ao índice existente sem tocar nos outros documentos.
@@ -733,77 +817,15 @@ async def reindex_single(request: Request):
     raw = data.get("file_ids", "").strip()
     if not raw:
         raise HTTPException(status_code=422, detail="Informe ao menos um file_id ou URL.")
-    thread = threading.Thread(target=_run_reindex_single, args=(instance_id, raw,), daemon=True)
-    thread.start()
+    background_tasks.add_task(_run_reindex_single, instance_id, raw)
     return {"message": "Indexação iniciada.", "file_ids": raw}
 
 
 
 
-def _process_upload_sync(instance_id: str, filepath: str, filename: str, mime: str):
-    # Processa o arquivo
-    from src.drive_loader import load_single_local_file
-    doc = load_single_local_file(filepath, filename, mime)
-
-    if doc is None:
-        return {"status": "error", "message": "O arquivo estava vazio, em formato não suportado, ou o Scanner não conseguiu identificar letras legíveis no documento."}
-
-    # Adiciona ao RAG
-    try:
-        from src.rag import (
-            _carregar_vectorstore, _split_em_chunks, _salvar_vectorstore,
-            _carregar_meta, _salvar_meta, invalidate_cache
-        )
-        try:
-            from langchain_community.embeddings import HuggingFaceEmbeddings
-            embeddings = HuggingFaceEmbeddings(
-                model_name="sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
-                model_kwargs={"device": "cpu"},
-                encode_kwargs={"normalize_embeddings": True},
-            )
-        except Exception:
-            from langchain_openai import OpenAIEmbeddings
-            from src.config import OPENAI_API_KEY
-            embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
-
-        vs = _carregar_vectorstore(instance_id)
-        meta = _carregar_meta(instance_id)
-
-        chunks = _split_em_chunks([doc])
-        if len(chunks) == 0:
-            return {"status": "error", "message": "0 chunks - Arquivo vazio ou texto muito curto após processamento."}
-
-        if vs is None:
-            from langchain_community.vectorstores import FAISS
-            vs = FAISS.from_documents(chunks, embeddings)
-        else:
-            vs.add_documents(chunks)
-
-        doc_fid = doc.metadata.get("id")
-        if doc_fid:
-            meta[doc_fid] = {
-                "modifiedTime": doc.metadata.get("modifiedTime"),
-                "source": doc.metadata.get("source"),
-                "uploaded": True
-            }
-
-        _salvar_vectorstore(instance_id, vs)
-        _salvar_meta(instance_id, meta)
-        invalidate_cache(instance_id)
-
-        return {"status": "success", "message": "Conteúdo aprendido pronto pra RAG!"}
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return {"status": "error", "message": f"Erro interno: {str(e)}"}
-
-# Dicionário de status global de uploads por instância
-_upload_status = {}
-
 def _run_upload_background(instance_id: str, files_info: list):
     """
-    files_info = [{"filepath": ..., "filename": ..., "mime": ...}, ...]
-    Verifica cada arquivo chamando _process_upload_sync que já está importando e acionando o FAISS.
+    Processa arquivos locais fisicos (Upload) acumulando chunks para indexar o FAISS e carregar Embeddings UMA ÚNICA VEZ.
     """
     if instance_id not in _upload_status:
         _upload_status[instance_id] = {"running": False, "progress": "", "last_result": None}
@@ -816,18 +838,84 @@ def _run_upload_background(instance_id: str, files_info: list):
     erros = []
     
     try:
-        for idx, fi in enumerate(files_info):
-            fname = fi["filename"]
-            _upload_status[instance_id]["progress"] = f"Processando: {fname} ({idx+1}/{total})"
-            res = _process_upload_sync(instance_id, fi["filepath"], fname, fi["mime"])
-            if res.get("status") == "success":
-                sucessos += 1
-            else:
-                erros.append(f"{fname}: {res.get('message')}")
+        from src.drive_loader import load_single_local_file
+        from src.rag import (
+            _carregar_vectorstore, _split_em_chunks, _salvar_vectorstore,
+            _carregar_meta, _salvar_meta, invalidate_cache
+        )
         
+        _upload_status[instance_id]["progress"] = "Carregando modelo IA de codificação..."
+        try:
+            from langchain_community.embeddings import HuggingFaceEmbeddings
+            embeddings = HuggingFaceEmbeddings(
+                model_name="sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+                model_kwargs={"device": "cpu"},
+                encode_kwargs={"normalize_embeddings": True},
+            )
+        except Exception:
+            from langchain_openai import OpenAIEmbeddings
+            from src.config import OPENAI_API_KEY
+            embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
+
+        from src.rag import get_instance_lock
+        with get_instance_lock(instance_id):
+            vs = _carregar_vectorstore(instance_id)
+            meta = _carregar_meta(instance_id)
+            
+            for idx, fi in enumerate(files_info):
+                fname = fi["filename"]
+                _upload_status[instance_id]["progress"] = f"Lendo texto e imagens: {fname} ({idx+1}/{total})"
+                
+                doc = load_single_local_file(fi["filepath"], fname, fi["mime"])
+                if doc is None:
+                    erros.append(f"{fname}: Arquivo vazio, não suportado ou ilegível.")
+                    continue
+                    
+                chunks = _split_em_chunks([doc])
+                if len(chunks) == 0:
+                    erros.append(f"{fname}: 0 chunks - Arquivo efetivamente sem texto.")
+                    continue
+                    
+                # OVERWRITE DELEÇÃO DE MEMÓRIAS ANTIGAS se vs já existir
+                if vs is not None:
+                    try:
+                        ids_to_delete = []
+                        upload_source = doc.metadata.get("source")
+                        upload_id = doc.metadata.get("id")
+                        for docstore_id, doc_meta in list(vs.docstore._dict.items()):
+                            current_source = doc_meta.metadata.get("source")
+                            current_id = doc_meta.metadata.get("id")
+                            if (upload_source and current_source == upload_source) or (upload_id and current_id == upload_id):
+                                ids_to_delete.append(docstore_id)
+                        if ids_to_delete:
+                            vs.delete(ids_to_delete)
+                            print(f"[OVERWRITE UPLOAD] {len(ids_to_delete)} fragmentos removidos para subsituição de '{upload_source}'")
+                    except Exception as e:
+                        print(f"[AVISO UPLOAD] Falha ao limpar fragmentos antigos: {e}")
+
+                if vs is None:
+                    from langchain_community.vectorstores import FAISS
+                    vs = FAISS.from_documents(chunks, embeddings)
+                else:
+                    vs.add_documents(chunks)
+                    
+                doc_fid = doc.metadata.get("id", fname)
+                meta[doc_fid] = {
+                    "modifiedTime": doc.metadata.get("modifiedTime", "N/A"),
+                    "source": fname,
+                    "uploaded": True
+                }
+                sucessos += 1
+
+            if sucessos > 0:
+                _upload_status[instance_id]["progress"] = "Indexando e salvando matriz RAG..."
+                _salvar_vectorstore(instance_id, vs)
+                _salvar_meta(instance_id, meta)
+                invalidate_cache(instance_id)
+
         msg = f"{sucessos} de {total} arquivo(s) aprendidos."
         if erros:
-            msg += f" Erros: {', '.join(erros)}"
+            msg += f" | Erros: {', '.join(erros)}"
         
         _upload_status[instance_id]["last_result"] = {
             "success": (sucessos > 0),
@@ -836,6 +924,8 @@ def _run_upload_background(instance_id: str, files_info: list):
             "message": msg
         }
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         _upload_status[instance_id]["last_result"] = {"success": False, "message": str(e)}
     finally:
         _upload_status[instance_id]["running"] = False
@@ -949,6 +1039,43 @@ async def delete_indexed_doc(file_id: str, request: Request):
         if file_id not in meta:
             raise HTTPException(status_code=404, detail="Documento não encontrado no índice.")
         source = meta[file_id].get("source", file_id)
+        
+        # --- REMOÇÃO PROFUNDA DO FAISS ---
+        from src.rag import get_instance_lock
+        with get_instance_lock(instance_id):
+            try:
+                vector_store_path = get_vector_store_path(instance_id)
+                faiss_index_path = os.path.join(vector_store_path, "index.faiss")
+                if os.path.exists(faiss_index_path):
+                    from langchain_community.embeddings import HuggingFaceEmbeddings
+                    from langchain_community.vectorstores import FAISS
+                    
+                    try:
+                        embeddings = HuggingFaceEmbeddings(
+                            model_name="sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+                            model_kwargs={"device": "cpu"},
+                            encode_kwargs={"normalize_embeddings": True},
+                        )
+                    except Exception:
+                        from langchain_openai import OpenAIEmbeddings
+                        from src.config import OPENAI_API_KEY
+                        embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
+
+                    vs = FAISS.load_local(vector_store_path, embeddings, allow_dangerous_deserialization=True)
+                    
+                    ids_to_delete = []
+                    for docstore_id, doc_meta in vs.docstore._dict.items():
+                        if doc_meta.metadata.get("source") == source or doc_meta.metadata.get("id") == file_id:
+                            ids_to_delete.append(docstore_id)
+                    
+                    if ids_to_delete:
+                        vs.delete(ids_to_delete)
+                        vs.save_local(vector_store_path)
+                        print(f"[{instance_id}] Deletados {len(ids_to_delete)} fragmentos referidos ao '{source}'")
+            except Exception as e:
+                print(f"[AVISO] Erro na tentadiva de deletar vetores do drive para {source}: {str(e)}")
+        # ---------------------------------
+        
         del meta[file_id]
         with open(meta_path, "w", encoding="utf-8") as f:
             json.dump(meta, f, ensure_ascii=False, indent=2)
