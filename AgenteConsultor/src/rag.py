@@ -703,7 +703,6 @@ def get_qa_chain(instance_id: str) -> Optional["JotaChain"]:
     if vs is None:
         # Cria um FAISS oco/vazio em memória para não explodir o Chat nem travar a API rodando build_brain sync
         from langchain_community.vectorstores import FAISS
-from langchain_pinecone import PineconeVectorStore
         try:
             from langchain_community.embeddings import HuggingFaceEmbeddings
             embeddings = HuggingFaceEmbeddings(
