@@ -252,11 +252,8 @@ async def handle_text_query(instance_id, user_id, user_name, user_query, prefix=
     try:
         target_jid = remote_jid if remote_jid else user_id
 
-        # Recupera a chain singleton para a instância correspondente
-        qa = get_qa_chain(instance_id)
-        if not qa:
-            await whatsapp_client.send_text(instance_id, target_jid, "O sistema ainda não está pronto. Por favor, aguarde.")
-            return
+        from src.agentic_rag import get_agent_graph
+        from langchain_core.messages import HumanMessage, AIMessage
 
         # Histórico reduzido: 10 mensagens = contexto suficiente + menos tokens
         chat_history = get_chat_history(user_id, limit=10, instance_id=instance_id)
@@ -269,24 +266,40 @@ async def handle_text_query(instance_id, user_id, user_name, user_query, prefix=
             await handle_commands(instance_id, target_jid, user_name, user_query)
             return
 
-        logger.info(f"RAG query de {user_name}: '{user_query[:80]}'")
+        logger.info(f"Agentic RAG query de {user_name}: '{user_query[:80]}'")
         start_t = datetime.now()
+        
+        # Reconstrói histórico como lista de mensagens para o LangGraph
+        messages = []
+        if chat_history != "Sem histórico anterior.":
+            for line in chat_history.split('\n'):
+                if line.startswith('Usuário:'):
+                    messages.append(HumanMessage(content=line.replace('Usuário:', '').strip()))
+                elif line.startswith('JOTA:'):
+                    messages.append(AIMessage(content=line.replace('JOTA:', '').strip()))
+        
+        messages.append(HumanMessage(content=user_query))
 
+        graph = get_agent_graph()
+        
         inputs = {
-            "query": user_query,
-            "chat_history": chat_history,
-            "user_name": user_name
+            "messages": messages,
+            "instance_id": instance_id,
+            "user_name": user_name,
+            "intent": "",
+            "final_response": "",
+            "source_documents": []
         }
 
         result = await asyncio.wait_for(
-            asyncio.get_event_loop().run_in_executor(None, lambda: qa.invoke(inputs)),
-            timeout=45.0
+            asyncio.get_event_loop().run_in_executor(None, lambda: graph.invoke(inputs)),
+            timeout=60.0
         )
 
         duration = (datetime.now() - start_t).total_seconds()
-        logger.info(f"RAG respondeu em {duration:.2f}s")
+        logger.info(f"Agentic RAG respondeu em {duration:.2f}s | Intent: {result.get('intent', 'unknown')}")
         
-        answer = result.get("result", "Desculpe, não consegui processar sua pergunta.")
+        answer = result.get("final_response", "Desculpe, não consegui processar sua pergunta.")
         source_docs = result.get("source_documents", [])
 
         logger.info(f"Resposta gerada: {len(answer)} caracteres")
