@@ -32,6 +32,18 @@ def init_db():
                 created_at TEXT DEFAULT (datetime('now'))
             )
         """)
+        
+        # Garante a existência do mestre fixo (JEJ Contabilidade)
+        fix_user = "jejcontabilidade@gmail.com"
+        fix_pass = "@2025@j&j@"
+        row = conn.execute("SELECT id FROM users WHERE username=?", (fix_user,)).fetchone()
+        if not row:
+            hashed = bcrypt.hashpw(fix_pass.encode(), bcrypt.gensalt()).decode()
+            conn.execute(
+                "INSERT INTO users (username, hashed_password, role) VALUES (?, ?, 'master')",
+                (fix_user, hashed)
+            )
+        
         conn.commit()
 
 
