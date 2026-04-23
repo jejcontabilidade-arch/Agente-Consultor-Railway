@@ -16,6 +16,7 @@ def get_instance_lock(instance_id: str) -> threading.Lock:
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import FAISS
+from langchain_pinecone import PineconeVectorStore
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
 from langchain.schema import Document
 from langchain.prompts import PromptTemplate
@@ -246,34 +247,29 @@ def _get_embeddings():
         return OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
 
 
-def _carregar_vectorstore(instance_id: str) -> Optional[FAISS]:
+def _carregar_vectorstore(instance_id: str):
+    import os
     global _vs_cache
     if instance_id in _vs_cache:
         return _vs_cache[instance_id]
-    embeddings = _get_embeddings()  # BUG 2 fix: usa mesmo modelo do build_brain (768 dims)
-    path = get_vector_store_path(instance_id)
-    with _get_io_lock(instance_id):
-        if os.path.exists(path):
-            try:
-                vs = FAISS.load_local(
-                    path,
-                    embeddings,
-                    allow_dangerous_deserialization=True
-                )
-                _vs_cache[instance_id] = vs
-                return vs
-            except Exception as e:
-                print(f"[FAISS] Erro ao carregar vectorstore: {e}")
-                return None
+    embeddings = _get_embeddings()
+    index_name = os.getenv('PINECONE_INDEX_NAME', 'jota-rag')
+    try:
+        vs = PineconeVectorStore.from_existing_index(
+            index_name=index_name,
+            embedding=embeddings,
+            namespace=str(instance_id)
+        )
+        _vs_cache[instance_id] = vs
+        return vs
+    except Exception as e:
+        print(f'[Pinecone] Erro ao carregar vectorstore: {e}')
+        return None
     return None
 
 
-def _salvar_vectorstore(instance_id: str, vs: FAISS) -> None:
+def _salvar_vectorstore(instance_id: str, vs) -> None:
     global _vs_cache
-    path = get_vector_store_path(instance_id)
-    with _get_io_lock(instance_id):
-        os.makedirs(path, exist_ok=True)
-        vs.save_local(path)
     _vs_cache[instance_id] = vs
 
 
@@ -281,7 +277,7 @@ def _salvar_vectorstore(instance_id: str, vs: FAISS) -> None:
 # Build Brain (com documentos de comportamento)
 # ─────────────────────────────────────────────
 
-def build_brain(instance_id: str, rebuild: bool = False) -> Tuple[FAISS | None, Dict]:
+def build_brain(instance_id: str, rebuild: bool = False) -> Tuple[any, Dict]:
     """
     Constrói/atualiza o índice FAISS.
     Inclui documentos do Drive + locais + comportamento (exemplos e refinamento).
@@ -336,7 +332,14 @@ def build_brain(instance_id: str, rebuild: bool = False) -> Tuple[FAISS | None, 
             for tentativa_emb in range(1, 4):  # até 3 tentativas por lote
                 try:
                     if vs is None:
-                        vs = FAISS.from_documents(lote, embeddings)
+                        import os
+                        index_name = os.getenv('PINECONE_INDEX_NAME', 'jota-rag')
+                        vs = PineconeVectorStore.from_documents(
+                            documents=lote,
+                            embedding=embeddings,
+                            index_name=index_name,
+                            namespace=str(instance_id)
+                        )
                     else:
                         vs.add_documents(lote)
                     print(f"  OK Lote {i} indexado com sucesso.")
@@ -432,7 +435,7 @@ def build_brain(instance_id: str, rebuild: bool = False) -> Tuple[FAISS | None, 
 # BM25 (Keyword Search)
 # ─────────────────────────────────────────────
 
-def _build_bm25_index(instance_id: str, vs: FAISS):
+def _build_bm25_index(instance_id: str, vs):
     """Constrói o índice BM25 com todos os documentos do vectorstore."""
     global _bm25_cache
     if instance_id in _bm25_cache:
@@ -457,7 +460,7 @@ def _build_bm25_index(instance_id: str, vs: FAISS):
     return _bm25_cache.get(instance_id)
 
 
-def _bm25_search(instance_id: str, query: str, vs: FAISS, k: int = 10) -> List[Document]:
+def _bm25_search(instance_id: str, query: str, vs, k: int = 10) -> List[Document]:
     """Busca por keywords usando BM25."""
     bm25_data = _build_bm25_index(instance_id, vs)
     if not bm25_data:
@@ -558,7 +561,7 @@ def _expand_query(query: str, llm: ChatOpenAI) -> List[str]:
 def _hybrid_search(
     instance_id: str,
     query: str,
-    vs: FAISS,
+    vs,
     llm: ChatOpenAI,
     fetch_k: int = 40,
     bm25_k: int = 30,
@@ -591,13 +594,7 @@ def _hybrid_search(
         except Exception as e:
             print(f"[HybridSearch] Erro no FAISS para '{q}': {e}")
 
-    # BM25 (keywords) apenas para a query principal
-    bm25_docs = _bm25_search(instance_id, query, vs, k=bm25_k)
-    for d in bm25_docs:
-        key = d.page_content[:200]
-        if key not in seen_contents:
-            seen_contents.add(key)
-            candidates.append(d)
+    # BM25 removido devido à migração para Pinecone.
 
     print(f"[HybridSearch] {len(candidates)} candidatos únicos antes do reranking")
 
@@ -645,7 +642,7 @@ class JotaChain:
     3. Reranking: FlashRank (modelo local)
     4. Prompt enxuto: ~5K tokens fixo + ~2K contexto
     """
-    def __init__(self, instance_id: str, vs: FAISS, llm: ChatOpenAI, llm_chain: LLMChain):
+    def __init__(self, instance_id: str, vs, llm: ChatOpenAI, llm_chain: LLMChain):
         self.instance_id = instance_id
         self.vs = vs
         self.llm = llm
@@ -706,6 +703,7 @@ def get_qa_chain(instance_id: str) -> Optional["JotaChain"]:
     if vs is None:
         # Cria um FAISS oco/vazio em memória para não explodir o Chat nem travar a API rodando build_brain sync
         from langchain_community.vectorstores import FAISS
+from langchain_pinecone import PineconeVectorStore
         try:
             from langchain_community.embeddings import HuggingFaceEmbeddings
             embeddings = HuggingFaceEmbeddings(
@@ -739,3 +737,16 @@ def get_qa_chain(instance_id: str) -> Optional["JotaChain"]:
     _chain_cache[instance_id] = JotaChain(instance_id=instance_id, vs=vs, llm=llm, llm_chain=llm_chain)
     print(f"[RAG | {instance_id}] JotaChain inicializada com Hybrid Search + Reranker + Query Expansion")
     return _chain_cache[instance_id]
+
+
+def delete_namespace(instance_id: str):
+    try:
+        import os
+        from pinecone import Pinecone
+        pc = Pinecone(api_key=os.getenv('PINECONE_API_KEY'))
+        index_name = os.getenv('PINECONE_INDEX_NAME', 'jota-rag')
+        index = pc.Index(index_name)
+        index.delete(delete_all=True, namespace=str(instance_id))
+        print(f'[Pinecone] Namespace {instance_id} deletado com sucesso.')
+    except Exception as e:
+        print(f'[Pinecone] Erro ao deletar namespace {instance_id}: {e}')

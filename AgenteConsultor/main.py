@@ -15,9 +15,10 @@ def run_bot():
     logger.info("Iniciando Sistema JOTA Profissional...")
     
     # Garante que as tabelas SQLite existem para TODAS as instâncias
-    from src.instances_db import get_all_instances, create_instance
+    from src.instances_db import get_all_instances, create_instance, init_instances_db
     from src.database import init_db
     try:
+        init_instances_db()
         insts = get_all_instances()
         if not insts:
             # Se não há instâncias, cria a master (1) pra evitar crash.

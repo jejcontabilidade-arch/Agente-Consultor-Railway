@@ -1,143 +1,115 @@
-import sqlite3
-import os
-import shutil
-from datetime import datetime
-import json
 from src.utils.logger_manager import logger
-
-INSTANCES_DB_PATH = "instances.db"
-
-def _connect(timeout: float = 10.0) -> sqlite3.Connection:
-    conn = sqlite3.connect(INSTANCES_DB_PATH, check_same_thread=False, timeout=timeout)
-    conn.execute("PRAGMA encoding = 'UTF-8'")
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=NORMAL")
-    return conn
+from src.db_core import SessionLocal, InstanceModel, init_db_core
 
 def init_instances_db():
-    conn = _connect()
-    cursor = conn.cursor()
-
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS instances (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            whatsapp_status TEXT DEFAULT 'disconnected',
-            whatsapp_number TEXT,
-            webhook_url TEXT,
-            system_prompt TEXT,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        )
-    ''')
-
-    # Inserir uma instância default se não existir nenhuma para retro-compatibilidade temporária
-    cursor.execute('SELECT COUNT(*) FROM instances')
-    if cursor.fetchone()[0] == 0:
-        cursor.execute('''
-            INSERT INTO instances (name, whatsapp_status, webhook_url, system_prompt) 
-            VALUES (?, ?, ?, ?)
-        ''', ('JOTA Default', 'disconnected', '', ''))
-        
-    conn.commit()
-    conn.close()
+    # As tabelas agora são criadas centralmente pelo db_core
+    init_db_core()
+    
+    # Cria instância padrão se não houver nenhuma
+    try:
+        db = SessionLocal()
+        count = db.query(InstanceModel).count()
+        if count == 0:
+            default_inst = InstanceModel(
+                name="JOTA Default",
+                whatsapp_status="disconnected",
+                webhook_url="",
+                system_prompt=""
+            )
+            db.add(default_inst)
+            db.commit()
+    except Exception as e:
+        logger.error(f"[DB_INSTANCES] Erro na inicialização: {e}")
+    finally:
+        db.close()
 
 def get_all_instances():
-    conn = _connect()
-    cursor = conn.cursor()
-    cursor.execute('SELECT * FROM instances')
-    columns = [column[0] for column in cursor.description]
-    results = []
-    for row in cursor.fetchall():
-        results.append(dict(zip(columns, row)))
-    conn.close()
-    return results
+    try:
+        db = SessionLocal()
+        instances = db.query(InstanceModel).all()
+        # Retorna lista de dicionários para manter compatibilidade com o código antigo
+        return [
+            {
+                "id": i.id,
+                "name": i.name,
+                "whatsapp_status": i.whatsapp_status,
+                "whatsapp_number": i.whatsapp_number,
+                "webhook_url": i.webhook_url,
+                "system_prompt": i.system_prompt,
+                "created_at": i.created_at
+            }
+            for i in instances
+        ]
+    except Exception as e:
+        logger.error(f"[DB_INSTANCES] Erro ao buscar todas as instâncias: {e}")
+        return []
+    finally:
+        db.close()
 
 def get_instance_by_id(instance_id):
-    conn = _connect()
-    cursor = conn.cursor()
-    cursor.execute('SELECT * FROM instances WHERE id = ?', (instance_id,))
-    row = cursor.fetchone()
-    if not row:
-        conn.close()
+    try:
+        db = SessionLocal()
+        i = db.query(InstanceModel).filter(InstanceModel.id == instance_id).first()
+        if not i:
+            return None
+        return {
+            "id": i.id,
+            "name": i.name,
+            "whatsapp_status": i.whatsapp_status,
+            "whatsapp_number": i.whatsapp_number,
+            "webhook_url": i.webhook_url,
+            "system_prompt": i.system_prompt,
+            "created_at": i.created_at
+        }
+    except Exception as e:
+        logger.error(f"[DB_INSTANCES] Erro ao buscar instância {instance_id}: {e}")
         return None
-    columns = [column[0] for column in cursor.description]
-    result = dict(zip(columns, row))
-    conn.close()
-    return result
+    finally:
+        db.close()
 
 def create_instance(name):
     try:
-        conn = _connect()
-        cursor = conn.cursor()
-        cursor.execute('''
-            INSERT INTO instances (name) VALUES (?)
-        ''', (name,))
-        conn.commit()
-        instance_id = cursor.lastrowid
-        return instance_id
+        db = SessionLocal()
+        new_inst = InstanceModel(name=name)
+        db.add(new_inst)
+        db.commit()
+        db.refresh(new_inst)
+        return new_inst.id
     except Exception as e:
         logger.error(f"[DB_INSTANCES] Erro ao criar instancia: {e}")
         return None
     finally:
-        try:
-            conn.close()
-        except:
-            pass
+        db.close()
 
 def update_instance(instance_id, updates: dict):
     if not updates:
         return
-    set_clause = ", ".join([f"{k} = ?" for k in updates.keys()])
-    values = list(updates.values())
-    values.append(instance_id)
-    
     try:
-        conn = _connect()
-        cursor = conn.cursor()
-        cursor.execute(f'''
-            UPDATE instances SET {set_clause} WHERE id = ?
-        ''', tuple(values))
-        conn.commit()
+        db = SessionLocal()
+        db.query(InstanceModel).filter(InstanceModel.id == instance_id).update(updates)
+        db.commit()
     except Exception as e:
         logger.error(f"[DB_INSTANCES] Erro ao atualizar instancia {instance_id}: {e}")
     finally:
-        try:
-            conn.close()
-        except:
-            pass
+        db.close()
 
 def delete_instance(instance_id):
-    import re
-    # Busca o nome para deletar os arquivos associados
-    inst = get_instance_by_id(instance_id)
-    name_clean = str(instance_id)
-    if inst and inst.get("name"):
-        name_clean = re.sub(r'[^a-zA-Z0-9]', '', inst["name"])
-
     try:
-        conn = _connect()
-        cursor = conn.cursor()
-        cursor.execute('DELETE FROM instances WHERE id = ?', (instance_id,))
-        conn.commit()
+        db = SessionLocal()
+        # Ao deletar a instância, as mensagens atreladas a ela são apagadas por CASCADE no banco relacional
+        db.query(InstanceModel).filter(InstanceModel.id == instance_id).delete()
+        db.commit()
         
-        # Limpar os dados da instancia
-        db_path = f"chat_history_{name_clean}.db"
-        if os.path.exists(db_path):
-            os.remove(db_path)
-            
-        faiss_path = f"faiss_index_{name_clean}"
-        if os.path.exists(faiss_path):
-            shutil.rmtree(faiss_path, ignore_errors=True)
-            
-        logger.info(f"[DB_INSTANCES] Instancia {instance_id} apagada com sucesso com seus dados atrelados.")
+        # O FAISS era apagado aqui. Com o Pinecone, poderíamos disparar uma exclusão de vectors por namespace
+        from src.rag import delete_namespace
+        delete_namespace(str(instance_id))
+        
+        logger.info(f"[DB_INSTANCES] Instancia {instance_id} apagada com sucesso (PostgreSQL e Pinecone).")
     except Exception as e:
         logger.error(f"[DB_INSTANCES] Erro ao deletar instancia {instance_id}: {e}")
     finally:
-        try:
-            conn.close()
-        except:
-            pass
+        db.close()
 
 if __name__ == "__main__":
     init_instances_db()
-    print("Banco de dados de instâncias inicializado com sucesso.")
+    print("Banco de dados de instâncias (SQLAlchemy) inicializado com sucesso.")
