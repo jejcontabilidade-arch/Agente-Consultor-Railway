@@ -15,7 +15,7 @@ RUN pip install uv
 
 COPY requirements.txt .
 # Usa o uv para instalar dependências em segundos em vez de minutos
-RUN uv pip install --system --no-cache -r requirements.txt
+RUN uv pip install --system --no-cache --index-strategy unsafe-best-match -r requirements.txt
 
 # Copia os arquivos da aplicação
 COPY . .
