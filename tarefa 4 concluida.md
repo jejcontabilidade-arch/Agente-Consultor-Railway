@@ -1,0 +1,5 @@
+- `[x]` Criar e atualizar modelo PanelUserModel em db_core.py
+- `[x]` Refatorar auth_manager.py para usar SQLAlchemy
+- `[x]` Criar relatorio_fases.md
+- `[x]` Commit e push
+- `[x]` Walkthrough
