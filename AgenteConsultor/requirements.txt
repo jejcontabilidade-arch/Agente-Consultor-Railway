@@ -50,3 +50,10 @@ docling>=1.0.0
 # --- Sistema / Monitoramento ---
 psutil>=5.9.0
 cachetools>=5.3.0
+
+# --- Cloud Database / Queue ---
+redis>=5.0.0
+rq>=1.16.1
+psycopg2-binary>=2.9.9
+asyncpg>=0.29.0
+sqlalchemy>=2.0.0

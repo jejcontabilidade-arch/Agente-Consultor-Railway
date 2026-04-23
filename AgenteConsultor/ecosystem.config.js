@@ -1,7 +1,7 @@
 module.exports = {
   apps : [
     {
-      name: "jota-fastapi",
+      name: "jota-fastapi-railway",
       script: "main.py",
       interpreter: "./venv/Scripts/pythonw.exe",
       env: {
@@ -9,7 +9,7 @@ module.exports = {
       }
     },
     {
-      name: "jota-wpp-manager",
+      name: "jota-wpp-manager-railway",
       script: "server.js",
       cwd: "./wpp-manager",
       env: {

@@ -81,3 +81,13 @@ Quando o projeto for retomado, a sequência de refatoração deve ser EXATAMENTE
   - Incluir webhook para `.ogg` Base64 decoding, conectá-lo a Engine de STT do Whisper.
 - [ ] **Fase 5: Railway Deployment** 
   - Migrar env vars, empurrar os repositórios/Containers pra Railway `railway up` nos serviços vinculados.
+
+
+
+vamos iniciar a implementação da verção: git@github.com:jejcontabilidade-arch/Agente_Consultor_3.3.git
+
+C:\Users\jejco\Desktop\Agente Consultor Railway\Master_Plan_Railway_AgenticRAG.md
+
+ative as memorias de implantação avançada com doker redis JOTA Multi-Tenant
+
+![alt text](image.png) -> C:\Users\jejco\Desktop\Agente Consultor Railway\railway.png
