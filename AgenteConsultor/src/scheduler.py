@@ -14,7 +14,7 @@ from typing import Optional
 from src.utils.logger_manager import logger
 
 # ── Estado global (variáveis tipadas — evita erro de Pyre2 com dict[str, Any]) ─
-_enabled:        bool           = True
+_enabled:        bool           = False
 _interval_hours: float          = float(os.environ.get("REINDEX_INTERVAL_HOURS", "6"))
 _running:        bool           = False
 _last_run:       Optional[datetime] = None

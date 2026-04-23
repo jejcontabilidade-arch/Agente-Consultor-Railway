@@ -201,9 +201,28 @@ async def process_manual_learning(instance_id: str, target_jid: str, learning_te
     with open(file_path, "a", encoding="utf-8") as f:
         f.write(f"\n\n---\n**CORREÇÃO OU FATO APRENDIDO DIRETAMENTE**: {learning_text}\n")
     
-    # Roda incrementation off-thread
+    # Em vez de invocar o build_brain pesado que checa o Google Drive, 
+    # nós adicionamos o texto diretamente na base de dados FAISS para aprendizado instantâneo
+    def update_faiss_with_new_learning():
+        from src.rag import _carregar_vectorstore, _split_em_chunks, _salvar_vectorstore
+        from langchain.schema import Document
+        
+        vs = _carregar_vectorstore(instance_id)
+        if vs is not None:
+            new_doc = Document(
+                page_content=f"DADOS LOCAIS DO ARQUIVO correcoes_whatsapp.md:\n---\n**CORREÇÃO OU FATO APRENDIDO DIRETAMENTE**: {learning_text}",
+                metadata={
+                    "source": "correcoes_whatsapp.md", 
+                    "id": "local_correcoes_whatsapp.md", 
+                    "type": "conhecimento_local"
+                }
+            )
+            chunks = _split_em_chunks([new_doc])
+            vs.add_documents(chunks)
+            _salvar_vectorstore(instance_id, vs)
+            
     loop = asyncio.get_event_loop()
-    await loop.run_in_executor(None, lambda: build_brain(instance_id=instance_id, rebuild=False))
+    await loop.run_in_executor(None, update_faiss_with_new_learning)
     invalidate_cache(instance_id)
     
     await whatsapp_client.send_text(instance_id, target_jid, "✅ Terminei de gravar! Já aprendi essa nova instrução e incorporei aos meus vetores.")

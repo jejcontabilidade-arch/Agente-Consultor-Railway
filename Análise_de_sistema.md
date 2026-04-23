@@ -1,81 +1,54 @@
 # Análise Profunda do Sistema: Agente JOTA (Mult-Instâncias)
 
-Com base na leitura e análise estrutural do código-fonte do **AgenteConsultor**, elaboramos este relatório detalhando a arquitetura, as lógicas de funcionamento, a automação e como as engrenagens se conectam.
+*Status do Documento: AS-BUILT (Atualizado pós-migração PM2 e Filas Redis)*
+
+Com base na arquitetura definitiva do **AgenteConsultor**, elaboramos este relatório detalhando a arquitetura atualizada para altíssima escala e estabilidade contra travamentos.
 
 ---
 
-## 🏗️ 1. Arquitetura Geral do Sistema (Multi-Tenant)
+## 1. Arquitetura Geral do Sistema (Multi-Tenant & Tarefas em Fila)
 
-O sistema foi transformado de uma estrutura "single-tenant" para "multi-tenant" (Múltiplas Instâncias). Isso significa que, com um único servidor rodando, o sistema consegue hospedar vários "Agentes Condominiais" virtuais independentes (ex: Real Paris, Verdes Mares).
+O sistema foi transformado de uma estrutura "single-tenant" monorolítica para um modelo "multi-tenant distribuído". Com um único servidor físico ou virtual, o sistema consegue hospedar vários "Agentes Condominiais" independentes sem mistura de dados e sem travar em processamentos simultâneos.
 
-Cada Instância possui **isolamento total**:
-- Um banco de dados próprio para histórico de chat (`chat_history_{id}.db`).
-- Um banco vetorial próprio de conhecimento (Embeddings FAISS em `faiss_index_{id}`).
-- Uma sessão independente de WhatsApp (gerenciada por Node.js/Baileys).
-- Uma configuração de _Prompt de Sistema_ (comportamento da IA) separada.
+O Isolamento Total de cada Instância compreende:
+- Banco de dados próprio para histórico de chat (`chat_history_{id}.db`).
+- Banco vetorial focado em consulta local (`faiss_index_{id}`).
+- Uma sessão independente de WhatsApp gerenciada na memória Node.js/Baileys.
+- Configuração de _Prompt de Sistema_ apartada no banco de dados Master (`instances.db`).
 
-A arquitetura é dividida em dois grandes "motores":
-1. **Motor Python (Backend AI & Painel):** Escrito em FastAPI (Porta 5001/5000), gerencia os neurônios da IA, RAG, Webhooks e a interface de Dashboard de gerenciamento.
-2. **Motor Node.js (`wpp-manager`):** Executa em background (Porta 8080) usando a biblioteca Baileys. Ele cria sessões virtuais do WhatsApp Web sem a necessidade de abrir um navegador pesado, mantendo as conexões nativas.
+Para não misturar as tarefas nem travar conexões, a arquitetura agora é trifásica (Orquestrada pelo **PM2** via `ecosystem.config.js`):
 
----
-
-## ⚙️ 2. Lógica de Funcionamento e Arquivos Principais
-
-### `main.py`
-É o ponto de entrada da aplicação.
-- **Função:** Inicializa os bancos de dados de todos os clientes/instâncias de forma preventiva.
-- **Automação:** Ele invoca silenciosamente como um sub-processo o `server.js` do Node.js (na pasta `wpp-manager`). Se a aplicação crashear ou for finalizada (Ctrl+C), ele encerra a árvore de shell do Node amigavelmente para evitar processos zumbis na memória.
-- Sobe o servidor web **Uvicorn** rodando o `src.webhook:app`.
-
-### `src/webhook.py`
-A interface por onde as mensagens do WhatsApp entram.
-- **Função:** Expõe a rota `/webhook/{instance_id}`.
-- Sempre que o WPP-Manager (Node) recebe um zap novo de um cliente, ele lança um webhook pra cá.
-- Realiza sanitização: descarta logo de cara mensagens enviadas pelo próprio robô (`fromMe=True`), recusa pacotes sem dados, decodifica mídia em base64 e despacha o conteúdo usando uma fila (`BackgroundTasks`) assíncrona para não travar quem mandou o webhook.
-
-### `src/bot.py` (O Cérebro Operacional Médio)
-Onde o evento bruto do whatsapp torna-se inteligência.
-- O Bot processa os tipos de input: **Textos, Imagens, Áudios e Documentos (PDFs)**.
-- **Bloqueio de Fila:** Cria uma "variável de locação" (Lock Assíncrono com limite global de 500 usuários) para garantir que se o usuário mandar 5 zaps num segundo, o bot processem as mensagens em fila ordenada sem bugar a memória do RAG.
-- **Imagens:** Transforma as fotos em Base64, salva temporariamente e usa `src.vision` para pedir ao modelo de visão (Visão Múltipla AI) que a descreva antes de injetar na conversa.
-- **Áudios:** Salva áudios .ogg na pasta `temp/`, usa Whisper (`src.stt`) para transformar voz em texto, e envia para a fila de texto dizendo "🎤 *Ouvi seu áudio:*".
-- **Documentos:** Baixa o doc, usa um OCR/Extração em `src.document_processor`, lê as primeiras paginas e entrega para o RAG responder dúvidas sobre o pdf!
-- Executa também comandos de engenharia no próprio chat: `/rebuild` e `/refresh` reconstruindo as memórias.
-
-### `src/rag.py` (A Alma de Inteligência - "Retrieval-Augmented Generation")
-É o script mais complexo. Não é apenas enviar pro ChatGPT, tem pipeline pesado de busca lógica.
-- Utiliza **Hybrid Search** para precisão máxima: 
-  1. Primeiro converte a pergunta do usuário para as melhores variações jurídicas e de busca.
-  2. Bate na busca semântica FAISS (Baseado no significado da palavra).
-  3. Bate no índice `BM25Okapi` (Busca lexical / exata por palavras-chaves).
-  4. Junta e remove repetições e submete a um **FlashRank** local (`ms-marco-MiniLM-L-12-v2`).
-- **Respeito com Dinheiro:** O `rag.py` tem regras pesadas `if top_n` forçado para que "arquivos de finanças/memória_financeira" SEMPRE ganhem precedência no rank pra garantir que respostas financeiras nunca sejam puladas pelos rerankers gringos.
-- Usa **Singletons**: VectorStores ficam em RAM cache (`_vs_cache`). Custa muita RAM gerenciar multi-instâncias, então ele invalida apenas a instância recarregada pra não encarecer a máquina virtual de produção.
-
-### `src/whatsapp_client.py` 
-A interface SDK. Em vez de o python criar websockets com o Baileys, ele manda Requests (GET/POST) HTTP usando a lib assíncrona `httpx` para comunicar com o `wpp-manager`. Assim eles operam em micro-serviços. Lê status, desloga e envia mensagens pra lá.
-
-### Painel (Dashboard / UI) - `src/api/dashboard_api.py` & `src/ui/index.html`
-- A função serve todas as telas (Configuração, Monitor de Logs, Conexões de WhatsApp).
-- Quando você clica em "Mudar Instância" pelo menu, você altera um Token globalmente ou de sessão gerando as visões adaptadas apenas e puramente para a FAISS desta nova view, garantindo segurança (cliente A não ver dados do B).
+1. **Servidor API Web (`jota-fastapi` / `main.py`):** Motor principal (Uvicorn porta 5001). Escuta webhooks de WhatsApp, exibe o painel de administração e repassa mensagens normais para a AI responder. Qualquer tarefa longa é delegada para o Worker.
+2. **Filtrador de Tarefas (`jota-rq-worker` / `worker.py`):** Processo em background puro atrelado ao **Redis**. Fica permanentemente ouvindo uma fila para realizar o escaner massivo de RAG e Embeddings do Google Drive, assim o tráfego do WhatsApp nunca atrasa.
+3. **Serviços de Conexão Nativos (`jota-wpp-manager` / `server.js`):** Processo em NodeJS (Porta 8080). Emula o antigo Evolution. Ele abstrai WebSockets do WhatsApp Web. Recebe as conversas limpas e ejeta como requisições REST POST (Webhook) para o Motor DB/Python, blindado agora com **Tolerância a Falhas Múltiplas** (Retry + Exponential Backoff).
 
 ---
 
-## 🤖 3. Como se comporta a Automação do Sistema?
+## 2. Engrenagens Críticas Atualizadas
 
-1. **Ativação e Gatilho Inicial:**
-   O sistema é um Listener. Ao entrar no dashboard e ler o QR Code da aba instâncias, o `wpp-manager` acorda, cria as chaves de whatsapp no celular e fica na escuta persistente de bateria.
+### `src/webhook.py` e `src/bot.py`
+A interface por onde as mensagens do WhatsApp entram. Processam Textos, Imagens (OpenAI Vision), Áudios (Whisper) e Docs.
+- **Micro-Bloqueio de Fila:** Continua usando `asyncio.Lock` por Usuário. Evita clonagem de chat. Se o usuário digitar 5 vezes num ataque ansioso, ele retém as mensagens sequenciais.
 
-2. **Caminho da Mensagem:**
-   Um condômino digita: *"Quero a segunda via do boleto"*.
-   *Celular > Node.js (wpp-manager) > POST Webhook (FastAPI: porta 5000) > `webhook.py` analisa JSON base64 e despacha > `bot.py` aplica Lock nesse Condômino, puxa histórico de DB local >  `rag.py` cria 2 formatações da busca > `rag.py` busca no Vector FAISS os boletos/infos sobre a tesouraria local isolada dele > ChatGPT avalia documentos cruciais e formata uma resposta enxuta > `whatsapp_client.py` manda um POST HTTP de volta > Node.js > Celular do Usuário.*
+### `src/rag.py` (Conhecimento Múltiplo e Defesa Anti-Corrupção)
+É o núcleo pensante RAG (_Retrieval-Augmented Generation_).
+- Usa **Hybrid Search**: O motor conjuga indexação local lexical (`BM25Okapi`), sintática e semântica com Rerank FlashRank no final.
+- **Proteção I/O em Threads (Disk Lock):** Implementamos um sofisticado `threading.Lock()` segmentado por Instância (`_get_io_lock(instance_id)`). Isso bane perigosamente a corrupção do disco caso dois ou mais locatários simultâneos leiam do FAISS enquanto o Worker principal reindexa PDFs atualizados deles. A memória também é otimizada sob cache modular Rápido (`cachetools.LRUCache`).
 
-3. **Reindexação Automática:**
-   Em `main.py` roda uma task temporizada pelo script `src.scheduler` (a cada X horas), que engatilha o método `build_brain`. Esse método apaga conhecimentos desatualizados e relê tudo para manter os condomínios engatilhados com as atas recentes baixadas do Drive sem o dono da agência intervir.
+### Painel Web e Dashboard (`src/api/dashboard_api.py` & `src/ui/index.html`)
+- **Tolerância de FrontEnd:** Toda operação UI carrega _Try/Catch_ polido. Se o `jota-fastapi` reiniciar por um _hot-reload_ no servidor, o navegador dos gerentes do condomínio piscará "Reconectando..." mas não perderá a renderização (Polling inteligente de API de Status).
+- Delegação imediata: Quando o usuário aperta "Extrair Google Drive", o Backend agora submete `BackgroundTasks` pro Redis, ao invés de atrelar e enforcar o Server Python em `threading` bruto global.
+
+---
+
+## 3. Caminho da Nova Automação
+
+1. **O Gatilho Constante PM2:**
+   O Servidor liga os 3 componentes de uma só vez (ignorando CMDs visíveis caso utilize o pythonw.exe do ecosistema final).
+2. **A Conversação sem Perdas:**
+   *Celular > Node.js (wpp-manager)*. Se o servidor Python falhar neste décimo de segundo (estiver reiniciando por exemplo), o Node.js **aguarda e repete o Webhook** (3x backoff loop) para assegurar que o evento não suma.
+3. **Indexação Delegada Automática:**
+   Arquivos vindos do condomínio ou do Google Drive vão pro Redis (`rq_worker`) e ficam aguardando a CPU baixar, lendo calmamente centenas de laudas e só retornando ao final do ciclo a confirmação para a UI.
 
 > [!TIP]
-> A implementação do `asyncio.Lock` restrito a uma chave de UID resolve o problema crítico clássico ("usuário ansioso manda 5 mensagens e responde 5 vezes"). Isso força o bot a responder compassadamente, garantindo que a Memória do Chat na DB mantenha a cronologia.
-
-> [!IMPORTANT]
-> Note The Memory Optimization Limitation: Em `bot.py`, existe a trava limitadora global `_USER_LOCKS_MAX = 500`. Se sua aplicação hospedar dezenas de condomínios com mais de 500 usuários ativos "simultaneamente ou recém ativos", uma das sessões poderá resetar. Isso está correto para estabilidade temporária, mas numa escalada massiva será interessante usar o Redis para manter a lock flag.
+> A implementação da dupla arquitetura `BackgroundTasks` + `pm2` foi essencial porque permite atualizações ou reiniciamentos rápidos de parte específica do bot (`jota-wpp-manager`, se a atualização fosse na lib baileys) sem afetar processamentos vitais de inferência IA do FastAPI!

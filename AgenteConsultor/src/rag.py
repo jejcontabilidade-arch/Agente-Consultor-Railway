@@ -107,10 +107,45 @@ def load_local_knowledge(instance_id: str) -> List[Document]:
                 try:
                     with open(path, "r", encoding="utf-8") as f:
                         data = json.load(f)
-                        content = f"DADOS LOCAIS DO ARQUIVO {rel_path}:\n{json.dumps(data, indent=2, ensure_ascii=False)}"
+                        
+                        # Parsing inteligente das chaves de QA e finanças (com contexto de data)
+                        periodo = ""
+                        if isinstance(data, dict):
+                            if "metadata" in data and "period" in data["metadata"]:
+                                periodo = data["metadata"]["period"]
+                            elif "contexto" in data and "periodo_referencia" in data["contexto"]:
+                                periodo = data["contexto"]["periodo_referencia"]
+                        
+                        prefix = f"({periodo}) " if periodo else ""
+                        linhas = [f"DADOS LOCAIS DO ARQUIVO: {rel_path}"]
+                        
+                        has_qa = False
+                        if isinstance(data, dict):
+                            for qa_key in ["rag_questions", "perguntas_e_respostas", "perguntas_e_respostas_financeiras"]:
+                                if qa_key in data and isinstance(data[qa_key], list):
+                                    has_qa = True
+                                    linhas.append(f"\n## PERGUNTAS E RESPOSTAS {prefix}\n")
+                                    for qa in data[qa_key]:
+                                        q = qa.get("q", qa.get("pergunta", ""))
+                                        a = qa.get("a", qa.get("resposta", ""))
+                                        linhas.append(f"P: {prefix}{q}\nR: {a}\n")
+
+                            if has_qa:
+                                if "summary" in data:
+                                    linhas.append(f"\n## RESUMO ({periodo})\n{json.dumps(data['summary'], indent=2, ensure_ascii=False)}")
+                                if "revenues" in data:
+                                    linhas.append(f"\n## RECEITAS ({periodo})\n{json.dumps(data['revenues'], indent=2, ensure_ascii=False)}")
+                                if "expenses" in data:
+                                    linhas.append(f"\n## DESPESAS ({periodo})\n{json.dumps(data['expenses'], indent=2, ensure_ascii=False)}")
+                                content = "\n".join(linhas)
+                            else:
+                                content = f"DADOS LOCAIS DO ARQUIVO {rel_path}:\n{json.dumps(data, indent=2, ensure_ascii=False)}"
+                        else:
+                            content = f"DADOS LOCAIS DO ARQUIVO {rel_path}:\n{json.dumps(data, indent=2, ensure_ascii=False)}"
+
                         docs.append(Document(
                             page_content=content,
-                            metadata={"source": rel_path, "id": f"local_{rel_path}"}
+                            metadata={"source": rel_path, "id": f"local_{rel_path}", "type": "memoria_financeira" if has_qa else "conhecimento_local"}
                         ))
                         print(f"[LocalKnowledge] JSON: {rel_path}")
                 except Exception as e:
@@ -122,10 +157,15 @@ def load_local_knowledge(instance_id: str) -> List[Document]:
                         content = f.read()
                     if len(content.strip()) < 20:
                         continue  # ignora arquivos vazios/inúteis
+
+                    # Identifica se é financeiro
+                    palavras_fin = ["finan", "razao", "balan", "extrato", "recibo", "nota", "despesa", "receita", "custo", "pagamento"]
+                    is_financial = any(p in filename.lower() for p in palavras_fin)
+                    doc_type = "memoria_financeira" if ("financial_memories" in root or is_financial) else "conhecimento_local"
+
                     docs.append(Document(
                         page_content=content,
-                        metadata={"source": rel_path, "id": f"local_{rel_path}",
-                                  "type": "memoria_financeira" if "financial_memories" in root else "conhecimento_local"}
+                        metadata={"source": rel_path, "id": f"local_{rel_path}", "type": doc_type}
                     ))
                     print(f"[LocalKnowledge] MD: {rel_path} ({len(content):,} chars)")
                 except Exception as e:

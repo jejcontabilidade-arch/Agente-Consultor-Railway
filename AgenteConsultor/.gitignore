@@ -1,0 +1,8 @@
+.env
+credentials.json
+panel_jwt_secret.key
+ngrok.yml
+*.db
+logs/
+__pycache__/
+*.pyc

@@ -881,8 +881,17 @@ def load_single_local_file(filepath: str, file_name: str, mime: str, instance_id
         print(f"  OK {file_name} ({len(content)} chars, {elapsed_ms}ms)")
         _log_arquivo(file_name, "ok", len(content), elapsed_ms)
         from langchain.schema import Document
-        import hashlib
-        unique_id = hashlib.md5(f"{file_name}{time.time()}".encode()).hexdigest()[:16]
+        from src.rag import get_vector_store_path
+        import os
+        
+        # Gera o mesmo ID e SOURCE que o load_local_knowledge usará
+        vs_path = get_vector_store_path(instance_id)
+        if filepath.startswith(vs_path):
+            rel_path = os.path.relpath(filepath, vs_path)
+        else:
+            rel_path = os.path.join("uploads", file_name)
+            
+        unique_id = f"local_{rel_path}"
         
         # Identifica se é financeiro para ser protegido contra compressão extrema pelo RAG
         palavras_fin = ["finan", "razao", "balan", "extrato", "recibo", "nota", "despesa", "receita", "custo", "pagamento"]
@@ -892,7 +901,7 @@ def load_single_local_file(filepath: str, file_name: str, mime: str, instance_id
         return Document(
             page_content=content,
             metadata={
-                "source": file_name,
+                "source": rel_path,
                 "id": unique_id,
                 "type": doc_type,
                 "mimeType": mime,

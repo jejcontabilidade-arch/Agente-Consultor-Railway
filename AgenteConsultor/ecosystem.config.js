@@ -15,14 +15,6 @@ module.exports = {
       env: {
         NODE_ENV: "production",
       }
-    },
-    {
-      name: "jota-rq-worker",
-      script: "src/worker.py",
-      interpreter: "./venv/Scripts/pythonw.exe",
-      env: {
-        NODE_ENV: "production",
-      }
     }
   ]
 };

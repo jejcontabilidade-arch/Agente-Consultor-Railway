@@ -136,17 +136,9 @@ async def whatsapp_webhook(instance_id: str, request: Request, background_tasks:
                 elif not msg_content:
                     logger.warning(f"[Webhook] Conteudo vazio de {push_name} — descartada")
                 else:
-                    logger.info(f"[Webhook] Despachando para fila RQ: instancia {instance_id}: {push_name} | tipos={msg_types}")
-                    
-                    try:
-                        from src.queue_manager import message_queue
-                        from src.worker import process_message_task
-                        message_queue.enqueue(process_message_task, instance_id, msg_to_process)
-                    except Exception as q_err:
-                        logger.error(f"Erro ao despachar para a fila RQ: {q_err}")
-                        # Fallback to local background tasks se Redis nao estiver configurado
-                        from src.bot import process_incoming_message
-                        background_tasks.add_task(process_incoming_message, instance_id, msg_to_process)
+                    logger.info(f"[Webhook] Despachando para fila BackgroundTasks: instancia {instance_id}: {push_name} | tipos={msg_types}")
+                    from src.bot import process_incoming_message
+                    background_tasks.add_task(process_incoming_message, instance_id, msg_to_process)
             else:
                 logger.warning(f"[Webhook] payload_data nao e dict: {type(payload_data)} — ignorado")
         

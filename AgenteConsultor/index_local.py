@@ -100,20 +100,37 @@ def _doc_para_texto(path: str, rel: str, ext: str) -> str | None:
         if ext == ".json":
             data = json.loads(content)
 
-            # FAQ financeiro: expande para P&R legíveis
-            if isinstance(data, dict) and "perguntas_e_respostas" in data:
-                linhas = [f"# {data.get('descricao', 'FAQ Financeiro')}"]
-                for campo, valor in data.items():
-                    if campo == "perguntas_e_respostas":
-                        linhas.append("\n## Perguntas e Respostas")
-                        for qa in valor:
-                            linhas.append(f"P: {qa['pergunta']}")
-                            linhas.append(f"R: {qa['resposta']}\n")
-                    elif isinstance(valor, dict):
-                        linhas.append(f"\n## {campo.replace('_',' ').title()}")
-                        for k, v in valor.items():
-                            linhas.append(f"{k.replace('_',' ')}: {v}")
-                return "\n".join(linhas)
+            # Buscar contexto de data/periodo
+            periodo = ""
+            if isinstance(data, dict):
+                if "metadata" in data and "period" in data["metadata"]:
+                    periodo = data["metadata"]["period"]
+                elif "contexto" in data and "periodo_referencia" in data["contexto"]:
+                    periodo = data["contexto"]["periodo_referencia"]
+
+            prefix = f"({periodo}) " if periodo else ""
+            linhas = [f"DADOS LOCAIS DO ARQUIVO: {rel}"]
+            
+            if isinstance(data, dict):
+                has_qa = False
+                for qa_key in ["rag_questions", "perguntas_e_respostas", "perguntas_e_respostas_financeiras"]:
+                    if qa_key in data and isinstance(data[qa_key], list):
+                        has_qa = True
+                        linhas.append(f"\n## PERGUNTAS E RESPOSTAS {prefix}\n")
+                        for qa in data[qa_key]:
+                            q = qa.get("q", qa.get("pergunta", ""))
+                            a = qa.get("a", qa.get("resposta", ""))
+                            linhas.append(f"P: {prefix}{q}\nR: {a}\n")
+
+                if has_qa:
+                    # Inclui resumos se existirem para reforçar buscas que não estão no QA
+                    if "summary" in data:
+                        linhas.append(f"\n## RESUMO ({periodo})\n{json.dumps(data['summary'], indent=2, ensure_ascii=False)}")
+                    if "revenues" in data:
+                        linhas.append(f"\n## RECEITAS ({periodo})\n{json.dumps(data['revenues'], indent=2, ensure_ascii=False)}")
+                    if "expenses" in data:
+                        linhas.append(f"\n## DESPESAS ({periodo})\n{json.dumps(data['expenses'], indent=2, ensure_ascii=False)}")
+                    return "\n".join(linhas)
 
             # JSON genérico
             return f"DADOS: {rel}\n{json.dumps(data, indent=2, ensure_ascii=False)}"

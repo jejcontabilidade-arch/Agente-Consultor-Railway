@@ -104,10 +104,14 @@ Processo pelo start.bat:
 
 👉 start.bat   ou pelo terminal: .\start.bat
 
-
 pm2 restart all
 pm2 status
 pm2 logs
+pm2 stop all
+pm2 start all
+pm2 save
+pm2 delete all
+
 
 
 Ao executar este arquivo, ele ativará o PM2 e iniciará três serviços em background de forma silenciosa e resiliente (ou seja, se um deles cair, o PM2 religa automaticamente):
