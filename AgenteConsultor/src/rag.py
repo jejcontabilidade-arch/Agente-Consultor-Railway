@@ -230,21 +230,15 @@ def _split_em_chunks(docs: List[Document]) -> List[Document]:
 
 
 def _get_embeddings():
-    """Retorna o mesmo modelo de embeddings usado no build_brain (HuggingFace, 768 dims).
-    Fallback para OpenAI apenas se HuggingFace não estiver instalado.
-    IMPORTANTE: deve ser sempre o mesmo modelo usado para gravar o índice.
+    """Usa a API da OpenAI para embeddings, liberando ~500MB de RAM do servidor.
+    Utiliza text-embedding-3-small forçado em 768 dimensões para compatibilidade com o Pinecone.
     """
-    try:
-        from langchain_community.embeddings import HuggingFaceEmbeddings
-        return HuggingFaceEmbeddings(
-            model_name="sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
-            model_kwargs={"device": "cpu"},
-            encode_kwargs={"normalize_embeddings": True},
-        )
-    except Exception as e:
-        print(f"[Embeddings] HuggingFace falhou ({e}). Fallback para OpenAI.")
-        from langchain_openai import OpenAIEmbeddings
-        return OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
+    from langchain_openai import OpenAIEmbeddings
+    return OpenAIEmbeddings(
+        model="text-embedding-3-small",
+        dimensions=768,
+        openai_api_key=OPENAI_API_KEY
+    )
 
 
 def _carregar_vectorstore(instance_id: str):
