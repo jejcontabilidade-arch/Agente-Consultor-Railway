@@ -64,6 +64,15 @@ class MessageModel(Base):
         Index('idx_instance_user_time', 'instance_id', 'user_id', 'timestamp'),
     )
 
+class PanelUserModel(Base):
+    __tablename__ = "panel_users"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    username = Column(String, unique=True, nullable=False, index=True)
+    hashed_password = Column(String, nullable=False)
+    role = Column(String, nullable=False, default='guest')
+    created_at = Column(DateTime, default=datetime.utcnow)
+
 def init_db_core():
     """Cria todas as tabelas no PostgreSQL (se não existirem)."""
     try:

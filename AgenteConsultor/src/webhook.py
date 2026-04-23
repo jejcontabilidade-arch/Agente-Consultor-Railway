@@ -15,6 +15,8 @@ app.include_router(dashboard_router)
 async def configure_startup():
     from src.database import init_db
     from src.instances_db import init_instances_db
+    from src.db_core import init_db_core
+    from src.auth.auth_manager import init_db as init_auth_db
     from src.rag import get_qa_chain
     from src.bot import whatsapp_client
     from src.utils.config_manager import config_manager
@@ -22,6 +24,8 @@ async def configure_startup():
 
     logger.info("Iniciando JOTA Agente Consultor...")
     
+    init_db_core() # Cria as tabelas do PostgreSQL primeiro
+    init_auth_db() # Insere o mestre default se não existir
     init_db()
     init_instances_db()
 
