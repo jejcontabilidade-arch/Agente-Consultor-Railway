@@ -623,11 +623,10 @@ async def whatsapp_connect(request: Request):
     """Conecta a instância atual ou recupera o QR Code do provedor Node (Baileys)."""
     require_auth(request)
     instance_id = request.headers.get("X-Instance-ID", "1")
-    import httpx
+    whatsapp_client = _make_whatsapp_client()
     try:
-        async with httpx.AsyncClient() as client:
-            resp = await client.get(f"http://localhost:8080/instance/connect/{instance_id}", timeout=15.0)
-            return resp.json()
+        resp = await whatsapp_client.get_connect_data(instance_id)
+        return resp
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erro ao contatar Node WhatsApp Manager: {str(e)}")
 
@@ -636,10 +635,9 @@ async def whatsapp_disconnect(request: Request):
     """Desconecta a instância ativa do provedor Node (Baileys)."""
     require_auth(request)
     instance_id = request.headers.get("X-Instance-ID", "1")
-    import httpx
+    whatsapp_client = _make_whatsapp_client()
     try:
-        async with httpx.AsyncClient() as client:
-            resp = await client.post(f"http://localhost:8080/instance/logout/{instance_id}", timeout=10.0)
+        resp = await whatsapp_client.logout(instance_id)
             
             # Atualiza banco de dados
             try:
