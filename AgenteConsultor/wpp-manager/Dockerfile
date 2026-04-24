@@ -1,4 +1,4 @@
-FROM node:18-slim
+FROM node:20-slim
 
 # Instala dependências do sistema que o Baileys pode precisar (ex: para canvas/qrcode se usado nativamente)
 RUN apt-get update && apt-get install -y \
