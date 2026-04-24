@@ -638,15 +638,15 @@ async def whatsapp_disconnect(request: Request):
     whatsapp_client = _make_whatsapp_client()
     try:
         resp = await whatsapp_client.logout(instance_id)
+        
+        # Atualiza banco de dados
+        try:
+            from src.instances_db import update_instance
+            update_instance(instance_id, {"whatsapp_status": "disconnected"})
+        except:
+            pass
             
-            # Atualiza banco de dados
-            try:
-                from src.instances_db import update_instance
-                update_instance(instance_id, {"whatsapp_status": "disconnected"})
-            except:
-                pass
-                
-            return resp.json()
+        return resp
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erro ao contatar Node WhatsApp Manager: {str(e)}")
 
