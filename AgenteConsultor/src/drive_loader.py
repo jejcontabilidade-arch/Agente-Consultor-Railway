@@ -52,6 +52,20 @@ from src.config import (
 
 # ── Helpers de config em runtime (bug fix crítico) ────────────────────────────
 
+def _get_google_credentials():
+    scopes = ["https://www.googleapis.com/auth/drive.readonly"]
+    json_str = os.environ.get("GOOGLE_CREDENTIALS_JSON")
+    if json_str:
+        try:
+            creds_info = json.loads(json_str)
+            return service_account.Credentials.from_service_account_info(creds_info, scopes=scopes)
+        except Exception as e:
+            print(f"[Drive Loader] Erro ao parsear GOOGLE_CREDENTIALS_JSON: {e}")
+            raise ValueError(f"Erro no formato do GOOGLE_CREDENTIALS_JSON: {e}")
+    if os.path.exists(GOOGLE_CREDENTIALS_PATH):
+        return service_account.Credentials.from_service_account_file(GOOGLE_CREDENTIALS_PATH, scopes=scopes)
+    raise FileNotFoundError(f"Credenciais não encontradas. Configure a variável GOOGLE_CREDENTIALS_JSON ou crie o arquivo {GOOGLE_CREDENTIALS_PATH}")
+
 def _get_instance_drive_config(instance_id: str) -> dict:
     from src.rag import get_vector_store_path
     cfg_path = os.path.join(get_vector_store_path(instance_id), "drive_config.json")
@@ -720,14 +734,8 @@ def load_single_file_from_drive(file_id: str, instance_id: str = "1", progress_c
         print("[SingleFile] ID inválido ou vazio.")
         return None
 
-    if not os.path.exists(GOOGLE_CREDENTIALS_PATH):
-        raise FileNotFoundError(f"Credenciais não encontradas em: {GOOGLE_CREDENTIALS_PATH}")
-
     try:
-        creds = service_account.Credentials.from_service_account_file(
-            GOOGLE_CREDENTIALS_PATH,
-            scopes=["https://www.googleapis.com/auth/drive.readonly"],
-        )
+        creds = _get_google_credentials()
         service = build("drive", "v3", credentials=creds)
     except Exception as e:
         print(f"[SingleFile] Erro ao conectar ao Drive: {e}")
@@ -932,8 +940,7 @@ def load_documents_from_drive(instance_id: str = "default") -> List[Document]:
         print("[Drive] Nenhuma pasta ou arquivo Drive configurado. Usando apenas conteúdo local.")
         return []
 
-    if not os.path.exists(GOOGLE_CREDENTIALS_PATH):
-        raise FileNotFoundError(f"Credenciais não encontradas em: {GOOGLE_CREDENTIALS_PATH}")
+    # Remove verificação de existẽncia do GOOGLE_CREDENTIALS_PATH pois agora aceitamos GOOGLE_CREDENTIALS_JSON
 
     # M1: Workers adaptativos baseados na RAM disponivel
     if _HAS_PSUTIL:
@@ -958,10 +965,7 @@ def load_documents_from_drive(instance_id: str = "default") -> List[Document]:
         _logs_arquivos.clear()
 
     try:
-        creds = service_account.Credentials.from_service_account_file(
-            GOOGLE_CREDENTIALS_PATH,
-            scopes=["https://www.googleapis.com/auth/drive.readonly"],
-        )
+        creds = _get_google_credentials()
         service = build("drive", "v3", credentials=creds)
     except Exception as e:
         print(f"Erro ao conectar ao Drive: {e}")
