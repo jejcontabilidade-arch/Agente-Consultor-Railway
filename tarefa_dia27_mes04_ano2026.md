@@ -6,6 +6,7 @@
 - [x] Testar ingestão isolada via Link do Google Drive (Anti-OOM).
 - [x] Testar recuperação de conhecimento do novo arquivo via WhatsApp.
 - [x] Testar rotina de aprendizagem interativa via WhatsApp (`/aprender`).
+- [ ] Testar ingestão de arquivos via Upload Direto no Dashboard.
 
 ## Implementação
 **Demanda:** O usuário solicitou o teste do processo de "Aprender via Link do Drive", utilizando o link de compartilhamento de um PDF pesado que anteriormente causava estouro de memória (OOM).
@@ -46,7 +47,7 @@ A implementação anterior do filtro Antispam estava bloqueando todos os remeten
 
 ---
 
-## 📱 Teste de Integração: Aprendizagem Interativa (/aprender)
+##  Teste de Integração: Aprendizagem Interativa (/aprender)
 **Demanda:** O usuário está validando a esteira de injeção de conhecimento manual e interativo. O fluxo a ser testado é:
 1. Enviar o comando `/aprender` via WhatsApp.
 2. Fornecer a senha de administrador (Validar segurança).
@@ -57,3 +58,16 @@ A implementação anterior do filtro Antispam estava bloqueando todos os remeten
 **Teste Concluído com Sucesso!** O Agente processou corretamente o comando `/aprender`, validou a senha de administrador (bloqueando intrusos) e enfileirou o texto fornecido para indexação automática. Em poucos segundos, o conteúdo tornou-se recuperável nas respostas gerais. O sistema de injeção direta de conhecimento via chat provou ser seguro e funcional no ambiente de produção.
 
 **Check final:** Tarefa encerrada e sistema plenamente homologado nas três frentes: PDF, Dashboard e WhatsApp Interativo! 🎉
+
+---
+
+## 💻 Teste de Integração: Upload Direto no Dashboard
+**Demanda:** O usuário iniciou o teste da funcionalidade de Upload de Arquivos Locais (PDF, TXT, etc.) diretamente pelo painel Web (Dashboard FastAPI) para dentro do cérebro do Agente.
+O fluxo a ser testado é:
+1. Acessar o Dashboard no navegador.
+2. Usar o formulário de envio de arquivos múltiplos para subir um documento.
+3. Verificar se o sistema aciona o `drive_loader`/`document_processor` corretamente.
+4. Validar se o arquivo é fatiado (chunking) sem estourar o limite de tokens da OpenAI e enviado ao Pinecone.
+
+**Status atual:** 
+*(Aguardando o usuário realizar o upload pelo Dashboard no ambiente do Railway e informar o resultado)*
