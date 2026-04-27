@@ -56,8 +56,8 @@ async def process_incoming_message(instance_id: str, data: dict):
     if not remote_jid:
         return
 
-    # --- FILTRO ANTISPAM 1: Remetentes (Canais, Broadcasts, Dispositivos Linkados) ---
-    if "@broadcast" in remote_jid or "@newsletter" in remote_jid or "@lid" in remote_jid or remote_jid == "status@broadcast":
+    # --- FILTRO ANTISPAM 1: Remetentes (Canais, Broadcasts) ---
+    if "@broadcast" in remote_jid or "@newsletter" in remote_jid or remote_jid == "status@broadcast":
         logger.info(f"Filtro Antispam: Ignorando mensagem em massa de {remote_jid}")
         return
 

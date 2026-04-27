@@ -27,5 +27,12 @@ O sistema agora está oficialmente blindado contra arquivos gigantes e erros de 
 ## 📱 Teste de Integração: WhatsApp RAG
 **Demanda:** Após o sucesso da indexação dos 1.154 blocos do arquivo pesado, o usuário iniciou o teste final na ponta do cliente: fazer perguntas no WhatsApp para validar se o Agente JOTA consegue buscar as informações lá no Pinecone e formular a resposta correta.
 
+**Troubleshooting (Fogo Amigo):**
+Durante o teste de envio de mensagens no WhatsApp, o usuário não obteve resposta por mais de 2 minutos. Ao analisar os logs do Railway, identificamos o problema:
+`Filtro Antispam: Ignorando mensagem em massa de 69668748431583@lid`
+A implementação anterior do filtro Antispam estava bloqueando todos os remetentes com o sufixo `@lid`. Porém, esse sufixo é frequentemente usado pelo WhatsApp Desktop (Dispositivos Linkados) ou pela própria API em algumas instâncias de conexão. O bot estava ignorando as mensagens válidas do próprio usuário achando que era *spam*!
+
+**Correção:** Editei o arquivo `src/bot.py` (linha 60) e removi a string `"@lid"` da lista de bloqueios do Antispam. Agora as mensagens passarão normalmente pelo webhook e chegarão ao RAG.
+
 **Status atual:** 
-*(Aguardando o usuário realizar perguntas pertinentes ao PDF "BURITIS - 02.2026.pdf" no WhatsApp e reportar o resultado aqui para darmos o check final)*
+*(Aguardando o usuário testar novamente no WhatsApp após o novo deploy com a correção do Antispam)*
