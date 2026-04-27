@@ -56,6 +56,11 @@ async def process_incoming_message(instance_id: str, data: dict):
     if not remote_jid:
         return
 
+    # --- FILTRO ANTISPAM 1: Remetentes (Canais, Broadcasts, Dispositivos Linkados) ---
+    if "@broadcast" in remote_jid or "@newsletter" in remote_jid or "@lid" in remote_jid or remote_jid == "status@broadcast":
+        logger.info(f"Filtro Antispam: Ignorando mensagem em massa de {remote_jid}")
+        return
+
     message_id = data.get("key", {}).get("id", "")
     user_id = remote_jid.split("@")[0]
     push_name_full = data.get("pushName", "Usuário")
@@ -75,6 +80,18 @@ async def process_incoming_message(instance_id: str, data: dict):
         # 1. Texto
         if "conversation" in message or "extendedTextMessage" in message:
             user_query = message.get("conversation") or message.get("extendedTextMessage", {}).get("text", "")
+            
+            # --- FILTRO ANTISPAM 2: Palavras-Chave Promocionais ---
+            query_lower = user_query.lower()
+            spam_keywords = [
+                "promo relâmpago", "só até domingo", "só hoje", "black friday", 
+                "oferta imperdível", "clique no link abaixo", "promoção especial", 
+                "desconto exclusivo", "últimas horas", "não perca essa chance"
+            ]
+            if any(kw in query_lower for kw in spam_keywords):
+                logger.info(f"Filtro Antispam: Ignorando propaganda de {push_name}: '{user_query[:50]}...'")
+                return
+            
             logger.info(f"Texto: '{user_query[:80]}'")
             
             # --- Controle de estado interativo (/aprender) ---
