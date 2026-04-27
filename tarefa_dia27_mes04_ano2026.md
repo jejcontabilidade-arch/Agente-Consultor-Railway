@@ -5,6 +5,7 @@
 - [x] Adicionar Regra de GitHub na Skill.
 - [x] Testar ingestão isolada via Link do Google Drive (Anti-OOM).
 - [x] Testar recuperação de conhecimento do novo arquivo via WhatsApp.
+- [ ] Testar rotina de aprendizagem interativa via WhatsApp (`/aprender`).
 
 ## Implementação
 **Demanda:** O usuário solicitou o teste do processo de "Aprender via Link do Drive", utilizando o link de compartilhamento de um PDF pesado que anteriormente causava estouro de memória (OOM).
@@ -42,3 +43,15 @@ A implementação anterior do filtro Antispam estava bloqueando todos os remeten
 4. Recuperação correta pelo `bot.py` filtrando corretamente o contato (`@lid`) sem marcar como Spam.
 
 **Check final:** Tarefa encerrada. 🎉
+
+---
+
+## 📱 Teste de Integração: Aprendizagem Interativa (/aprender)
+**Demanda:** O usuário está validando a esteira de injeção de conhecimento manual e interativo. O fluxo a ser testado é:
+1. Enviar o comando `/aprender` via WhatsApp.
+2. Fornecer a senha de administrador (Validar segurança).
+3. Enviar o bloco de texto para o bot.
+4. O bot deve salvar a "Memória Financeira/Texto Local" e jogar no Pinecone automaticamente.
+
+**Status atual:** 
+*(Aguardando o resultado do teste do usuário no ambiente de produção do Railway)*
