@@ -1263,11 +1263,26 @@ PROMPT_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "Prompt")
 @router.get("/api/prompts")
 async def get_prompts(request: Request):
     require_auth(request)
+    instance_id = request.headers.get("x-instance-id", "default")
+    
+    from src.prompt_builder import _get_prompt_dir
+    import shutil
+    
+    prompt_dir = _get_prompt_dir(instance_id)
+    
+    # Se a pasta de destino estiver vazia e for diferente da base, copia os prompts padrões para lá
+    if os.path.isdir(prompt_dir) and prompt_dir != PROMPT_DIR:
+        if not os.listdir(prompt_dir):
+            if os.path.isdir(PROMPT_DIR):
+                for fname in os.listdir(PROMPT_DIR):
+                    if fname.endswith((".md", ".txt")):
+                        shutil.copy2(os.path.join(PROMPT_DIR, fname), os.path.join(prompt_dir, fname))
+
     prompts = {}
-    if os.path.isdir(PROMPT_DIR):
-        for fname in os.listdir(PROMPT_DIR):
+    if os.path.isdir(prompt_dir):
+        for fname in os.listdir(prompt_dir):
             if fname.endswith((".md", ".txt")):
-                fpath = os.path.join(PROMPT_DIR, fname)
+                fpath = os.path.join(prompt_dir, fname)
                 with open(fpath, "r", encoding="utf-8") as f:
                     prompts[fname] = f.read()
     return {"prompts": prompts}
@@ -1276,13 +1291,22 @@ async def get_prompts(request: Request):
 @router.post("/api/prompts/{filename}")
 async def save_prompt(filename: str, request: Request):
     require_auth(request)
+    instance_id = request.headers.get("x-instance-id", "default")
+    
     data = await request.json()
     content = data.get("content", "")
     if ".." in filename or not filename.endswith((".md", ".txt")):
         raise HTTPException(status_code=400, detail="Arquivo inválido.")
-    fpath = os.path.join(PROMPT_DIR, filename)
+        
+    from src.prompt_builder import _get_prompt_dir, invalidate_prompt_cache
+    prompt_dir = _get_prompt_dir(instance_id)
+    os.makedirs(prompt_dir, exist_ok=True)
+    
+    fpath = os.path.join(prompt_dir, filename)
     with open(fpath, "w", encoding="utf-8") as f:
         f.write(content)
+        
+    invalidate_prompt_cache()
     return {"success": True}
 
 
