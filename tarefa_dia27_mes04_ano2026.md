@@ -3,7 +3,8 @@
 ## 🎯 Tasks
 - [x] Aplicar Metodologia "Willian Trabalhando".
 - [x] Adicionar Regra de GitHub na Skill.
-- [ ] Testar ingestão isolada via Link do Google Drive (Anti-OOM).
+- [x] Testar ingestão isolada via Link do Google Drive (Anti-OOM).
+- [ ] Testar recuperação de conhecimento do novo arquivo via WhatsApp.
 
 ## 🛠️ Implementação
 **Demanda:** O usuário solicitou o teste do processo de "Aprender via Link do Drive", utilizando o link de compartilhamento de um PDF pesado que anteriormente causava estouro de memória (OOM).
@@ -17,4 +18,14 @@
 **Correção Aplicada:** No arquivo `src/rag.py` (linha 237), adicionei o parâmetro explícito `chunk_size=100` na classe `OpenAIEmbeddings`. Isso garante que o sistema quebre o envio para a OpenAI em lotes menores, evitando o estouro de requisição máxima da API e mantendo a estabilidade.
 
 ## 🚀 Works
-*(Aguardando o Teste 3 do usuário no ambiente de produção do Railway após o novo deploy)*
+**Teste 3 (Sucesso Absoluto):** O usuário acionou o botão de puxar dados. O arquivo de `53.3 MB` foi baixado e pesado corretamente no disco, ativando o *Escudo Anti-OOM*. O texto foi extraído via via modo de baixo-consumo e dividido em **1.154 chunks**. Esses chunks foram enfileirados em lotes de 100 e enviados para a OpenAI sem estourar o limite de *rate limit*. Todos os 1.154 chunks foram indexados com sucesso no banco de dados vetorial do Pinecone (comprovado pela notificação verde no Dashboard do usuário).
+
+O sistema agora está oficialmente blindado contra arquivos gigantes e erros de limite de tokens!
+
+---
+
+## 📱 Teste de Integração: WhatsApp RAG
+**Demanda:** Após o sucesso da indexação dos 1.154 blocos do arquivo pesado, o usuário iniciou o teste final na ponta do cliente: fazer perguntas no WhatsApp para validar se o Agente JOTA consegue buscar as informações lá no Pinecone e formular a resposta correta.
+
+**Status atual:** 
+*(Aguardando o usuário realizar perguntas pertinentes ao PDF "BURITIS - 02.2026.pdf" no WhatsApp e reportar o resultado aqui para darmos o check final)*
