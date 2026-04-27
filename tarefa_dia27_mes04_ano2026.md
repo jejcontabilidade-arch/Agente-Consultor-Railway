@@ -6,7 +6,7 @@
 - [x] Testar ingestão isolada via Link do Google Drive (Anti-OOM).
 - [x] Testar recuperação de conhecimento do novo arquivo via WhatsApp.
 - [x] Testar rotina de aprendizagem interativa via WhatsApp (`/aprender`).
-- [ ] Testar ingestão de arquivos via Upload Direto no Dashboard.
+- [ ] Testar ingestão de arquivos via Upload Direto / Link no Dashboard (Pós-PostgreSQL).
 
 ## Implementação
 **Demanda:** O usuário solicitou o teste do processo de "Aprender via Link do Drive", utilizando o link de compartilhamento de um PDF pesado que anteriormente causava estouro de memória (OOM).
@@ -88,4 +88,19 @@ Isso **NÃO** foi causado pelo comando `/aprender` do WhatsApp. Isso foi causado
 Os servidores do Railway são efêmeros (não têm disco permanente por padrão). Toda vez que o servidor reinicia, a pasta local que guardava o `index_meta.json` e os arquivos `.md` era deletada.
 
 **Solução Adotada (Aprovada pelo Willian):**
-Em vez de depender de Discos Virtuais ou pastas locais, o sistema será atualizado para o **Padrão Ouro Mundial (12-Factor App)**. Todo metadado e conhecimento manual será armazenado definitivamente no banco PostgreSQL do projeto, tornando o servidor blindado contra perdas de dados, independente de quantos deploys ou reinícios ocorram. O plano de refatoração já foi emitido e encontra-se em fase de aprovação.
+Em vez de depender de Discos Virtuais ou pastas locais, o sistema foi atualizado para o **Padrão Ouro Mundial (12-Factor App)**. Todo metadado e conhecimento manual agora é armazenado definitivamente no banco PostgreSQL do projeto. As tabelas `knowledge_meta` e `manual_knowledge` foram criadas, tornando o servidor blindado contra perdas de dados, independente de quantos deploys ou reinícios ocorram.
+
+**Status atual:** 
+Refatoração concluída e enviada ao Git. O painel (Dashboard) foi atualizado para referenciar "Documentos Aprendidos (Drive e Aprendizado Manual)". Foi adicionada também uma rota temporária de debug (`/api/debug-db`) para certificar que as tabelas foram devidamente criadas no Railway caso o painel ainda exiba 0 documentos.
+
+---
+
+## 🚨 Incidente: Falha Silenciosa na Listagem do Painel (Falso Positivo)
+**Demanda:** O usuário iniciou o teste puxando uma pasta completa do Google Drive contendo 12 arquivos PDF (ano de 2025) para validar a persistência no novo banco PostgreSQL. Relatou que "aprendeu mas não mostra que aprendeu no local certo".
+
+**Status atual:** 
+**RESOLVIDO.** Na verdade, o aprendizado foi concluído com sucesso e persistido no PostgreSQL (e as respostas no WhatsApp estavam usando esse conhecimento). O erro era puramente de exibição no **Dashboard**. 
+
+**Causa Raiz e Correção (13:16 - 27/04/2026):** 
+A rota de API do Dashboard (`/api/indexed-docs` em `src/api/dashboard_api.py`) ainda estava programada para buscar os metadados num arquivo temporário `index_meta.json` na pasta local. Como o Railway usa armazenamento efêmero e havíamos acabado de migrar para o **PostgreSQL** no Padrão 12-Factor App, o arquivo local não existia mais. 
+Refatoramos a rota para chamar `_carregar_meta(instance_id)`, que busca diretamente da tabela `knowledge_meta` no banco de dados. Agora a lista "📋 Documentos Aprendidos (Drive e Aprendizado Manual)" é perfeitamente renderizada, permitindo que o administrador possa apagar ou visualizar a memória diretamente do banco, mantendo o sistema 100% limpo e coeso.

@@ -373,19 +373,12 @@ async def get_logs(request: Request):
 async def get_indexed_docs(request: Request):
     require_auth(request)
     instance_id = request.headers.get("x-instance-id", "default")
-    from src.rag import get_vector_store_path, INDEX_META_FILENAME
-    import json
-    import os
+    from src.rag import _carregar_meta
     
-    path = os.path.join(get_vector_store_path(instance_id), INDEX_META_FILENAME)
-    if not os.path.exists(path):
-        return {"docs": []}
-        
     try:
-        with open(path, "r", encoding="utf-8") as f:
-            meta = json.load(f)
-            files = [{"id": fid, "source": d.get("source", "Desconhecido"), "time": d.get("modifiedTime", "N/A")} for fid, d in meta.items()]
-            return {"docs": files}
+        meta = _carregar_meta(instance_id)
+        files = [{"id": fid, "source": d.get("source", "Desconhecido"), "time": d.get("modifiedTime", "N/A")} for fid, d in meta.items()]
+        return {"docs": files}
     except Exception as e:
         return {"docs": [], "error": str(e)}
 
