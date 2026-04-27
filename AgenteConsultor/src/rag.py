@@ -237,7 +237,8 @@ def _get_embeddings():
     return OpenAIEmbeddings(
         model="text-embedding-3-small",
         dimensions=768,
-        openai_api_key=OPENAI_API_KEY
+        openai_api_key=OPENAI_API_KEY,
+        chunk_size=100
     )
 
 
