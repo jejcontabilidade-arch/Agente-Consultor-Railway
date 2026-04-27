@@ -798,14 +798,9 @@ async def index_status(request: Request):
     instance_id = request.headers.get("x-instance-id", "default")
     doc_count = 0
     try:
-        import json
-        from src.rag import get_vector_store_path
-        from src.config import INDEX_META_FILENAME
-        meta_path = os.path.join(get_vector_store_path(instance_id), INDEX_META_FILENAME)
-        if os.path.exists(meta_path):
-            with open(meta_path, "r", encoding="utf-8") as f:
-                meta = json.load(f)
-            doc_count = len(meta)
+        from src.rag import _carregar_meta
+        meta = _carregar_meta(instance_id)
+        doc_count = len(meta)
     except Exception:
         pass
     status = _get_status(_reindex_status, instance_id)
