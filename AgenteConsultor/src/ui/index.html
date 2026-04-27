@@ -1615,8 +1615,17 @@
                     <h1>Prompt & IA</h1>
                     <p>Edite o comportamento e personalidade do bot diretamente pelo painel.</p>
                 </div>
+                
+                <div style="display:flex; gap:10px; margin-bottom:15px;">
+                    <button class="btn btn-save" id="btn-scope-global" onclick="setPromptScope('global')">🌐 Templates Globais</button>
+                    <button class="btn btn-ghost" id="btn-scope-instance" onclick="setPromptScope('instance')">👤 Prompts Específicos (Instância)</button>
+                </div>
+
                 <div class="card">
-                    <h3>💡 Arquivos de Prompt</h3>
+                    <h3 id="prompt-card-title">💡 Arquivos de Prompt (Global)</h3>
+                    <p id="prompt-card-desc" style="color:var(--muted); font-size:0.85rem; margin-bottom:15px;">
+                        Estes arquivos servem como base genérica para as instâncias que não possuírem prompts customizados.
+                    </p>
                     <div class="prompt-tabs" id="prompt-tabs"></div>
                     <div class="form-field">
                         <textarea id="prompt-editor" placeholder="Carregando prompts…"></textarea>
@@ -2470,36 +2479,76 @@
         // ══════════════════════════════════════
         //  PROMPTS
         // ══════════════════════════════════════
+        let _promptScope = 'global';
+        let _promptData = { global: {}, instance: {} };
+
+        function setPromptScope(scope) {
+            _promptScope = scope;
+            document.getElementById('btn-scope-global').className = scope === 'global' ? 'btn btn-save' : 'btn btn-ghost';
+            document.getElementById('btn-scope-instance').className = scope === 'instance' ? 'btn btn-save' : 'btn btn-ghost';
+            
+            document.getElementById('prompt-card-title').innerHTML = scope === 'global' ? '💡 Templates Globais (Base)' : '💡 Prompts Específicos da Instância';
+            document.getElementById('prompt-card-desc').innerHTML = scope === 'global' ? 
+                'Estes arquivos servem como molde base. Qualquer nova instância usará estes textos caso não seja customizada.' : 
+                'Se você salvar um arquivo aqui, ele vai substituir o Global apenas para a instância selecionada. Deixe vazio para usar o Global.';
+            
+            renderPromptTabs();
+        }
+
         async function loadPrompts() {
             const res = await api('GET', '/api/prompts');
             if (!res || !res.ok) return;
-            const { prompts } = await res.json();
-            _promptFiles = prompts;
+            const data = await res.json();
+            _promptData = data.prompts; // { global: {...}, instance: {...} }
+            renderPromptTabs();
+        }
+
+        function renderPromptTabs() {
+            const prompts = _promptData[_promptScope] || {};
             const tabsEl = document.getElementById('prompt-tabs');
             tabsEl.innerHTML = '';
-            const files = Object.keys(prompts);
-            if (!files.length) { tabsEl.innerHTML = '<span style="color:var(--muted)">Nenhum arquivo de prompt encontrado.</span>'; return; }
+            
+            const files = Object.keys(_promptData['global']);
+            if (!files.length) { tabsEl.innerHTML = '<span style="color:var(--muted)">Nenhum arquivo encontrado.</span>'; return; }
+            
             files.forEach((f, i) => {
                 const tab = document.createElement('div');
-                tab.className = 'prompt-tab' + (i === 0 ? ' active' : '');
-                tab.textContent = f;
+                tab.className = 'prompt-tab';
+                
+                if (_promptScope === 'instance' && _promptData['instance'][f]) {
+                    tab.innerHTML = f + ' <span style="color:#00ff88;font-size:10px;">(Customizado)</span>';
+                } else {
+                    tab.textContent = f;
+                }
+                
+                if (i === 0) {
+                    tab.classList.add('active');
+                    _activePrompt = f;
+                    document.getElementById('prompt-editor').value = prompts[f] || '';
+                }
+                
                 tab.onclick = () => {
                     document.querySelectorAll('.prompt-tab').forEach(t => t.classList.remove('active'));
                     tab.classList.add('active');
                     _activePrompt = f;
-                    document.getElementById('prompt-editor').value = _promptFiles[f];
+                    document.getElementById('prompt-editor').value = prompts[f] || '';
                 };
                 tabsEl.appendChild(tab);
-                if (i === 0) { _activePrompt = f; document.getElementById('prompt-editor').value = prompts[f]; }
             });
         }
 
         async function savePrompt() {
             if (!_activePrompt) { toast('Selecione um arquivo de prompt.', 'error'); return; }
             const content = document.getElementById('prompt-editor').value;
-            const res = await api('POST', `/api/prompts/${_activePrompt}`, { content });
-            if (res && res.ok) toast('Prompt salvo!', 'success');
-            else toast('Erro ao salvar prompt.', 'error');
+            const res = await api('POST', `/api/prompts/${_promptScope}/${_activePrompt}`, { content });
+            if (res && res.ok) {
+                toast(`Prompt ${_promptScope} salvo!`, 'success');
+                if (!_promptData[_promptScope]) _promptData[_promptScope] = {};
+                _promptData[_promptScope][_activePrompt] = content;
+                renderPromptTabs();
+            } else {
+                toast('Erro ao salvar prompt.', 'error');
+            }
         }
 
         // ══════════════════════════════════════
