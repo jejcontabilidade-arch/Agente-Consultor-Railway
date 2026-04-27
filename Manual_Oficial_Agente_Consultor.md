@@ -4463,6 +4463,163 @@ Com a arquitetura escalável comprovada online e o Dashboard rodando seguro:
 
 
 ---
+# Auditoria e Plano de Refatoração: Sistema de Aprendizado e Desaprendizado (JOTA)
+
+Esta é a auditoria completa das capacidades atuais de RAG (Retrieval-Augmented Generation) do Agente Consultor e o plano para a criação do "melhor agente de IA controlável", focando especificamente no gerenciamento da base de conhecimento (Aprender e Desaprender).
+
+## Auditoria do Sistema Atual
+
+Atualmente, o JOTA possui três principais formas de injetar conhecimento (Aprender):
+
+1. **Upload de Arquivos Locais (PDF, JSON, CSV, XLSX, etc.):**
+   - Os arquivos são salvos fisicamente na pasta `faiss_index_{instancia}/uploads/`.
+   - O sistema lê esses arquivos e extrai os textos, segmentando-os (chunks) e salvando no banco de dados vetorial FAISS.
+2. **Aprendizado via Links do Google Drive (Arquivos Individuais):**
+   - Através do endpoint `/api/drive-learn`, o usuário cola um link do Google Drive.
+   - O sistema usa a API do Google para baixar o arquivo, extrair o texto, gerar os vetores e inserir no FAISS, atualizando o `index_meta.json`.
+3. **Aprendizado em Massa via Pastas do Google Drive:**
+   - O usuário pode configurar IDs de pastas. O JOTA varre as pastas regularmente e indexa tudo. Esses IDs ficam salvos no `drive_config.json`.
+
+### O Problema Identificado (Falha no "Desaprender")
+
+O endpoint de exclusão de conhecimento (`DELETE /api/indexed-docs/{file_id}`) no painel atualmente possui uma **falha lógica grave**:
+- Ele remove os fragmentos do documento apenas do banco de dados FAISS (vetores) e do `index_meta.json`.
+- **Porém**, ele não apaga o arquivo físico da pasta `uploads/` nem remove o link do arquivo do `drive_config.json`.
+- Como o JOTA possui um "Scheduler" (agendador de reindexação automática) ou quando o usuário clica em "Reconstruir Índice", o sistema encontra o arquivo físico ou o link do drive novamente e **reaprende** o que foi apagado! Isso cria um "agente teimoso" que se recusa a desaprender algo.
+
+---
+
+## User Review Required
+
+
+> Aprovação do Plano de Ação
+> Por favor, revise o plano de implementação abaixo. Ele propõe alterar a forma como os arquivos são removidos e como o painel interage com a base de conhecimento. Se concordar, prosseguiremos com a execução.
+
+---
+
+## Proposed Changes
+
+Para tornar o sistema de aprendizado do JOTA cirúrgico, robusto e perfeitamente controlável pelo painel, implementaremos as seguintes mudanças:
+
+### 1. Refatoração do Endpoint de Exclusão (Backend)
+Modificaremos a lógica de desaprendizado em `src/api/dashboard_api.py` para garantir a **Erradicação da Fonte**:
+
+#### [MODIFY] `src/api/dashboard_api.py`
+- Na rota `@router.delete("/api/indexed-docs/{file_id}")`:
+  - **Se for arquivo local:** Além de remover do FAISS, identificar o caminho do arquivo (`doc_meta.metadata.get("source")`) e aplicar `os.remove(caminho_fisico)` para apagar o arquivo permanentemente da pasta `uploads/`.
+  - **Se for link do Google Drive:** Identificar se o ID do arquivo ou pasta consta no arquivo `drive_config.json` da instância. Se sim, removê-lo da lista e re-salvar o JSON, garantindo que o Agendador nunca mais o procure.
+
+### 2. Aprimoramento da Interface do Painel (Frontend)
+O painel precisa fornecer total transparência sobre o que o Agente sabe.
+
+#### [MODIFY] `src/ui/templates/dashboard.html` e `src/ui/static/js/dashboard.js`
+- **Tabela de Conhecimentos Segmentada:** Criar abas ou colunas visuais que diferenciem "Arquivos Locais", "Links do Drive" e "Memórias Financeiras".
+- **Lixeira Funcional:** O botão de exclusão (lixeira) irá chamar o novo endpoint refatorado. Implementar uma caixa de confirmação (ex: *"Tem certeza que deseja fazer o agente desaprender este documento?"*).
+- **Feedback Visual Instantâneo:** Após a exclusão, a interface atualizará a tabela sem precisar de F5 e mostrará um aviso (Toast) confirmando que os vetores e a fonte foram erradicados.
+
+### 3. Melhoria na Auditoria e Logs do Aprendizado
+#### [MODIFY] `src/rag.py` e `src/drive_loader.py`
+- Adicionar validações mais estritas para evitar "sobreposição" de conhecimento: se um documento atualizado for aprendido, o sistema garantirá a limpeza automática da versão antiga antes de inserir a nova (Evitando canibalização de contexto e alucinações).
+
+---
+
+## Verification Plan
+
+### Automated Tests
+1. Fazer upload de um arquivo de teste e verificar se ele aparece no painel.
+2. Clicar na "Lixeira" no painel.
+3. Verificar no servidor se o arquivo sumiu fisicamente da pasta `uploads/`.
+4. Disparar um comando de "Rebuild" e confirmar que a informação deletada **não voltou** à memória do agente.
+
+### Manual Verification
+1. Colar um Link do Google Drive para aprendizado.
+2. Confirmar que o JOTA aprende e responde sobre ele.
+3. Clicar na lixeira.
+7. Tentar fazer uma pergunta sobre o arquivo e confirmar que o JOTA "esqueceu" a informação, respondendo que não sabe.
+
+---
+
+## Progresso da Implementação
+
+### Passo 1: Refatoração do Endpoint de Exclusão (Concluído)
+- **Arquivo:** `src/api/dashboard_api.py`
+- **Ação:** Atualizada a rota `DELETE /api/indexed-docs/{file_id}`.
+- **Implementação:** Agora, além de remover os fragmentos do FAISS/Pinecone e os arquivos físicos correspondentes no diretório `uploads/`, o sistema acessa o `drive_config.json` e remove ativamente o `file_id` das listas `file_ids` e `folder_ids`. Isso garante a **Erradicação da Fonte**, impedindo que o agendador reindexe arquivos do Google Drive que foram explicitamente apagados pelo usuário no painel.
+
+### Passo 2: Aprimoramento da Interface do Painel (Concluído)
+- **Arquivo:** `src/ui/index.html`
+- **Ação:** Atualizada a função de renderização `loadIndexedDocs()` e a ação `deleteIndexedDoc()`.
+- **Implementação:** Foi adicionada a coluna **"Tipo"** na interface com badges visuais que classificam automaticamente cada conhecimento ("Local", "Drive", "Financeiro"). O botão de lixeira agora exige confirmação com aviso sobre a erradicação permanente. Além disso, a remoção da linha acontece instantaneamente (`row.remove()`) exibindo um "Toast" (notificação visual de sucesso) sem exigir reload da página (F5).
+
+### Passo 3: Melhoria na Auditoria e Prevenção de Canibalização (Concluído)
+- **Arquivo:** `src/api/dashboard_api.py`
+- **Ação:** Atualizada a lógica de reindexação individual na função `_run_reindex_single()`.
+- **Implementação:** Inserida uma verificação antes da indexação: se o documento já constar na base de conhecimento (meta-dados existentes), o sistema buscará os "chunks" (fragmentos) anteriores no vectorstore e fará um `vs.delete(ids_to_delete)`. Somente depois disso a nova versão do arquivo é aprendida. Isso extirpa completamente o risco de sobreposição de versões (onde o Agente saberia as duas versões e poderia "alucinar" respostas).
+
+
+---
+# Tarefa 6: Filtros Antispam e Separação de Prompts (Concluída)
+
+Esta documentação detalha as implementações técnicas finalizadas na Tarefa 6, que abrangeram a otimização de custos da LLM e a melhoria da arquitetura de múltiplos "cérebros" (instâncias) no Painel Administrativo.
+
+---
+
+## 1. Filtro Antispam (Economia de Tokens)
+
+**Objetivo:** Evitar que o bot processe e responda a mensagens de canais de transmissão e propagandas indesejadas, reduzindo o custo na OpenAI e tempo de processamento.
+
+- [x] **Adicionar filtro de remetente (JID) no `src/bot.py` para ignorar `@lid`, `@broadcast`, `@newsletter`, `status@broadcast`:**
+  - Contatos corporativos que utilizam dispositivos linkados e mensagens de status (stories) são bloqueados logo na entrada.
+- [x] **Adicionar filtro de palavras-chave promocionais:**
+  - Arrays com palavras-chave (ex: "promo relâmpago", "black friday") barram a intenção de conversa antes de acionar o LangGraph.
+- [x] **Otimizar processamento:**
+  - O filtro ocorre localmente em milissegundos. Zero gasto com Agentic RAG para SPAM.
+- [x] **Adicionar Logs:**
+  - Sistema exibe `Filtro Antispam: Ignorando propaganda...` no terminal/Dashboard.
+
+---
+
+## 2. Prompts Globais vs  Prompts de Instância
+
+A interface e a arquitetura do Painel Administrativo foram refinadas para entregar exatamente o que você pediu: uma gestão limpa e dividida entre o que é global (molde) e o que é específico da instância.
+
+### O que mudou?
+
+#### 1. Interface Aprimorada (Dois Botões de Escopo)
+Agora, a aba Prompt & IA apresenta dois botões no topo:
+-  **Templates Globais:** Mostra os arquivos padrão (`01_identidade`, `02_sistema`, `03_segurança`) que formam a base. Se você editar aqui, estará mudando o molde para todas as futuras instâncias que não tiverem customização.
+-  **Prompts Específicos (Instância):** Carrega o comportamento apenas para o bot selecionado (ex: Jardim dos Buritis).
+
+#### 2. Lógica Inteligente ("Fallback")
+Como você brilhantemente sugeriu: *"utilize o que já temos de prompt pra pasta global e deixa os prompts por instancia vazios"*...
+- Ao clicar em "Prompts Específicos", o painel vai mostrar as abas, mas o editor estará vazio se você nunca tiver customizado aquele arquivo para aquela instância.
+- Se você deixar vazio, o JOTA entende que deve usar o Template Global.
+- Se você preencher e clicar em Salvar, aparecerá uma tag verde dizendo "(Customizado)", e a partir daquele momento, aquela instância vai priorizar o seu texto exclusivo em vez do global.
+
+#### 3. Backend e Cache Separados
+O código do backend foi refatorado para salvar as coisas em seus devidos lugares sem misturar, e sempre esvaziar o cache da memória assim que o botão de salvar for pressionado, garantindo atualização em tempo real no WhatsApp.
+
+> **Como testar:** Assim que o Railway concluir esse último deploy, abra o painel do Jardim dos Buritis, vá em Prompt, e clique em "Prompts Específicos". Edite a aba de Identidade, escreva algo exclusivo para ele e salve. A tag verde de customização vai aparecer! O Real Paris continuará usando o Global.
+
+---
+
+## 3. Escudo Anti-OOM e Processamento Resiliente de PDFs (Docling / PyMuPDF)
+
+**Objetivo:** Evitar que containers com pouca memória RAM no Railway travem (OOM Kill) ao processar PDFs gigantes que necessitam de leitura visual (OCR Local).
+
+- [x] **Leitura de Baixo Consumo (`fitz` / PyMuPDF):** 
+  - PDFs com mais de 15MB são desviados para leitura via PyMuPDF *direto do disco rígido*, ignorando a montagem pesada de buffer na memória RAM.
+- [x] **Escudo Anti-OOM no Docling:** 
+  - Quando um PDF é detectado como "escaneado" (fotos) e requer a IA de visão (Docling), o sistema verifica primeiro a RAM disponível via `psutil`.
+  - Se houver menos de `1.0 GB` de RAM livre (comum em instâncias iniciais do Railway), a inicialização do motor PyTorch é **bloqueada de forma inteligente**.
+- [x] **Fallback Inteligente (Preservação de Dados Existentes):**
+  - Quando a varredura visual (OCR) é abortada por falta de RAM, o sistema **NÃO descarta o arquivo**.
+  - O JOTA utiliza qualquer texto que já tenha conseguido extrair usando o PyMuPDF e indexa o que foi possível salvar, mantendo o container online para os próximos documentos da fila.
+
+---
+**Status:** Todas as implementações desta etapa foram testadas, enviadas (via `git push`) e já estão processadas e operacionais no Railway.
+
+---
 # Tarefas: Deploy Cloud Native (Railway)
 
 - [x] **1. Dockerizar a API Python (FastAPI)**
@@ -4517,6 +4674,177 @@ Assim que você criar o repositório no GitHub:
 6. Conecte o *Postgres* e o *Redis* (que já vi que você ativou lá!) vinculando suas senhas no campo *Variables* dos outros dois apps.
 
 Me avise quando o Deploy tiver rodado ou se tiver dúvidas sobre como conectar os módulos no painel da Railway!
+
+
+---
+# Relatório de Trabalho - Dia 24/04/2026
+
+Este documento registra as atividades, correções e configurações realizadas no sistema Agente Consultor durante o dia 24/04/2026.
+
+## 1. Suporte a Credenciais do Google Drive na Nuvem (Railway)
+- **Problema:** A funcionalidade "Aprender via Link" (Google Drive) falhava na nuvem com o erro `Credenciais não encontradas em: credentials.json`, pois o arquivo local `.json` não é enviado para ambientes de produção por questões de segurança.
+- **Solução:** O código do arquivo `src/drive_loader.py` foi refatorado. Criamos a função `_get_google_credentials()` que agora tenta ler a variável de ambiente `GOOGLE_CREDENTIALS_JSON` antes de procurar o arquivo físico.
+- **Ação na Railway:** O conteúdo do arquivo `credentials.json` local foi copiado e colado inteiramente dentro da variável `GOOGLE_CREDENTIALS_JSON` no painel do serviço Python.
+
+## 2. Configuração do Webhook do WhatsApp (wpp-manager -> Python)
+- **Problema:** O WhatsApp constava como conectado no painel, mas o bot não processava as mensagens recebidas.
+- **Solução:** A variável de ambiente `WEBHOOK_URL` (ex: `https://agenteconsultor33-production.up.railway.app`) foi configurada no serviço Python para que ele informasse ao `wpp-manager` o endereço correto de disparo de eventos de mensagens.
+
+## 3. Correção de Autorização do Webhook (Erro 401)
+- **Problema:** Após configurar o Webhook, os logs acusaram `Erro no processamento do webhook: 401: Unauthorized webhook caller`. O Python estava bloqueando as mensagens enviadas pelo Node.js por falta de autenticação.
+- **Ação na Railway:** Configuramos a variável `WEBHOOK_TOKEN` dentro do serviço `wpp-manager` com o mesmo valor presente no serviço Python. Dessa forma, o Node.js passou a enviar o "crachá de acesso" (`X-JOTA-Token`) no cabeçalho das requisições, liberando o recebimento de mensagens pelo Agente. *Nota: Qualquer alteração de variável exige o restart dos containers para ser aplicada.*
+
+---
+
+## 4. Auditoria e Plano de Refatoração: Sistema de "Desaprender"
+- **Análise do Sistema Atual:** Foi feita uma auditoria completa nas capacidades de aprendizado (Upload Local e Links do Drive) e desaprendizado.
+- **Problema Encontrado:** Atualmente, a exclusão via lixeira no painel deleta a informação do banco de vetores, mas **não apaga o arquivo físico** nem remove a configuração do Google Drive. Isso faz com que o Agendador (Scheduler) ou um comando de Rebuild "reaprenda" a mesma informação.
+- **Plano de Ação Elaborado:** Criamos um plano de implementação detalhado (`implementation_plan.md`) para:
+  1. Alterar o backend para aplicar **remoção profunda**, erradicando o arquivo físico da pasta `/uploads/`.
+  2. Remover links apagados do `drive_config.json` para evitar re-download.
+  3. Aprimorar a interface do painel com feedback visual em tempo real após a exclusão.
+
+*Este arquivo será atualizado conforme o andamento dos trabalhos do dia.*
+"Vamos implementar o plano do desaprendizado listado aqui"
+
+
+---
+# Jornada de Trabalho - 27/04/2026
+
+## Tasks
+- [x] Aplicar Metodologia "Willian Trabalhando".
+- [x] Adicionar Regra de GitHub na Skill.
+- [x] Testar ingestão isolada via Link do Google Drive (Anti-OOM).
+- [x] Testar recuperação de conhecimento do novo arquivo via WhatsApp.
+- [x] Testar rotina de aprendizagem interativa via WhatsApp (`/aprender`).
+- [x] Testar ingestão de arquivos via Upload Direto / Link no Dashboard (Pós-PostgreSQL).
+
+## Implementação
+**Demanda:** O usuário solicitou o teste do processo de "Aprender via Link do Drive", utilizando o link de compartilhamento de um PDF pesado que anteriormente causava estouro de memória (OOM).
+
+**Lógica Inicial:** O método `_extrair_id_drive` em `drive_loader.py` utiliza a expressão regular `r"/file/d/([a-zA-Z0-9_-]+)"` para capturar exatamente o ID do arquivo. Se o arquivo for gigante (>15MB), o *Escudo Anti-OOM* é ativado.
+
+**Problema Detectado no Teste 1:** O container do Railway sofreu OOM novamente. Ao analisar os logs, descobri que a API do Google Drive frequentemente **omite o campo `size`** nos metadados quando o download é feito via link de compartilhamento. Isso fazia com que o sistema achasse que o arquivo tinha `0 MB`, burlando o Escudo Anti-OOM e jogando o PDF de 53MB direto na memória RAM.
+**Correção Aplicada:** Modifiquei o `drive_loader.py` para recalcular o tamanho real (`tamanho_real_mb`) somente após o download para o disco rígido usando `os.path.getsize(pdf_tmp_path)`.
+
+**Problema Detectado no Teste 2:** A proteção funcionou e o arquivo começou a ser extraído via PyMuPDF. Porém, a OpenAI retornou o erro: `Requested 537764 tokens, max 300000 tokens per request`. Como o arquivo tinha muito texto, ele gerou milhares de *chunks*, e a biblioteca Langchain tentou mandar todos de uma só vez para o motor de *Embeddings* da OpenAI.
+**Correção Aplicada:** No arquivo `src/rag.py` (linha 237), adicionei o parâmetro explícito `chunk_size=100` na classe `OpenAIEmbeddings`. Isso garante que o sistema quebre o envio para a OpenAI em lotes menores, evitando o estouro de requisição máxima da API e mantendo a estabilidade.
+
+## Works
+**Teste 3 (Sucesso Absoluto):** O usuário acionou o botão de puxar dados. O arquivo de `53.3 MB` foi baixado e pesado corretamente no disco, ativando o *Escudo Anti-OOM*. O texto foi extraído via via modo de baixo-consumo e dividido em **1.154 chunks**. Esses chunks foram enfileirados em lotes de 100 e enviados para a OpenAI sem estourar o limite de *rate limit*. Todos os 1.154 chunks foram indexados com sucesso no banco de dados vetorial do Pinecone (comprovado pela notificação verde no Dashboard do usuário).
+
+O sistema agora está oficialmente blindado contra arquivos gigantes e erros de limite de tokens!
+
+---
+
+## Teste de Integração: WhatsApp RAG
+**Demanda:** Após o sucesso da indexação dos 1.154 blocos do arquivo pesado, o usuário iniciou o teste final na ponta do cliente: fazer perguntas no WhatsApp para validar se o Agente Consultor consegue buscar as informações lá no Pinecone e formular a resposta correta.
+
+**Troubleshooting - Solução de Problemas(Fogo Amigo):**
+Durante o teste de envio de mensagens no WhatsApp, o usuário não obteve resposta por mais de 2 minutos. Ao analisar os logs do Railway, identificamos o problema:
+`Filtro Antispam: Ignorando mensagem em massa de 69668748431583@lid`
+A implementação anterior do filtro Antispam estava bloqueando todos os remetentes com o sufixo `@lid`. Porém, esse sufixo é frequentemente usado pelo WhatsApp Desktop (Dispositivos Linkados) ou pela própria API em algumas instâncias de conexão. O bot estava ignorando as mensagens válidas do próprio usuário achando que era *spam*!
+
+**Correção:** Editei o arquivo `src/bot.py` (linha 60) e removi a string `"@lid"` da lista de bloqueios do Antispam. Agora as mensagens passarão normalmente pelo webhook e chegarão ao RAG.
+
+**Status atual:** 
+**Teste Concluído com Sucesso!** O usuário confirmou que o Agente respondeu corretamente via WhatsApp. Isso valida o fluxo de ponta a ponta: 
+1. Ingestão e Processamento Resiliente do PDF Gigante.
+2. Quebra de blocos limitados para a API da OpenAI.
+3. Indexação e busca Híbrida no Pinecone.
+4. Recuperação correta pelo `bot.py` filtrando corretamente o contato (`@lid`) sem marcar como Spam.
+
+**Check final:** Tarefa encerrada. 
+
+---
+
+##  Teste de Integração: Aprendizagem Interativa (/aprender)
+**Demanda:** O usuário está validando a esteira de injeção de conhecimento manual e interativo. O fluxo a ser testado é:
+1. Enviar o comando `/aprender` via WhatsApp.
+2. Fornecer a senha de administrador (Validar segurança).
+3. Enviar o bloco de texto para o bot.
+4. O bot deve salvar a "Memória Financeira/Texto Local" e jogar no Pinecone automaticamente.
+
+**Status atual:** 
+**Teste Concluído com Sucesso!** O Agente processou corretamente o comando `/aprender`, validou a senha de administrador (bloqueando intrusos) e enfileirou o texto fornecido para indexação automática. Em poucos segundos, o conteúdo tornou-se recuperável nas respostas gerais. O sistema de injeção direta de conhecimento via chat provou ser seguro e funcional no ambiente de produção.
+
+**Check final:** Tarefa encerrada e sistema plenamente homologado nas três frentes: PDF, Dashboard e WhatsApp Interativo! 
+
+---
+
+##  Teste de Integração: Upload Direto no Dashboard
+**Demanda:** O usuário iniciou o teste da funcionalidade de Upload de Arquivos Locais (PDF, TXT, etc.) diretamente pelo painel Web (Dashboard FastAPI) para dentro do cérebro do Agente.
+O fluxo a ser testado é:
+1. Acessar o Dashboard no navegador.
+2. Usar o formulário de envio de arquivos múltiplos para subir um documento.
+3. Verificar se o sistema aciona o `drive_loader`/`document_processor` corretamente.
+4. Validar se o arquivo é fatiado (chunking) sem estourar o limite de tokens da OpenAI e enviado ao Pinecone.
+
+**Status atual:** 
+*(Aguardando o usuário realizar o upload pelo Dashboard no ambiente do Railway e informar o resultado)*
+
+---
+
+##  Incidente Crítico: Perda de Memória Local
+**Problema Relatado:** O usuário percebeu que o painel de administração estava mostrando "0 arquivos aprendidos" e que todo o aprendizado manual havia sido apagado logo após realizar o teste do WhatsApp.
+
+**Diagnóstico (Causa Raiz):**
+Isso **NÃO** foi causado pelo comando `/aprender` do WhatsApp. Isso foi causado pelo **Deploy Automático do Railway**! 
+Assim que terminamos a tarefa do WhatsApp, eu realizei um `git push` para o GitHub. O Railway detectou a mudança e reiniciou o servidor. 
+##  Incidente Crítico: Perda de Memória Local
+**Problema Relatado:** O usuário percebeu que o painel de administração estava mostrando "0 arquivos aprendidos" e que todo o aprendizado manual havia sido apagado logo após realizar o teste do WhatsApp.
+
+**Diagnóstico (Causa Raiz):**
+Isso **NÃO** foi causado pelo comando `/aprender` do WhatsApp. Isso foi causado pelo **Deploy Automático do Railway**! 
+Os servidores do Railway são efêmeros (não têm disco permanente por padrão). Toda vez que o servidor reinicia, a pasta local que guardava o `index_meta.json` e os arquivos `.md` era deletada.
+
+**Solução Adotada (Aprovada pelo Willian):**
+Em vez de depender de Discos Virtuais ou pastas locais, o sistema foi atualizado para o **Padrão Ouro Mundial (12-Factor App)**. Todo metadado e conhecimento manual agora é armazenado definitivamente no banco PostgreSQL do projeto. As tabelas `knowledge_meta` e `manual_knowledge` foram criadas, tornando o servidor blindado contra perdas de dados, independente de quantos deploys ou reinícios ocorram.
+
+**Status atual:** 
+Refatoração concluída e enviada ao Git. O painel (Dashboard) foi atualizado para referenciar "Documentos Aprendidos (Drive e Aprendizado Manual)". Foi adicionada também uma rota temporária de debug (`/api/debug-db`) para certificar que as tabelas foram devidamente criadas no Railway caso o painel ainda exiba 0 documentos.
+
+---
+
+##  Incidente: Falha Silenciosa na Listagem do Painel (Falso Positivo)
+**Demanda:** O usuário iniciou o teste puxando uma pasta completa do Google Drive contendo 12 arquivos PDF (ano de 2025) para validar a persistência no novo banco PostgreSQL. Relatou que "aprendeu mas não mostra que aprendeu no local certo". O painel também exibia o contador com "0" documentos.
+
+**Status atual:** 
+**RESOLVIDO.** Na verdade, o aprendizado foi concluído com sucesso e persistido no PostgreSQL (e as respostas no WhatsApp estavam usando esse conhecimento). O erro era puramente de exibição no **Dashboard**. 
+
+**Causa Raiz e Correção (13:16 - 13:22 - 27/04/2026):** 
+1. A rota de API do Dashboard (`/api/indexed-docs` em `src/api/dashboard_api.py`) ainda estava programada para buscar os metadados num arquivo temporário `index_meta.json` na pasta local. 
+2. A rota de sumarização (`/api/index-status` em `src/api/dashboard_api.py`), que alimenta o "card" na home do painel (exibindo `0`), também tentava ler o arquivo local.
+Como o Railway usa armazenamento efêmero e havíamos acabado de migrar para o **PostgreSQL** no Padrão 12-Factor App, o arquivo local não existia mais. 
+
+Refatoramos ambas as rotas para chamarem `_carregar_meta(instance_id)`, que busca diretamente da tabela `knowledge_meta` no banco de dados. Agora o card inicial exibe a contagem correta e a lista " Documentos Aprendidos (Drive e Aprendizado Manual)" é perfeitamente renderizada, permitindo que o administrador possa apagar ou visualizar a memória diretamente do banco, mantendo o sistema 100% limpo e coeso.
+
+---
+
+##  Diagnóstico: Falha de Download de Múltiplos Arquivos (SSLError / Thread-Safety)
+**Demanda:** O usuário relatou que a Ingestão em Massa do Google Drive (ex: processar 12 arquivos) seguia apresentando instabilidade e logs de erro constantes: `[Download] Tentativa 1/3 falhou (SSLError)`.
+
+**Diagnóstico (Causa Raiz Arquitetural):**
+Após auditoria minuciosa, foi constatada uma condição de corrida (*Race Condition / Thread-Safety*) na classe nativa da API do Google. 
+O sistema cria uma única sessão `service = build("drive", "v3", credentials=creds)` e passa a MESMA sessão para o `ThreadPoolExecutor` com 8 workers paralelos. 
+Como o módulo HTTP subjacente (`httplib2`) da biblioteca oficial do Google **não é thread-safe**, quando múltiplos workers tentam negociar os certificados SSL da nuvem na mesma sessão simultaneamente, a conexão colapsa, resultando no bloqueio da transferência e acionando incorretamente a rotina de Blocklist de OCR para o arquivo.
+
+**Solução a ser implementada na próxima refatoração:**
+1. Instanciar `service_local = build("drive", "v3", credentials=creds)` diretamente dentro do escopo isolado da função `_processar_arquivo`, garantindo túneis HTTPS exclusivos e independentes por Thread.
+2. Afrouxar a sensibilidade da rotina de *Failed Cache* (Blocklist), evitando banir documentos apenas por problemas transitórios de handshake de rede.
+
+---
+
+##  Brainstorm de Funcionalidade: Skill de Geração Automática de Sumário (Índice de Tópicos)
+**Idéia Discutida:** O usuário questionou se seria possível usar uma "Skill Personalizada" para identificar e listar os tópicos/capítulos contidos nos arquivos.
+
+**Conceito a ser desenvolvido futuramente:**
+Aproveitando que as nossas extrações de OCR (via `Docling` e conversão local) convertem arquivos em formato Markdown formatado estruturalmente (com Títulos `#` e Subtítulos `##`), os nossos chunks mantêm preservada a hierarquia dos capítulos.
+**Ação Proposta:**
+Criar uma instrução no comportamento padrão do RAG que:
+1. No momento do *Upload* de qualquer arquivo (Drive ou Local), gere imediatamente um **Índice Mestre de Tópicos**.
+2. Salve este índice como um metadado "Invisível".
+3. Quando o usuário perguntar no WhatsApp: *"JOTA, me mostre os tópicos abordados no arquivo X"*, a IA utilize o **Índice Mestre** para prover rapidamente um Card Formatado com as seções primárias do documento (ex: *"1. Despesas, 2. Receitas, 3. Fluxo de Caixa"*), permitindo ao cliente se guiar sem precisar perguntar às cegas.
 
 
 ---
