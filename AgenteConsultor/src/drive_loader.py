@@ -647,24 +647,23 @@ def _processar_arquivo(file: dict, service, creds, instance_id: str = "1", progr
         pdf_tmp_path = None  # caminho do PDF em disco (M2)
 
         # PDF — M2: download streamado para disco para PDFs grandes
-        if mime == "application/pdf":
-            # M6: aviso antecipado para arquivos grandes
-            if tamanho_mb > 15:
-                batch_size = _docling_batch_size()
-                if _HAS_PSUTIL:
-                    ram_gb = psutil.virtual_memory().available / (1024**3)
-                    print(f"  [Aviso] PDF grande: {tamanho_mb:.0f} MB | RAM livre: {ram_gb:.1f} GB")
-                else:
-                    print(f"  [Aviso] PDF grande: {tamanho_mb:.0f} MB")
-
+        if mime == "application/pdf" or file_name.lower().endswith(".pdf"):
             try:
                 # Download direto para disco — sem bytes em RAM
                 if progress_callback: progress_callback(f"[Download] Baixando arquivo {file_name} do drive...")
                 pdf_tmp_path = _baixar_pdf_para_disco(service, file_id)
                 
-                # Para evitar OOM (estouro de memória) em PDFs > 15MB:
-                if tamanho_mb > 15:
-                    print(f"  [Memória] Usando processamento de baixo-consumo de RAM para {file_name}...")
+                # RECALCULA o tamanho exato baseado no disco, pois a API do Google Drive pode omitir 'size' no metadata
+                tamanho_real_mb = os.path.getsize(pdf_tmp_path) / (1024 * 1024)
+                
+                if tamanho_real_mb > 15:
+                    if _HAS_PSUTIL:
+                        ram_gb = psutil.virtual_memory().available / (1024**3)
+                        print(f"  [Aviso] PDF gigante detectado no disco: {tamanho_real_mb:.1f} MB | RAM livre: {ram_gb:.1f} GB")
+                    else:
+                        print(f"  [Aviso] PDF gigante detectado no disco: {tamanho_real_mb:.1f} MB")
+
+                    print(f"  [Memória] Usando processamento de baixo-consumo de RAM (PyMuPDF direto do disco)...")
                     content = _extrair_pdf_fitz_path(pdf_tmp_path)
                     
                     if len(content) < 100 and OCR_ATIVADO and file_id not in _load_ocr_failed_cache(instance_id):
