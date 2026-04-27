@@ -64,6 +64,31 @@ class MessageModel(Base):
         Index('idx_instance_user_time', 'instance_id', 'user_id', 'timestamp'),
     )
 
+class KnowledgeMetaModel(Base):
+    __tablename__ = "knowledge_meta"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    instance_id = Column(String, nullable=False, index=True) # ID da instância (salvo como string no RAG)
+    file_id = Column(String, nullable=False, index=True) # ID do drive ou nome do arquivo
+    source = Column(String, nullable=True) # Nome amigável do arquivo
+    modified_time = Column(String, nullable=True)
+    type = Column(String, nullable=True, default="drive")
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    __table_args__ = (
+        Index('idx_inst_file', 'instance_id', 'file_id', unique=True),
+    )
+
+class ManualKnowledgeModel(Base):
+    __tablename__ = "manual_knowledge"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    instance_id = Column(String, nullable=False, index=True)
+    content = Column(Text, nullable=False)
+    source = Column(String, nullable=True, default="whatsapp")
+    type = Column(String, nullable=True, default="conhecimento_local")
+    created_at = Column(DateTime, default=datetime.utcnow)
+
 class PanelUserModel(Base):
     __tablename__ = "panel_users"
 

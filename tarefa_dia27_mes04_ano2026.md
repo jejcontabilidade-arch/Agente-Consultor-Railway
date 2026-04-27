@@ -61,7 +61,7 @@ A implementação anterior do filtro Antispam estava bloqueando todos os remeten
 
 ---
 
-## 💻 Teste de Integração: Upload Direto no Dashboard
+##  Teste de Integração: Upload Direto no Dashboard
 **Demanda:** O usuário iniciou o teste da funcionalidade de Upload de Arquivos Locais (PDF, TXT, etc.) diretamente pelo painel Web (Dashboard FastAPI) para dentro do cérebro do Agente.
 O fluxo a ser testado é:
 1. Acessar o Dashboard no navegador.
@@ -71,3 +71,21 @@ O fluxo a ser testado é:
 
 **Status atual:** 
 *(Aguardando o usuário realizar o upload pelo Dashboard no ambiente do Railway e informar o resultado)*
+
+---
+
+## 🚨 Incidente Crítico: Perda de Memória Local
+**Problema Relatado:** O usuário percebeu que o painel de administração estava mostrando "0 arquivos aprendidos" e que todo o aprendizado manual havia sido apagado logo após realizar o teste do WhatsApp.
+
+**Diagnóstico (Causa Raiz):**
+Isso **NÃO** foi causado pelo comando `/aprender` do WhatsApp. Isso foi causado pelo **Deploy Automático do Railway**! 
+Assim que terminamos a tarefa do WhatsApp, eu realizei um `git push` para o GitHub. O Railway detectou a mudança e reiniciou o servidor. 
+## 🚨 Incidente Crítico: Perda de Memória Local
+**Problema Relatado:** O usuário percebeu que o painel de administração estava mostrando "0 arquivos aprendidos" e que todo o aprendizado manual havia sido apagado logo após realizar o teste do WhatsApp.
+
+**Diagnóstico (Causa Raiz):**
+Isso **NÃO** foi causado pelo comando `/aprender` do WhatsApp. Isso foi causado pelo **Deploy Automático do Railway**! 
+Os servidores do Railway são efêmeros (não têm disco permanente por padrão). Toda vez que o servidor reinicia, a pasta local que guardava o `index_meta.json` e os arquivos `.md` era deletada.
+
+**Solução Adotada (Aprovada pelo Willian):**
+Em vez de depender de Discos Virtuais ou pastas locais, o sistema será atualizado para o **Padrão Ouro Mundial (12-Factor App)**. Todo metadado e conhecimento manual será armazenado definitivamente no banco PostgreSQL do projeto, tornando o servidor blindado contra perdas de dados, independente de quantos deploys ou reinícios ocorram. O plano de refatoração já foi emitido e encontra-se em fase de aprovação.

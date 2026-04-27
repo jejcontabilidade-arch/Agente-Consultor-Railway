@@ -1030,23 +1030,22 @@ async def reindex_single_status(request: Request):
 
 @router.get("/api/indexed-docs")
 async def get_indexed_docs(request: Request):
-    """Retorna a lista de documentos atualmente no index_meta.json."""
+    """Retorna a lista de documentos atualmente salvos no banco de dados (KnowledgeMetaModel)."""
     require_auth(request)
     try:
-        import json
-        from src.rag import get_vector_store_path
-        from src.config import INDEX_META_FILENAME
+        from src.rag import _carregar_meta
         instance_id = request.headers.get("x-instance-id", "default")
-        meta_path = os.path.join(get_vector_store_path(instance_id), INDEX_META_FILENAME)
-        if not os.path.exists(meta_path):
+        
+        meta = _carregar_meta(instance_id)
+        if not meta:
             return {"docs": []}
-        with open(meta_path, "r", encoding="utf-8") as f:
-            meta = json.load(f)
+            
         docs = [
             {
                 "id": fid,
                 "source": info.get("source", fid),
                 "modifiedTime": info.get("modifiedTime"),
+                "type": info.get("type", "drive")
             }
             for fid, info in meta.items()
         ]
@@ -1059,21 +1058,18 @@ async def get_indexed_docs(request: Request):
 
 @router.delete("/api/indexed-docs/{file_id}")
 async def delete_indexed_doc(file_id: str, request: Request):
-    """Remove um documento do index_meta.json e invalida o cache RAG."""
+    """Remove um documento do KnowledgeMetaModel e invalida o cache RAG."""
     require_auth(request)
     try:
-        import json
-        from src.rag import invalidate_cache, get_vector_store_path
-        from src.config import INDEX_META_FILENAME
+        from src.rag import invalidate_cache, _carregar_meta, _deletar_meta
         instance_id = request.headers.get("x-instance-id", "default")
-        meta_path = os.path.join(get_vector_store_path(instance_id), INDEX_META_FILENAME)
-        if not os.path.exists(meta_path):
-            raise HTTPException(status_code=404, detail="Índice não encontrado.")
-        with open(meta_path, "r", encoding="utf-8") as f:
-            meta = json.load(f)
+        
+        meta = _carregar_meta(instance_id)
         if file_id not in meta:
-            raise HTTPException(status_code=404, detail="Documento não encontrado no índice.")
+            raise HTTPException(status_code=404, detail="Documento não encontrado no banco de dados.")
+            
         source = meta[file_id].get("source", file_id)
+        _deletar_meta(instance_id, file_id)
         
         # --- REMOÇÃO PROFUNDA DO FAISS ---
         from src.rag import get_instance_lock

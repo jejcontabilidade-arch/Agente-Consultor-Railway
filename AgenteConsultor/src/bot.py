@@ -207,19 +207,33 @@ async def process_incoming_message(instance_id: str, data: dict):
                 await whatsapp_client.send_text(instance_id, remote_jid, "Não consegui baixar o documento. Tente novamente.")
 
 async def process_manual_learning(instance_id: str, target_jid: str, learning_text: str):
-    import os
-    from src.rag import get_vector_store_path, build_brain, invalidate_cache
     import asyncio
+    from src.rag import invalidate_cache
+    from src.db_core import SessionLocal, ManualKnowledgeModel
     
-    path = get_vector_store_path(instance_id)
-    os.makedirs(path, exist_ok=True)
-    file_path = os.path.join(path, "correcoes_whatsapp.md")
+    # 1. Salvar no banco de dados PostgreSQL (12-Factor)
+    db = SessionLocal()
+    try:
+        content = f"**CORREÇÃO OU FATO APRENDIDO DIRETAMENTE**: {learning_text}"
+        novo_registro = ManualKnowledgeModel(
+            instance_id=str(instance_id),
+            content=content,
+            source="whatsapp_aprendizado",
+            type="conhecimento_local"
+        )
+        db.add(novo_registro)
+        db.commit()
+        db.refresh(novo_registro)
+        record_id = novo_registro.id
+    except Exception as e:
+        print(f"Erro ao salvar aprendizado manual no DB: {e}")
+        await whatsapp_client.send_text(instance_id, target_jid, "❌ Erro interno ao gravar conhecimento no banco de dados.")
+        db.close()
+        return
+    finally:
+        db.close()
     
-    with open(file_path, "a", encoding="utf-8") as f:
-        f.write(f"\n\n---\n**CORREÇÃO OU FATO APRENDIDO DIRETAMENTE**: {learning_text}\n")
-    
-    # Em vez de invocar o build_brain pesado que checa o Google Drive, 
-    # nós adicionamos o texto diretamente na base de dados FAISS para aprendizado instantâneo
+    # 2. Adicionar diretamente no Pinecone para efeito imediato
     def update_faiss_with_new_learning():
         from src.rag import _carregar_vectorstore, _split_em_chunks, _salvar_vectorstore
         from langchain.schema import Document
@@ -227,10 +241,10 @@ async def process_manual_learning(instance_id: str, target_jid: str, learning_te
         vs = _carregar_vectorstore(instance_id)
         if vs is not None:
             new_doc = Document(
-                page_content=f"DADOS LOCAIS DO ARQUIVO correcoes_whatsapp.md:\n---\n**CORREÇÃO OU FATO APRENDIDO DIRETAMENTE**: {learning_text}",
+                page_content=f"DADOS DO BANCO DE DADOS (MANUAL):\n---\n{content}",
                 metadata={
-                    "source": "correcoes_whatsapp.md", 
-                    "id": "local_correcoes_whatsapp.md", 
+                    "source": "whatsapp_aprendizado", 
+                    "id": f"db_manual_{record_id}", 
                     "type": "conhecimento_local"
                 }
             )
@@ -244,15 +258,13 @@ async def process_manual_learning(instance_id: str, target_jid: str, learning_te
     
     await whatsapp_client.send_text(instance_id, target_jid, "✅ Terminei de gravar! Já aprendi essa nova instrução e incorporei aos meus vetores.")
 
-def find_file_link(query):
-    import json
-    meta_path = "faiss_index/index_meta.json"
-    if not os.path.exists(meta_path):
-        return None
+def find_file_link(query, instance_id="default"):
+    from src.rag import _carregar_meta
     
     try:
-        with open(meta_path, "r", encoding="utf-8") as f:
-            meta = json.load(f)
+        meta = _carregar_meta(instance_id)
+        if not meta:
+            return None, None
             
         query_lower = query.lower()
         # Procura por nomes de arquivos mencionados na query

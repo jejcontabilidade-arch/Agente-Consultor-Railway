@@ -173,7 +173,25 @@ def load_local_knowledge(instance_id: str) -> List[Document]:
                     print(f"[LocalKnowledge] Erro MD {rel_path}: {e}")
 
     if docs:
-        print(f"[LocalKnowledge] Total: {len(docs)} documentos locais carregados")
+        print(f"[LocalKnowledge] Total: {len(docs)} documentos em arquivos locais carregados")
+        
+    # --- BUSCAR CONHECIMENTO MANUAL DO BANCO DE DADOS (12-Factor) ---
+    from src.db_core import SessionLocal, ManualKnowledgeModel
+    db = SessionLocal()
+    try:
+        db_records = db.query(ManualKnowledgeModel).filter(ManualKnowledgeModel.instance_id == str(instance_id)).all()
+        for r in db_records:
+            docs.append(Document(
+                page_content=r.content,
+                metadata={"source": r.source or "db_manual", "id": f"db_manual_{r.id}", "type": r.type or "conhecimento_local"}
+            ))
+        if db_records:
+            print(f"[LocalKnowledge] {len(db_records)} registros manuais carregados do Banco de Dados")
+    except Exception as e:
+        print(f"[LocalKnowledge] Erro ao carregar do DB: {e}")
+    finally:
+        db.close()
+        
     return docs
 
 
@@ -182,19 +200,60 @@ def _meta_path(instance_id: str) -> str:
 
 
 def _carregar_meta(instance_id: str) -> Dict[str, Dict]:
-    with _get_io_lock(instance_id):
-        path = _meta_path(instance_id)
-        if not os.path.exists(path):
-            return {}
-        with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+    from src.db_core import SessionLocal, KnowledgeMetaModel
+    meta = {}
+    db = SessionLocal()
+    try:
+        records = db.query(KnowledgeMetaModel).filter(KnowledgeMetaModel.instance_id == str(instance_id)).all()
+        for r in records:
+            meta[r.file_id] = {
+                "modifiedTime": r.modified_time,
+                "source": r.source,
+                "type": r.type
+            }
+    except Exception as e:
+        print(f"Erro ao carregar meta do DB: {e}")
+    finally:
+        db.close()
+    return meta
 
 
 def _salvar_meta(instance_id: str, meta: Dict[str, Dict]) -> None:
-    with _get_io_lock(instance_id):
-        os.makedirs(get_vector_store_path(instance_id), exist_ok=True)
-        with open(_meta_path(instance_id), "w", encoding="utf-8") as f:
-            json.dump(meta, f, ensure_ascii=False, indent=2)
+    from src.db_core import SessionLocal, KnowledgeMetaModel
+    db = SessionLocal()
+    try:
+        # Para salvar todo o meta, deletamos os antigos do instance_id e reinserimos (ou upsert)
+        db.query(KnowledgeMetaModel).filter(KnowledgeMetaModel.instance_id == str(instance_id)).delete()
+        for fid, data in meta.items():
+            novo = KnowledgeMetaModel(
+                instance_id=str(instance_id),
+                file_id=fid,
+                source=data.get("source"),
+                modified_time=data.get("modifiedTime"),
+                type=data.get("type", "drive")
+            )
+            db.add(novo)
+        db.commit()
+    except Exception as e:
+        print(f"Erro ao salvar meta no DB: {e}")
+        db.rollback()
+    finally:
+        db.close()
+
+def _deletar_meta(instance_id: str, file_id: str) -> None:
+    from src.db_core import SessionLocal, KnowledgeMetaModel
+    db = SessionLocal()
+    try:
+        db.query(KnowledgeMetaModel).filter(
+            KnowledgeMetaModel.instance_id == str(instance_id),
+            KnowledgeMetaModel.file_id == file_id
+        ).delete()
+        db.commit()
+    except Exception as e:
+        print(f"Erro ao deletar meta do DB: {e}")
+        db.rollback()
+    finally:
+        db.close()
 
 
 def _cortar_documento(doc: Document, max_chars: int) -> List[Document]:
