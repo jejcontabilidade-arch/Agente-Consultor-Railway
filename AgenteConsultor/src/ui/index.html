@@ -1237,7 +1237,7 @@
                         <div class="stat-value"><span class="dot dot-green"></span> Pronto</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-label">Documentos Indexados</div>
+                        <div class="stat-label">Documentos Aprendidos (Drive/Manual)</div>
                         <div class="stat-value" id="stat-docs">—</div>
                     </div>
                     <div class="stat-card">
@@ -1434,12 +1434,12 @@
 
                 <div class="card">
                     <h3 style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
-                        <span>&#128203; Documentos Indexados</span>
+                        <span>&#128203; Documentos Aprendidos (Drive e Aprendizado Manual)</span>
                         <button class="btn btn-ghost btn-sm" onclick="loadIndexedDocs()">&#8634; Atualizar</button>
                     </h3>
                     <div id="indexed-docs-loading" style="color:var(--muted);font-size:.88rem">Carregando&#8230;</div>
                     <div id="indexed-docs-empty" style="color:var(--muted);font-size:.88rem;display:none">Nenhum
-                        documento indexado ainda.</div>
+                        documento aprendido ainda.</div>
 
                     <!-- Wrapper rolavel para exibir maximo de ~8 arquivos -->
                     <div
@@ -2297,7 +2297,7 @@
                         return `<div style="font-size:.76rem;color:#94a3b8;padding:2px 0">${icon} ${info}</div>`;
                     }).join('');
                     statusBox.innerHTML = `
-                        <strong style="color:#6ee7b7">✅ ${r.indexed}/${r.total} arquivo(s) indexado(s)</strong>
+                        <strong style="color:#6ee7b7">✅ ${r.indexed}/${r.total} arquivo(s) aprendido(s)</strong>
                         — ${r.total_chunks} chunks totais
                         ${details ? '<div style="margin-top:6px">' + details + '</div>' : ''}
                     `;

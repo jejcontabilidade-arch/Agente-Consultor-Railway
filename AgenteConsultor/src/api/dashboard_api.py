@@ -1028,6 +1028,25 @@ async def reindex_single_status(request: Request):
     return _get_status(_single_status, instance_id)
 
 
+@router.get("/api/debug-db")
+async def debug_db(request: Request):
+    """Rota temporária para diagnosticar por que as tabelas não salvam no PostgreSQL."""
+    try:
+        from src.db_core import SessionLocal, KnowledgeMetaModel
+        from sqlalchemy import text
+        db = SessionLocal()
+        try:
+            # Tenta executar uma query direta
+            res = db.execute(text("SELECT count(*) FROM knowledge_meta")).scalar()
+            return {"status": "ok", "count": res}
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+        finally:
+            db.close()
+    except Exception as e:
+        return {"status": "import_error", "message": str(e)}
+
+
 @router.get("/api/indexed-docs")
 async def get_indexed_docs(request: Request):
     """Retorna a lista de documentos atualmente salvos no banco de dados (KnowledgeMetaModel)."""
