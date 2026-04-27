@@ -33,6 +33,15 @@ A inteligência de diálogo sofreu o seu principal upgrade: de uma Chain monolí
 *   **Terceirização de ML:** Substituímos o processamento local (que gerava sobrecarga e lentidão no build do Docker) por processamento via API nativa da OpenAI (`text-embedding-3-small` forçado a 768 dimensões). O uso de RAM despencou e o Dockerfile passou a gerar compilações limpas, usando a ferramenta rápida de gerenciamento `uv`.
 *   **Migração de Autenticadores:** Como último ponto de segurança e confiabilidade, o banco local de logins (SQLite `panel_users.db`) também foi finalmente migrado para o PostgreSQL (criando a `PanelUserModel`), viabilizando a configuração definitiva de múltiplos mestres coexistentes de forma persistente.
 
+### 3.1. Sub-Fase 3.1: Migração do Motor WhatsApp (Node.js) para a Nuvem
+
+Para concluir a presença 100% online da infraestrutura e remover completamente a dependência de um servidor local para a leitura do QR Code, o microserviço em Node.js (`wpp-manager`) também foi levado para a Railway.
+
+*   **Deploy do WPP-Manager:** O serviço Node.js contendo a biblioteca Baileys foi configurado na Railway como um contêiner isolado.
+*   **Correção de Ambiente de Build (Node 20):** A versão mais recente do `Baileys` passou a exigir Node.js versão 20+. O `Dockerfile` original foi atualizado de `node:18-slim` para `node:20-slim`, além da inclusão do pacote nativo `git`, resolvendo as quebras ("failed to build") na compilação em nuvem.
+*   **Persistência de Sessão do WhatsApp:** Para evitar a queda do WhatsApp e a necessidade de reescanear o QR Code a cada novo deploy, um *Railway Volume* foi provisionado e montado no caminho `/app/sessions` do contêiner Node.js.
+*   **Comunicação de Microserviços (Bugfix):** Resolvido um bloqueio onde o painel (FastAPI) roteava rigidamente as requisições do QR Code para `http://localhost:8080`. O código (`dashboard_api.py`) foi refatorado para consumir os métodos do `WhatsAppClient` baseados na variável `WPP_MANAGER_URL`. Durante essa refatoração, um erro de formatação (IndentationError) que impedia o serviço de subir (Application failed to respond) foi rapidamente isolado e corrigido, estabilizando o servidor FastAPI na nuvem.
+
 ---
 
 ## Próximos Passos (Backlog Ativo)

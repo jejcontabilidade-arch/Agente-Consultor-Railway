@@ -1448,15 +1448,10 @@
                             style="display:none; width: 100%; border-collapse: collapse; margin: 0;">
                             <thead style="position: sticky; top: 0; background: #0f172a; z-index: 10;">
                                 <tr>
-                                    <th
-                                        style="padding: 12px; text-align: left; border-bottom: 2px solid rgba(255,255,255,0.05);">
-                                        Arquivo / Fonte</th>
-                                    <th
-                                        style="padding: 12px; text-align: left; border-bottom: 2px solid rgba(255,255,255,0.05);">
-                                        Modificado</th>
-                                    <th
-                                        style="padding: 12px; text-align: left; border-bottom: 2px solid rgba(255,255,255,0.05);">
-                                        Ação</th>
+                                    <th style="padding: 12px; text-align: left; border-bottom: 2px solid rgba(255,255,255,0.05);">Arquivo / Fonte</th>
+                                    <th style="padding: 12px; text-align: left; border-bottom: 2px solid rgba(255,255,255,0.05);">Tipo</th>
+                                    <th style="padding: 12px; text-align: left; border-bottom: 2px solid rgba(255,255,255,0.05);">Modificado</th>
+                                    <th style="padding: 12px; text-align: left; border-bottom: 2px solid rgba(255,255,255,0.05);">Ação</th>
                                 </tr>
                             </thead>
                             <tbody id="indexed-docs-tbody"></tbody>
@@ -2432,25 +2427,43 @@
                 const modified = doc.modifiedTime ? new Date(doc.modifiedTime).toLocaleDateString('pt-BR') : '-';
                 const safeId = encodeURIComponent(doc.id);
                 const safeName = name.replace(/"/g, '&quot;');
+                
+                let tipoBadge = '<span style="background:rgba(255,255,255,0.1);padding:2px 6px;border-radius:4px;font-size:0.75rem;">Desconhecido</span>';
+                if (doc.source.includes('uploads') || doc.source.includes('faiss_index') || doc.source.includes('.md') || doc.source.includes('.json')) {
+                    tipoBadge = '<span style="background:rgba(16,185,129,0.15);color:#6ee7b7;padding:2px 6px;border-radius:4px;font-size:0.75rem;">Local</span>';
+                } else if (doc.source.includes('drive')) {
+                    tipoBadge = '<span style="background:rgba(59,130,246,0.15);color:#93c5fd;padding:2px 6px;border-radius:4px;font-size:0.75rem;">Drive</span>';
+                } else if (doc.source.includes('finance') || name.includes('financeiro')) {
+                    tipoBadge = '<span style="background:rgba(245,158,11,0.15);color:#fcd34d;padding:2px 6px;border-radius:4px;font-size:0.75rem;">Financeiro</span>';
+                }
+
                 return '<tr>' +
-                    '<td title="' + safeName + '" style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + safeName + '</td>' +
+                    '<td title="' + safeName + '" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + safeName + '</td>' +
+                    '<td style="white-space:nowrap">' + tipoBadge + '</td>' +
                     '<td style="white-space:nowrap">' + modified + '</td>' +
-                    '<td><button class="btn btn-danger btn-sm" onclick="deleteIndexedDoc(decodeURIComponent(&quot;' + safeId + '&quot;),&quot;' + safeName + '&quot;)">&#128465; Remover</button></td>' +
+                    '<td><button class="btn btn-danger btn-sm" onclick="deleteIndexedDoc(decodeURIComponent(&quot;' + safeId + '&quot;),&quot;' + safeName + '&quot;, this)">&#128465; Lixeira</button></td>' +
                     '</tr>';
             }).join('');
             if (table) table.style.display = 'table';
         }
 
-        async function deleteIndexedDoc(fileId, name) {
-            if (!confirm('Remover ' + name + ' do indice? O arquivo continua no Drive.')) return;
+        async function deleteIndexedDoc(fileId, name, btnEl) {
+            if (!confirm('Tem certeza que deseja fazer o agente desaprender este documento?\n\nEle será apagado fisicamente (arquivos ou link do drive) e os vetores erradicados permanentemente.')) return;
+            if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Apagando...'; }
             const res = await api('DELETE', '/api/indexed-docs/' + encodeURIComponent(fileId));
             if (res && res.ok) {
                 const d = await res.json();
-                toast(d.message || 'Removido do indice.', 'success');
-                loadIndexedDocs();
+                toast('Documento e fonte erradicados com sucesso!', 'success');
+                if (btnEl) {
+                    const row = btnEl.closest('tr');
+                    if (row) row.remove();
+                } else {
+                    loadIndexedDocs();
+                }
                 fetchIndexStatus();
             } else {
                 toast('Erro ao remover documento.', 'error');
+                if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = '&#128465; Lixeira'; }
             }
         }
 

@@ -158,6 +158,24 @@ def _run_reindex_single(instance_id: str, file_ids_raw: str):
                     from langchain_community.vectorstores import FAISS
                     vs = FAISS.from_documents(chunks, embeddings)
                 else:
+                    # Previne duplicação (canibalização de contexto): remove versão anterior se existir
+                    doc_fid = doc.metadata.get("id", fid)
+                    if doc_fid in meta:
+                        source_name = meta[doc_fid].get("source", "")
+                        ids_to_delete = []
+                        if hasattr(vs, "docstore") and hasattr(vs.docstore, "_dict"):
+                            for docstore_id, doc_meta in list(vs.docstore._dict.items()):
+                                chunk_file_id = doc_meta.metadata.get("id", "")
+                                chunk_source = doc_meta.metadata.get("source", "")
+                                if doc_fid in chunk_file_id or (source_name and source_name == chunk_source):
+                                    ids_to_delete.append(docstore_id)
+                        if ids_to_delete:
+                            try:
+                                vs.delete(ids_to_delete)
+                                print(f"[SingleFile] Removidos {len(ids_to_delete)} chunks da versão antiga.")
+                            except Exception as del_err:
+                                print(f"[SingleFile] Aviso ao deletar versão antiga: {del_err}")
+                    
                     vs.add_documents(chunks)
 
                 # Atualiza meta
@@ -419,6 +437,25 @@ async def delete_indexed_doc(file_id: str, request: Request):
                         os.remove(os.path.join(root, file))
                     except:
                         pass
+                        
+        # Remove do drive_config se for link do Drive
+        try:
+            from src.drive_loader import _get_instance_drive_config, _save_instance_drive_config
+            cfg = _get_instance_drive_config(instance_id)
+            folders = cfg.get("folder_ids", [])
+            files = cfg.get("file_ids", [])
+            changed = False
+            if file_id in files:
+                files.remove(file_id)
+                changed = True
+            if file_id in folders:
+                folders.remove(file_id)
+                changed = True
+            if changed:
+                _save_instance_drive_config(instance_id, folders, files)
+        except Exception as e:
+            print(f"Erro ao remover do drive_config: {e}")
+
         return {"status": "success", "deleted_chunks": len(ids_to_delete), "message": "Arquivo removido totalmente."}
     else:
         raise HTTPException(status_code=404, detail="Arquivo não encontrado no meta")
