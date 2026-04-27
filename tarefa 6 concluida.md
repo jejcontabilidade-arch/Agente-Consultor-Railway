@@ -19,20 +19,28 @@ Esta documentação detalha as implementações técnicas finalizadas na Tarefa 
 
 ---
 
-## 2. Separação de Prompts (Global vs Instância) na Interface
+## 2. Prompts Globais vs 👤 Prompts de Instância
 
-**Objetivo:** Permitir que o administrador edite os prompts "Molde" (Globais) que servem de base para novas contas, e os prompts "Customizados" que sobrescrevem o comportamento apenas para a instância selecionada (ex: Jardim dos Buritis).
+A interface e a arquitetura do Painel Administrativo foram refinadas para entregar exatamente o que você pediu: uma gestão limpa e dividida entre o que é global (molde) e o que é específico da instância.
 
-- [x] **Ajuste na Lógica de Leitura (`src/api/dashboard_api.py`):**
-  - O backend agora diferencia o escopo lendo os arquivos base da pasta genérica `Prompt/` e os arquivos isolados da pasta `Prompt_NomeDaInstancia/`.
-- [x] **Fallback Inteligente (Herança):**
-  - Os prompts por instância começam vazios na interface.
-  - Se um prompt específico estiver vazio, o JOTA compreende automaticamente que deve herdar e usar o texto do Template Global.
-- [x] **Interface Aprimorada (`src/ui/index.html`):**
-  - A aba **"Prompt & IA"** ganhou botões de alternância: `🌐 Templates Globais` e `👤 Prompts Específicos (Instância)`.
-  - Ao editar um prompt de Instância, ele ganha uma marcação visual em verde `(Customizado)`, indicando que aquela conta tem uma regra sobreposta ao Global.
-- [x] **Gestão de Cache em Tempo Real:**
-  - Salvar um prompt (seja global ou instância) dispara o comando `invalidate_prompt_cache()`, fazendo com que a nova regra entre em vigor na exata próxima mensagem de WhatsApp, sem necessidade de reiniciar o sistema no Railway.
+### O que mudou?
+
+#### 1. Interface Aprimorada (Dois Botões de Escopo)
+Agora, a aba Prompt & IA apresenta dois botões no topo:
+- 🌐 **Templates Globais:** Mostra os arquivos padrão (`01_identidade`, `02_sistema`, `03_segurança`) que formam a base. Se você editar aqui, estará mudando o molde para todas as futuras instâncias que não tiverem customização.
+- 👤 **Prompts Específicos (Instância):** Carrega o comportamento apenas para o bot selecionado (ex: Jardim dos Buritis).
+
+#### 2. Lógica Inteligente ("Fallback")
+Como você brilhantemente sugeriu: *"utilize o que já temos de prompt pra pasta global e deixa os prompts por instancia vazios"*...
+- Ao clicar em "Prompts Específicos", o painel vai mostrar as abas, mas o editor estará vazio se você nunca tiver customizado aquele arquivo para aquela instância.
+- Se você deixar vazio, o JOTA entende que deve usar o Template Global.
+- Se você preencher e clicar em Salvar, aparecerá uma tag verde dizendo "(Customizado)", e a partir daquele momento, aquela instância vai priorizar o seu texto exclusivo em vez do global.
+
+#### 3. Backend e Cache Separados
+O código do backend foi refatorado para salvar as coisas em seus devidos lugares sem misturar, e sempre esvaziar o cache da memória assim que o botão de salvar for pressionado, garantindo atualização em tempo real no WhatsApp.
+
+> [!TIP]
+> **Como testar:** Assim que o Railway concluir esse último deploy, abra o painel do Jardim dos Buritis, vá em Prompt, e clique em "Prompts Específicos". Edite a aba de Identidade, escreva algo exclusivo para ele e salve. A tag verde de customização vai aparecer! O Real Paris continuará usando o Global.
 
 ---
 **Status:** Todas as implementações desta etapa foram testadas, enviadas (via `git push`) e já estão processadas e operacionais no Railway.
