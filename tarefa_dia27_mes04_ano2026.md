@@ -1,12 +1,12 @@
 # Jornada de Trabalho - 27/04/2026
 
-## 🎯 Tasks
+## Tasks
 - [x] Aplicar Metodologia "Willian Trabalhando".
 - [x] Adicionar Regra de GitHub na Skill.
 - [x] Testar ingestão isolada via Link do Google Drive (Anti-OOM).
-- [ ] Testar recuperação de conhecimento do novo arquivo via WhatsApp.
+- [x] Testar recuperação de conhecimento do novo arquivo via WhatsApp.
 
-## 🛠️ Implementação
+## Implementação
 **Demanda:** O usuário solicitou o teste do processo de "Aprender via Link do Drive", utilizando o link de compartilhamento de um PDF pesado que anteriormente causava estouro de memória (OOM).
 
 **Lógica Inicial:** O método `_extrair_id_drive` em `drive_loader.py` utiliza a expressão regular `r"/file/d/([a-zA-Z0-9_-]+)"` para capturar exatamente o ID do arquivo. Se o arquivo for gigante (>15MB), o *Escudo Anti-OOM* é ativado.
@@ -17,17 +17,17 @@
 **Problema Detectado no Teste 2:** A proteção funcionou e o arquivo começou a ser extraído via PyMuPDF. Porém, a OpenAI retornou o erro: `Requested 537764 tokens, max 300000 tokens per request`. Como o arquivo tinha muito texto, ele gerou milhares de *chunks*, e a biblioteca Langchain tentou mandar todos de uma só vez para o motor de *Embeddings* da OpenAI.
 **Correção Aplicada:** No arquivo `src/rag.py` (linha 237), adicionei o parâmetro explícito `chunk_size=100` na classe `OpenAIEmbeddings`. Isso garante que o sistema quebre o envio para a OpenAI em lotes menores, evitando o estouro de requisição máxima da API e mantendo a estabilidade.
 
-## 🚀 Works
+## Works
 **Teste 3 (Sucesso Absoluto):** O usuário acionou o botão de puxar dados. O arquivo de `53.3 MB` foi baixado e pesado corretamente no disco, ativando o *Escudo Anti-OOM*. O texto foi extraído via via modo de baixo-consumo e dividido em **1.154 chunks**. Esses chunks foram enfileirados em lotes de 100 e enviados para a OpenAI sem estourar o limite de *rate limit*. Todos os 1.154 chunks foram indexados com sucesso no banco de dados vetorial do Pinecone (comprovado pela notificação verde no Dashboard do usuário).
 
 O sistema agora está oficialmente blindado contra arquivos gigantes e erros de limite de tokens!
 
 ---
 
-## 📱 Teste de Integração: WhatsApp RAG
+## Teste de Integração: WhatsApp RAG
 **Demanda:** Após o sucesso da indexação dos 1.154 blocos do arquivo pesado, o usuário iniciou o teste final na ponta do cliente: fazer perguntas no WhatsApp para validar se o Agente JOTA consegue buscar as informações lá no Pinecone e formular a resposta correta.
 
-**Troubleshooting (Fogo Amigo):**
+**Troubleshooting - Solução de Problemas(Fogo Amigo):**
 Durante o teste de envio de mensagens no WhatsApp, o usuário não obteve resposta por mais de 2 minutos. Ao analisar os logs do Railway, identificamos o problema:
 `Filtro Antispam: Ignorando mensagem em massa de 69668748431583@lid`
 A implementação anterior do filtro Antispam estava bloqueando todos os remetentes com o sufixo `@lid`. Porém, esse sufixo é frequentemente usado pelo WhatsApp Desktop (Dispositivos Linkados) ou pela própria API em algumas instâncias de conexão. O bot estava ignorando as mensagens válidas do próprio usuário achando que era *spam*!
@@ -35,4 +35,10 @@ A implementação anterior do filtro Antispam estava bloqueando todos os remeten
 **Correção:** Editei o arquivo `src/bot.py` (linha 60) e removi a string `"@lid"` da lista de bloqueios do Antispam. Agora as mensagens passarão normalmente pelo webhook e chegarão ao RAG.
 
 **Status atual:** 
-*(Aguardando o usuário testar novamente no WhatsApp após o novo deploy com a correção do Antispam)*
+**Teste Concluído com Sucesso!** O usuário confirmou que o Agente respondeu corretamente via WhatsApp. Isso valida o fluxo de ponta a ponta: 
+1. Ingestão e Processamento Resiliente do PDF Gigante.
+2. Quebra de blocos limitados para a API da OpenAI.
+3. Indexação e busca Híbrida no Pinecone.
+4. Recuperação correta pelo `bot.py` filtrando corretamente o contato (`@lid`) sem marcar como Spam.
+
+**Check final:** Tarefa encerrada. 🎉
