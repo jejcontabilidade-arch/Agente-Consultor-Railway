@@ -289,6 +289,18 @@ def _extrair_pdf_docling(pdf_path: str, file_name: str = "", progress_callback=N
         try:
             import gc
             import fitz  # PyMuPDF
+            
+            # PROTEÇÃO ANTI-CRASH RAILWAY:
+            # O Docling carrega modelos pesados do HuggingFace/ONNX que exigem ~1GB-2GB RAM.
+            # Se a memória estiver baixa, matar a execução graciosamente em vez do SO matar o container.
+            if _HAS_PSUTIL:
+                ram_gb = psutil.virtual_memory().available / (1024**3)
+                if ram_gb < 1.0:
+                    msg = f"⚠️ OCR Abortado! Memória RAM insuficiente no servidor ({ram_gb:.1f} GB livres) para ler PDF escaneado gigante."
+                    print(f"  [Docling-OOM-Shield] {msg}")
+                    if progress_callback: progress_callback(msg)
+                    return ""
+
             from docling.document_converter import DocumentConverter
 
             batch_size = _docling_batch_size()
@@ -657,7 +669,12 @@ def _processar_arquivo(file: dict, service, creds, instance_id: str = "1", progr
                     
                     if len(content) < 100 and OCR_ATIVADO and file_id not in _load_ocr_failed_cache(instance_id):
                         if progress_callback: progress_callback(f"Iniciando OCR em lotes para PDF grande ({file_name})...")
-                        content = _extrair_pdf_docling(pdf_tmp_path, file_name, progress_callback=progress_callback)
+                        content_ocr = _extrair_pdf_docling(pdf_tmp_path, file_name, progress_callback=progress_callback)
+                        if content_ocr:
+                            content = content_ocr
+                        else:
+                            # Se o Docling falhar ou for abortado por RAM, marcamos como falha para não tentar de novo
+                            _save_ocr_failed_id(file_id, instance_id)
                 else:
                     # Para pdfplumber e fitz de PDFs pequenos, lemos em bytes
                     with open(pdf_tmp_path, "rb") as f:
