@@ -238,9 +238,26 @@ def _extrair_pdf_fitz(pdf_bytes: bytes) -> str:
             t = page.get_text()
             if t.strip():
                 textos.append(t)
+        doc.close()
         return _normalizar_texto("\n\n".join(textos))
     except Exception as e:
         print(f"  [fitz] Erro: {e}")
+        return ""
+
+def _extrair_pdf_fitz_path(pdf_path: str) -> str:
+    try:
+        doc = fitz.open(pdf_path)
+        textos = []
+        for i, page in enumerate(doc):
+            if i >= OCR_MAX_PAGINAS:
+                break
+            t = page.get_text()
+            if t.strip():
+                textos.append(t)
+        doc.close()
+        return _normalizar_texto("\n\n".join(textos))
+    except Exception as e:
+        print(f"  [fitz path] Erro: {e}")
         return ""
 
 # ── OCR com Docling (PDFs escaneados — gratuito) ─────────────────────────────
@@ -622,7 +639,6 @@ def _processar_arquivo(file: dict, service, creds, instance_id: str = "1", progr
             # M6: aviso antecipado para arquivos grandes
             if tamanho_mb > 15:
                 batch_size = _docling_batch_size()
-                # estimativa: ~2.5 min por batch de 30 paginas
                 if _HAS_PSUTIL:
                     ram_gb = psutil.virtual_memory().available / (1024**3)
                     print(f"  [Aviso] PDF grande: {tamanho_mb:.0f} MB | RAM livre: {ram_gb:.1f} GB")
@@ -633,11 +649,21 @@ def _processar_arquivo(file: dict, service, creds, instance_id: str = "1", progr
                 # Download direto para disco — sem bytes em RAM
                 if progress_callback: progress_callback(f"[Download] Baixando arquivo {file_name} do drive...")
                 pdf_tmp_path = _baixar_pdf_para_disco(service, file_id)
-                # Para pdfplumber e fitz, lemos em bytes apenas quando necessario
-                with open(pdf_tmp_path, "rb") as f:
-                    raw_bytes = f.read()
-                content = _extrair_pdf_completo(raw_bytes, file_name, file_id, pdf_path=pdf_tmp_path, instance_id=instance_id, progress_callback=progress_callback)
-                del raw_bytes  # libera bytes da RAM imediatamente apos uso
+                
+                # Para evitar OOM (estouro de memória) em PDFs > 15MB:
+                if tamanho_mb > 15:
+                    print(f"  [Memória] Usando processamento de baixo-consumo de RAM para {file_name}...")
+                    content = _extrair_pdf_fitz_path(pdf_tmp_path)
+                    
+                    if len(content) < 100 and OCR_ATIVADO and file_id not in _load_ocr_failed_cache(instance_id):
+                        if progress_callback: progress_callback(f"Iniciando OCR em lotes para PDF grande ({file_name})...")
+                        content = _extrair_pdf_docling(pdf_tmp_path, file_name, progress_callback=progress_callback)
+                else:
+                    # Para pdfplumber e fitz de PDFs pequenos, lemos em bytes
+                    with open(pdf_tmp_path, "rb") as f:
+                        raw_bytes = f.read()
+                    content = _extrair_pdf_completo(raw_bytes, file_name, file_id, pdf_path=pdf_tmp_path, instance_id=instance_id, progress_callback=progress_callback)
+                    del raw_bytes  # libera bytes da RAM imediatamente apos uso
             finally:
                 if pdf_tmp_path and os.path.exists(pdf_tmp_path):
                     try:
