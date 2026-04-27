@@ -1,6 +1,13 @@
 import uvicorn
 import os
 import sys
+import subprocess
+
+# Hack para limpar plugin obsoleto do Pinecone que fica preso no cache do Railway
+try:
+    subprocess.check_call([sys.executable, "-m", "pip", "uninstall", "-y", "pinecone-plugin-inference"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+except Exception:
+    pass
 
 # Adiciona o diretório atual ao sys.path para evitar erros de importação
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
