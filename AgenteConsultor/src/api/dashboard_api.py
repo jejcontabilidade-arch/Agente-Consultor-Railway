@@ -690,9 +690,7 @@ async def delete_indexed_doc(file_id: str, request: Request):
                 print(f"[AVISO] Erro na tentadiva de deletar vetores do drive para {source}: {str(e)}")
         # ---------------------------------
         
-        del meta[file_id]
-        with open(meta_path, "w", encoding="utf-8") as f:
-            json.dump(meta, f, ensure_ascii=False, indent=2)
+        # _deletar_meta já remove do banco de dados
         invalidate_cache(instance_id)
         return {
             "success": True,
