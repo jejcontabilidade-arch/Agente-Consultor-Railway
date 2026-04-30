@@ -38,7 +38,7 @@ arquivos_ordem = [
     "Plano_Multi_Instancias.md",
     "reaprender arquivos locais.md",
     "remocao_redis_windows.md",
-    "Estratégia_avançada_rag_larga_escala.md",
+    "Estratégia_avançada_rag_larga _escala.md",
     "automacao_reindexacao.md",
     "documentacao_memoria_whatsapp.md",
     "implantação.md",
@@ -77,8 +77,12 @@ corpo_texto = ""
 
 for arquivo in arquivos_finais:
     if os.path.exists(arquivo):
-        with open(arquivo, 'r', encoding='utf-8') as f:
-            texto = f.read()
+        try:
+            with open(arquivo, 'r', encoding='utf-8') as f:
+                texto = f.read()
+        except UnicodeDecodeError:
+            with open(arquivo, 'r', encoding='latin-1') as f:
+                texto = f.read()
             
         texto_limpo = remove_emojis(texto)
         titulo = arquivo.replace('.md', '').replace('_', ' ').title()

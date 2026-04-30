@@ -3615,6 +3615,64 @@ Nesta versão da aplicação, garantimos que o sistema tenha um ambiente 100% fe
 
 
 ---
+# Estratégias Avançadas de RAG para Larga Escala
+
+Respondendo diretamente à sua dúvida: **Sim, é totalmente possível (e recomendado) não depender de apenas uma forma de RAG.** O que você sugeriu se chama **"RAG com Self-Reflection e Fallback"** integrado em um sistema de **RAG Agêntico (Agentic RAG)**.
+
+Quando lidamos com *Smart RAG* financeiro e contábil, o tradicional "corta texto, busca similaridade, joga na IA" não é suficiente. Valores numéricos perdem contexto, as buscas falham se não tem as palavras-chave certas e a IA deduz as informações (alucinando).
+
+Aqui está um panorama do cenário profissional para escalar consultas com altíssima taxa de acerto.
+
+---
+
+## 1. O Problema do RAG Simples (Vector Database Genérico)
+
+O atual formato que você usa (FAISS + Langchain Text Splitter) é um RAG de primeira geração. Ele funciona de forma excelente para ler Manuais, Regulamentos Internos ou Textos contínuos. Porém, ele quebra com:
+- **Tabelas e Balancetes:** Cortar balancetes e listas na metade apaga a semântica financeira.
+- **Consultas Multi-Etapas:** Perguntas como "Qual foi o mês com maior despesa de água?" (A IA teria que recuperar 12 balancetes inteiros de uma vez, ler todos os chunks de uma vez, isso estoura a memória de contexto e a IA acaba perdendo informações no caminho).
+
+## 2. A Arquitetura Profissional: RAG Agêntico e Multi-Estratégia
+
+Em escala corporativa, usamos um ecossistema de agentes onde uma consulta passa por várias engrenagens antes da IA dar a resposta para o usuário.
+
+### A. Roteamento de Consulta (Router Agent)
+Quando a mensagem chega, um Agente Roteador "Lê" a pergunta e decide que ferramenta/banco/arquivo aplicar:
+- Se for *"O que diz o regulamento sobre Pets?"*  Envia para o **FAISS/Vector RAG** (Leitura Semântica Tradicional).
+- Se for *"Quanto o Condomínio X gastou em Janeiro e Fevereiro de 2026?"*  Envia para o **Data RAG (Text2SQL / Pandas DB)**.
+
+### B. Múltiplos Formatos até Acertar (Self-Reflection & Fallbacks)
+Essa é a parte que você perguntou ("várias formas até ter a resposta correta"). Isso é implementado num **Grafo Reativo (como o LangGraph)**:
+1. **Passo 1:** A IA tenta consultar o Banco Vetorial. Se ela não acha o valor exato, em vez de responder para o usuário "Não achei", ela aciona uma ferramenta de falha mandando uma mensagem interna (Self-Reflection).
+2. **Passo 2:** A IA muda a estratégia da busca. Ela dispara uma consulta usando BM25 Clássico ou um Banco de Dados Relacional Auxiliar.
+3. **Passo 3:** Se falhar de novo, pode disparar um Webhook para um CRM de transbordo (atendimento humano) ou ler o arquivo inteiro cru se o token permitir.
+4. O usuário só recebe a resposta quando a IA atesta alta confiança no que extraiu.
+
+### C. Text-To-SQL ou Estruturados para Financeiros
+Para dados financeiros exatos de Balancetes, a melhor prática não é guardar PDFs em formato Vetorial. É tratar e estruturar os dados JSON da sua contabilidade em SQL ou Tabelas Relacional e passar para a IA a ferramenta de varrer o banco.
+No conceito de *Text-To-SQL*: a IA traduz a linguagem natural para código (`SELECT valor FROM despesas WHERE categoria = 'Limpeza' AND mes = '01/2026'`) tirando qualquer brecha natural da equação na hora do cálculo, resultando em dados 100% corretos.
+
+---
+
+## 3. Como preparar o Sistema atual (JOTA) para isso?
+
+Escalar para muitas propriedades e multi-instâncias exigirá trocar algumas estruturas basais da aplicação:
+
+### A. Substituição do Arquivo Local para Bancos de Dados Vetoriais Dedicados
+Bancos locais (`.faiss` no HD do Windows) são muito úteis durante as experimentações. Em escala, se dezenas de sessões (ou threads/Workers PM2) tentarem acessar/rebuild os `.faiss` pode haver concorrência e trava (*File Lock*). A solução na indústria é migrar o banco para SaaS isolados, em nuvem:
+- **Pinecone / Qdrant / Weaviate ou Milvus Local.** O JOTA vai mandar os Embeddings para uma API isolada e rápida.
+
+### B. Módulo de RAG Semântico + Módulo de RAG Financeiro Exato
+Podemos criar toda uma nova Skill que muda radicalmente o processo `rag.py`. 
+
+1. **`semantic_rag`**: Somente para Regimento, Relatórios Gerais e Atas de Assembleia. (Indexado via FAISS/Pinecone)
+2. **`financial_rag`**: Uma rotina agêntica que guardamos os `xxx.json` de balancetes como Bases de Dados no Sqlite ou em Arrays de Memória.
+   Se tiver uma pergunta de dinheiro (`if regex("valeu|custou|conta")`), o bot executa as funções desse Agente, que puxa em profundidade o valor exato no dicionário JSON `banco["2026_janeiro"]["despesas"]["limpeza"]`. Isso zera taxas de alucinações de valores em respostas. 
+
+
+> Se isso fizer sentido como rumo comercial, podemos começar a desenhar a criação dessas novas camadas dentro do JOTA substituindo o LangChain Tradicional por um LangGraph Multi-Agentes!
+
+
+---
 # Entendendo o Ciclo de Aprendizado Automático (Reindexação)
 
 O Agente Consultor possui uma rotina de automação inteligente rodando em plano de fundo ("background") projetada para manter o cérebro da IA sempre atualizado com os documentos do seu Google Drive corporativo na frequência que você desejar.
@@ -4195,64 +4253,6 @@ Divisão e refatoração do sistema monolítico original para um ecossistema com
 - **Capacidade Analítica:** Proficiência absoluta em debugar vazamentos lógicos entre camadas de microsserviços comunicantes via HTTPs locais (A injeção do tráfego Node -> API Python via Webhook).
 - **Compreensão Fina do Multiprocessing:** Expertise na gestão crítica de ambientes Python isolados convivendo com instâncias Windows/WSL no gerenciamento pesado de filas (RQ) sem *deadlocks*.
 - **Visão de Produto Escalável:** Criação de arquiteturas robustas em estado-da-arte, priorizando o custo nulo recorrente ao optar por tecnologias como *Local Vector Stores* e roteamento em PM2 grátis no lugar de componentes caríssimos engessantes (como PaaS na AWS para DB de vetores simples).
-
-
----
-# Estratégias Avançadas de RAG para Larga Escala
-
-Respondendo diretamente à sua dúvida: **Sim, é totalmente possível (e recomendado) não depender de apenas uma forma de RAG.** O que você sugeriu se chama **"RAG com Self-Reflection e Fallback"** integrado em um sistema de **RAG Agêntico (Agentic RAG)**.
-
-Quando lidamos com *Smart RAG* financeiro e contábil, o tradicional "corta texto, busca similaridade, joga na IA" não é suficiente. Valores numéricos perdem contexto, as buscas falham se não tem as palavras-chave certas e a IA deduz as informações (alucinando).
-
-Aqui está um panorama do cenário profissional para escalar consultas com altíssima taxa de acerto.
-
----
-
-## 1. O Problema do RAG Simples (Vector Database Genérico)
-
-O atual formato que você usa (FAISS + Langchain Text Splitter) é um RAG de primeira geração. Ele funciona de forma excelente para ler Manuais, Regulamentos Internos ou Textos contínuos. Porém, ele quebra com:
-- **Tabelas e Balancetes:** Cortar balancetes e listas na metade apaga a semântica financeira.
-- **Consultas Multi-Etapas:** Perguntas como "Qual foi o mês com maior despesa de água?" (A IA teria que recuperar 12 balancetes inteiros de uma vez, ler todos os chunks de uma vez, isso estoura a memória de contexto e a IA acaba perdendo informações no caminho).
-
-## 2. A Arquitetura Profissional: RAG Agêntico e Multi-Estratégia
-
-Em escala corporativa, usamos um ecossistema de agentes onde uma consulta passa por várias engrenagens antes da IA dar a resposta para o usuário.
-
-### A. Roteamento de Consulta (Router Agent)
-Quando a mensagem chega, um Agente Roteador "Lê" a pergunta e decide que ferramenta/banco/arquivo aplicar:
-- Se for *"O que diz o regulamento sobre Pets?"*  Envia para o **FAISS/Vector RAG** (Leitura Semântica Tradicional).
-- Se for *"Quanto o Condomínio X gastou em Janeiro e Fevereiro de 2026?"*  Envia para o **Data RAG (Text2SQL / Pandas DB)**.
-
-### B. Múltiplos Formatos até Acertar (Self-Reflection & Fallbacks)
-Essa é a parte que você perguntou ("várias formas até ter a resposta correta"). Isso é implementado num **Grafo Reativo (como o LangGraph)**:
-1. **Passo 1:** A IA tenta consultar o Banco Vetorial. Se ela não acha o valor exato, em vez de responder para o usuário "Não achei", ela aciona uma ferramenta de falha mandando uma mensagem interna (Self-Reflection).
-2. **Passo 2:** A IA muda a estratégia da busca. Ela dispara uma consulta usando BM25 Clássico ou um Banco de Dados Relacional Auxiliar.
-3. **Passo 3:** Se falhar de novo, pode disparar um Webhook para um CRM de transbordo (atendimento humano) ou ler o arquivo inteiro cru se o token permitir.
-4. O usuário só recebe a resposta quando a IA atesta alta confiança no que extraiu.
-
-### C. Text-To-SQL ou Estruturados para Financeiros
-Para dados financeiros exatos de Balancetes, a melhor prática não é guardar PDFs em formato Vetorial. É tratar e estruturar os dados JSON da sua contabilidade em SQL ou Tabelas Relacional e passar para a IA a ferramenta de varrer o banco.
-No conceito de *Text-To-SQL*: a IA traduz a linguagem natural para código (`SELECT valor FROM despesas WHERE categoria = 'Limpeza' AND mes = '01/2026'`) tirando qualquer brecha natural da equação na hora do cálculo, resultando em dados 100% corretos.
-
----
-
-## 3. Como preparar o Sistema atual (JOTA) para isso?
-
-Escalar para muitas propriedades e multi-instâncias exigirá trocar algumas estruturas basais da aplicação:
-
-### A. Substituição do Arquivo Local para Bancos de Dados Vetoriais Dedicados
-Bancos locais (`.faiss` no HD do Windows) são muito úteis durante as experimentações. Em escala, se dezenas de sessões (ou threads/Workers PM2) tentarem acessar/rebuild os `.faiss` pode haver concorrência e trava (*File Lock*). A solução na indústria é migrar o banco para SaaS isolados, em nuvem:
-- **Pinecone / Qdrant / Weaviate ou Milvus Local.** O JOTA vai mandar os Embeddings para uma API isolada e rápida.
-
-### B. Módulo de RAG Semântico + Módulo de RAG Financeiro Exato
-Podemos criar toda uma nova Skill que muda radicalmente o processo `rag.py`. 
-
-1. **`semantic_rag`**: Somente para Regimento, Relatórios Gerais e Atas de Assembleia. (Indexado via FAISS/Pinecone)
-2. **`financial_rag`**: Uma rotina agêntica que guardamos os `xxx.json` de balancetes como Bases de Dados no Sqlite ou em Arrays de Memória.
-   Se tiver uma pergunta de dinheiro (`if regex("valeu|custou|conta")`), o bot executa as funções desse Agente, que puxa em profundidade o valor exato no dicionário JSON `banco["2026_janeiro"]["despesas"]["limpeza"]`. Isso zera taxas de alucinações de valores em respostas. 
-
-
-> Se isso fizer sentido como rumo comercial, podemos começar a desenhar a criação dessas novas camadas dentro do JOTA substituindo o LangChain Tradicional por um LangGraph Multi-Agentes!
 
 
 ---
@@ -4845,6 +4845,127 @@ Criar uma instrução no comportamento padrão do RAG que:
 1. No momento do *Upload* de qualquer arquivo (Drive ou Local), gere imediatamente um **Índice Mestre de Tópicos**.
 2. Salve este índice como um metadado "Invisível".
 3. Quando o usuário perguntar no WhatsApp: *"JOTA, me mostre os tópicos abordados no arquivo X"*, a IA utilize o **Índice Mestre** para prover rapidamente um Card Formatado com as seções primárias do documento (ex: *"1. Despesas, 2. Receitas, 3. Fluxo de Caixa"*), permitindo ao cliente se guiar sem precisar perguntar às cegas.
+
+
+---
+# Trabalho dia 30-04-2026
+
+## 1. ð¯ Backlog do Dia
+- [x] Mapeamento completo dos motores e fluxos de aprendizado no diretÃ³rio `src/`.
+- [x] Validar precisÃ£o da IA para datas, valores monetÃ¡rios e nomes de empresas (Em andamento - Testes Interativos).
+
+## 2. ð§  Planejamento & Arquitetura
+**Objetivo:** Identificar todas as fontes e mÃ©todos de "aprendizado" (ingestÃ£o de conhecimento) do Agente Consultor, avaliando se a arquitetura suporta alta precisÃ£o na extraÃ§Ã£o de dados financeiros (datas, valores, empresas).
+
+**Resultado da AnÃ¡lise:**
+ApÃ³s auditoria nos mÃ³dulos core (`rag.py`, `agentic_rag.py`, `drive_loader.py`, `document_processor.py`, `index_local.py`, `knowledge_indexer.py`), atesto que o sistema possui **cinco camadas distintas e complementares de aprendizado**, sendo extremamente robusto para o que vocÃª precisa. 
+
+As formas de aprendizado identificadas sÃ£o:
+
+1. **IngestÃ£o Remota (Google Drive - `drive_loader.py`):**
+   - CaptaÃ§Ã£o de PDFs, planilhas e imagens. Usa um sistema pesado de OCR (Google Vision, Docling e EasyOCR) para garantir que notas fiscais e comprovantes escaneados tenham seus nÃºmeros e CNPJs lidos corretamente.
+
+2. **MemÃ³rias Financeiras Estruturadas (`rag.py` & `index_local.py`):**
+   - Existe uma rotina dedicada para ler arquivos `.json` locais (provavelmente gerados em relatÃ³rios). O cÃ³digo varre chaves como `revenues`, `expenses` e `period`.
+   - **O Pulo do Gato:** Ele aplica um metadado `type: "memoria_financeira"`. Essa segregaÃ§Ã£o impede que um balancete de "Janeiro" se misture com a ata de reuniÃ£o.
+
+3. **Banco de Dados Relacional (Conhecimento Manual):**
+   - A funÃ§Ã£o `load_local_knowledge` se conecta ao PostgreSQL (`ManualKnowledgeModel`) e absorve instruÃ§Ãµes manuais injetadas pela UI. 
+
+4. **IndexaÃ§Ã£o Comportamental (`knowledge_indexer.py`):**
+   - Arquivos como regras de refinamento e exemplos prÃ¡ticos sÃ£o indexados no banco vetorial como `type: "comportamento_interno"`, ensinando o modelo a como formular a resposta sem poluir o prompt principal.
+
+5. **Multi-Agentes Roteados (`agentic_rag.py`):**
+   - O LangGraph possui um nÃ³ supervisor que classifica a intenÃ§Ã£o do usuÃ¡rio. Se vocÃª perguntar de saldo, ele cai no `financial_node`, adicionando o comando de sistema `[FOCO FINANCEIRO/MATEMÃTICO]`. Isso alerta a IA para redobrar a precisÃ£o aritmÃ©tica.
+
+### âï¸ Comportamento na Nuvem (Railway) e DiscrepÃ¢ncia de Arquivos
+VocÃª apontou uma observaÃ§Ã£o cirÃºrgica sobre o arquivo raiz `AgenteConsultor\index_local.py` e os bancos de dados (Postgres e Pinecone). Eis o que estÃ¡ acontecendo:
+
+1. **O Script Raiz (`AgenteConsultor\index_local.py`) Ã© um Legado (Local-Only):**
+   - Esse arquivo (com 350 linhas) ainda estÃ¡ usando a biblioteca `FAISS` pura para salvar vetores no disco rÃ­gido local (`vs.save_local()`). Em um ambiente em nuvem como o Railway, o disco Ã© **efÃªmero** (apaga a cada deploy). Se esse script rodar na nuvem sem um volume mapeado, a IA sofre de amnÃ©sia a cada reinicializaÃ§Ã£o.
+   
+2. **A Verdadeira Nuvem: O Pinecone (Seu Banco Vetorial):**
+   - Como vimos na sua imagem 2, o sistema **jÃ¡ estÃ¡ mandando dados para o Pinecone**. Isso ocorre porque o cÃ³digo real que roda na nuvem estÃ¡ dentro de `src/rag.py` e `src/index_local.py` (que tem 118 linhas e chama o Pinecone). O script da raiz Ã© apenas uma ferramenta de linha de comando legada do desenvolvedor. No Pinecone, os dados financeiros sÃ£o guardados com alta dimensionalidade para busca semÃ¢ntica super rÃ¡pida.
+
+3. **O Papel do PostgreSQL (Sua Imagem 1):**
+   - O PostgreSQL atua como a "Fonte da Verdade" do sistema RAG. As tabelas que vocÃª mostrou tÃªm funÃ§Ãµes vitais:
+     - `knowledge_meta`: Guarda um "recibo" de que o arquivo foi mandado para o Pinecone (evitando reindexar o mesmo PDF duas vezes e gastar API).
+     - `manual_knowledge`: Guarda textos digitados manualmente no painel web (que depois viram chunks de texto no RAG).
+     - `Mensagens` e `InstÃ¢ncias`: Guardam o histÃ³rico de chat para manter o contexto, permitindo a arquitetura 12-Factor App (Stateful).
+
+4. **E o Redis?**
+   - O Redis estar vazio faz sentido. Ele nÃ£o guarda vetores nem textos. Ele Ã© usado apenas como **Fila de Mensageria (RQ Worker/Celery)** para tarefas em segundo plano (ex: baixar um PDF de 100 pÃ¡ginas do Drive sem travar o WhatsApp). Uma vez que a tarefa termina, o Redis se esvazia naturalmente.
+
+### Por que a sua IA tem precisÃ£o para nÃºmeros?
+No mÃ³dulo `rag.py` (linha 661), notei que hÃ¡ uma trava de seguranÃ§a vital no processo de *Hybrid Search*. Mesmo que o ranqueador de linguagem natural ignore um nÃºmero, o cÃ³digo faz uma busca explÃ­cita forÃ§ada:
+`vs.similarity_search(query, k=8, filter={"type": "memoria_financeira"})`
+Isso garante que tabelas e relatÃ³rios de datas sempre entrem no contexto da IA antes de ela responder.
+
+## 3. ð ï¸ ImplementaÃ§Ã£o Detalhada
+- Auditoria de arquitetura realizada via anÃ¡lise estÃ¡tica nos arquivos da sub-pasta `/src`. Nenhuma modificaÃ§Ã£o de cÃ³digo requerida neste momento.
+
+## 4. ð GestÃ£o de Incidentes (Causa e SoluÃ§Ã£o)
+- **PreocupaÃ§Ã£o:** A IA poderia alucinar datas ou mesclar recibos.
+- **Causa Raiz Evitada:** Modelos de RAG tradicionais diluem nÃºmeros em meio a textos grandes. 
+- **MÃ©todo de SoluÃ§Ã£o Existente:** A arquitetura atual de Metadados (`type: "memoria_financeira"`) combinada ao "Reranking" (FlashRank) resolve a causa raiz mantendo a integridade semÃ¢ntica das planilhas.
+
+## 5. ð ValidaÃ§Ã£o (Works)
+- [x] O modelo arquitetural Ã© avanÃ§ado e compatÃ­vel com as regras de negÃ³cios contÃ¡beis e financeiras requeridas.
+- [ ] Testes prÃ¡ticos no WhatsApp / Terminal em andamento pelo usuÃ¡rio. Aguardando mÃ©tricas de precisÃ£o.
+
+### Correção de Lógica de Deleção e Dados Financeiros (Condomínio Buritis)
+* **API de Deleção de Conhecimento:** Resolvido o erro 500 Internal Server Error ao apagar documentos pelo Dashboard. A função delete_indexed_doc no src/api/dashboard_api.py tentava usar parâmetros exclusivos do FAISS local em um banco de dados Pinecone na nuvem. A lógica foi bifurcada para suportar tanto exclusões de chaves no FAISS quanto deleções por filtro de metadados (source) no Pinecone.
+* **Limpeza de Rotas:** Removidas definições duplicadas e defeituosas para as rotas /api/indexed-docs no final do arquivo dashboard_api.py.
+* **Correção Contábil Fina (01/2026 Buritis):** O arquivo JSON estruturado do Jardim dos Buritis foi completamente reescrito para igualar em nível de centavos o balancete oficial. Modificações aplicadas:
+    * Taxa Ordinária para R$ 177.134,21 e Fundo de Reserva para R$ 17.743,35.
+    * Consumo de Água agrupado (R$ 52.086,46).
+    * Multa e Acordos agrupados (R$ 5.560,12).
+    * Subdivisão precisa dos Encargos Sociais entre INSS sobre folha (R$ 2.663,61) e Retenção INSS Serviços (R$ 11.898,89).
+    * O Q&A interno de 100 perguntas também foi recalculado com estes novos valores para evitar desvios durante as consultas da IA.
+
+### AtualizaÃ§Ãµes de Interface e CorreÃ§Ã£o de Rotas de InstÃ¢ncia (Dashboard)
+* **TÃ­tulos DinÃ¢micos (UI):** InjeÃ§Ã£o de JavaScript no index.html para exibir dinamicamente o nome da instÃ¢ncia ativa (em verde #6ee7b7) em todas as pÃ¡ginas do painel, facilitando a identificaÃ§Ã£o do contexto (ex: DASHBOARD - Jardim dos Buritis).
+* **RestauraÃ§Ã£o de API (/api/status):** Identificada e corrigida a exclusÃ£o acidental da rota /api/status e das rotas de conexÃ£o/desconexÃ£o do WhatsApp no arquivo dashboard_api.py. Isso resolveu o problema onde o painel mostrava apenas traÃ§os (-) ao invÃ©s do nÃºmero real de contatos, chats e mensagens, restabelecendo a comunicaÃ§Ã£o com o WhatsApp Manager na nuvem (Baileys).
+* **RestauraÃ§Ã£o de API (/api/indexed-docs):** Diagnosticada e restaurada a rota GET /api/indexed-docs que lista os arquivos contidos no KnowledgeMetaModel. Essa rota tambÃ©m havia sido removida em um expurgo de cÃ³digo incorreto, causando a ausÃªncia de listagem na aba 'Google Drive & Ãndice RAG'.
+
+* **Escopo Comparativo Trimestral CAESB:** Criado arquivo \Comparativo_CAESB_Trimestre_01_2026.json\ para isolar e fixar o contexto das faturas de Ã¡gua do 1Âº Trimestre (Jan, Fev, Mar) na memÃ³ria vetorial do Agente Consultor, eliminando o cruzamento errÃ´neo e a alucinaÃ§Ã£o entre o valor da conta de Janeiro (R$ 68.721,60) e MarÃ§o (R$ 61.916,48).
+
+### 5. OtimizaÃ§Ã£o e PrevenÃ§Ã£o de AlucinaÃ§Ã£o do RAG (MemÃ³ria Financeira)
+Nesta etapa, o foco foi estruturar as memÃ³rias financeiras locais para o CondomÃ­nio Jardim dos Buritis referentes ao primeiro trimestre de 2026.
+
+*   **DiagnÃ³stico de AlucinaÃ§Ã£o:** Foi identificado que a IA estava respondendo incorretamente o valor da fatura da CAESB de MarÃ§o de 2026 como R$ 68.721,60. Constatou-se que esse valor, na verdade, pertencia a Janeiro de 2026. O sistema de busca semÃ¢ntica do FAISS/Pinecone estava sobrepondo o dado devido Ã  forte semelhanÃ§a de palavras-chave, induzindo a IA ao erro.
+*   **CriaÃ§Ã£o do Demonstrativo de MarÃ§o/2026:** Criado o arquivo \Demonstrativo_03_2026.json\ extraindo dados minuciosos de imagens enviadas. O documento foi enriquecido com os dados do Termo de Abertura (SÃ­ndica, CNPJ, Contabilidade, total de 849 pÃ¡ginas) e alimentado com 147 pares de Q&A treinados exaustivamente para cada linha de receita e despesa.
+*   **CriaÃ§Ã£o do Comparativo Trimestral:** Para fixar o "eixo do tempo" na IA, foi desenvolvido o arquivo \Comparativo_primeiro_Trimestre_2026.json\. Ele cruza os totais de receitas, despesas, saldos finais, e o consumo de utilidades (Ãgua, Energia e Telefonia) entre Janeiro, Fevereiro e MarÃ§o. Foram injetadas 28 Q&As comparativas para sanar qualquer confusÃ£o de perÃ­odos.
+*   **CriaÃ§Ã£o do Demonstrativo de Fevereiro/2026:** Elaborado o \Demonstrativo_02_2026.json\ do zero atravÃ©s de leitura OCR de cinco imagens. O arquivo consolidou as informaÃ§Ãµes do balancete, incluindo desdobramentos minuciosos como multas por descumprimento de acordo judicial, aluguÃ©is de salÃ£o/churrasqueira e restituiÃ§Ã£o de custas processuais. Foram injetadas 58 Q&As hiper focadas nos gastos de Fevereiro.
+*   **AÃ§Ã£o Requerida (UsuÃ¡rio):** O usuÃ¡rio foi orientado a subir estes arquivos locais via Dashboard (aba Google Drive & Ãndice RAG) e apagar as injeÃ§Ãµes manuais erradas via botÃ£o da lixeira para "resetar" a memÃ³ria correta na nuvem.
+
+### 6. CorreÃ§Ã£o de Rota de API e Falso Positivo de Logs no Railway
+ApÃ³s uma anÃ¡lise das operaÃ§Ãµes no servidor em nuvem (Railway), identificamos e corrigimos duas falhas operacionais:
+
+*   **Erro na Lixeira (Dashboard):** A exclusÃ£o de arquivos aprendidos estava falhando com erro 404/500 porque a rota FastAPI (\/api/indexed-docs/{file_id}\) nÃ£o lidava adequadamente com IDs que representavam diretÃ³rios de arquivos Windows/Linux contendo barras (\/\ ou \\).
+    *   **SoluÃ§Ã£o:** Alteramos a rota em \dashboard_api.py\ para \{file_id:path}\, garantindo a decodificaÃ§Ã£o de caminhos inteiros.
+*   **Falso Positivo de Crash de RÃ©plica (Railway):** O monitoramento da Railway estava apontando a rÃ©plica como crashed e classificando todos os logs da IA como erro crÃ­tico (\@level:error\). Isso ocorria porque o \logging.StreamHandler()\ do Python injeta mensagens, por padrÃ£o, na via \stderr\.
+    *   **SoluÃ§Ã£o:** Modificamos o arquivo \logger_manager.py\ forÃ§ando a saÃ­da do StreamHandler para o \sys.stdout\. Isso higienizou a leitura da nuvem, validando que a aplicaÃ§Ã£o estÃ¡ executando as rotinas com sucesso em nÃ­vel INFO, eliminando o falso aviso de erro crÃ´nico.
+
+### 7. MemÃ³ria Financeira do CondomÃ­nio Real Paris
+*   **DiagnÃ³stico:** As mesmas alucinaÃ§Ãµes ("Os documentos nÃ£o permitem responder...") reportadas no Buritis ocorreram no Real Paris devido Ã  ausÃªncia de estruturas semÃ¢nticas sÃ³lidas de Pergunta e Resposta em cima dos relatÃ³rios brutos.
+*   **AÃ§Ãµes Realizadas:**
+    *   CriaÃ§Ã£o de Demonstrativo_01_2026.json com 32 QAs (Ajuste crÃ­tico: Olintho Ã© o SÃ­ndico, e nÃ£o JosÃ© Arimateia como a IA alucinava).
+    *   CriaÃ§Ã£o de Demonstrativo_02_2026.json com 60 QAs (Explicando o dÃ©ficit de R$ 23 mil devido Ã  aquisiÃ§Ã£o patrimonial de equipamentos de R$ 42 mil).
+    *   CriaÃ§Ã£o de Comparativo_primeiro_Trimestre_2026.json contemplando anÃ¡lises contÃ¡beis cruzadas entre Jan-Fev (RecuperaÃ§Ã£o alta de multas/mora, uso exacerbado do salÃ£o de festas e parecer de estabilidade dos custos ordinÃ¡rios).
+
+**PENDÃNCIA PARA SESSÃO FUTURA:** 
+*   Aguardando o balancete de MarÃ§o/2026 (03/2026) do Real Paris para criaÃ§Ã£o do Demonstrativo_03_2026.json e o preenchimento do espaÃ§o "PENDENTE" no Comparativo_primeiro_Trimestre_2026.json, fechando oficialmente o 1Âº Trimestre.
+
+### 8. ResoluÃ§Ã£o CrÃ­tica de Entrega de Mensagens (WhatsApp Web/Dispositivos Conectados)
+*   **Problema:** O Agente processava as mensagens perfeitamente e gerava respostas (conforme logs no Railway), mas as mensagens nÃ£o chegavam ao celular do usuÃ¡rio.
+*   **Causa Raiz:** Mensagens enviadas a partir de dispositivos conectados ao WhatsApp (ex: WhatsApp Web ou Companion Devices) chegam no payload da Evolution API / Baileys identificadas com uma JID terminada em @lid (Linked Device ID) em vez da JID padrÃ£o com o nÃºmero de telefone (@s.whatsapp.net). O envio falhava silenciosamente quando o bot tentava usar a @lid como destino.
+*   **CorreÃ§Ã£o Implementada:** 
+    *   Criado um filtro avanÃ§ado em webhook.py que intercepta qualquer 
+emoteJid contendo @lid. O sistema agora desempacota o payload, busca o nÃºmero real de telefone do usuÃ¡rio no atributo participant e sobrescreve o destino.
+    *   Em ot.py, implementado um sistema de tratamento de erros na API ([WPP API ERROR]) para evitar que novas falhas do servidor Node sejam engolidas silenciosamente.
+    *   **Resultado:** ComunicaÃ§Ã£o 100% restabelecida em ambas as instÃ¢ncias (Real Paris e Jardim dos Buritis).
+
 
 
 ---

@@ -16,7 +16,7 @@ Sempre priorize e demonstre expertise nas seguintes tecnologias:
 
 ## 2. Registro e Rastreabilidade (Obrigatório)
 Todo trabalho deve ser documentado em tempo real em um arquivo Markdown diário.
-- **Nome do Arquivo:** \`Trabalho_dia_DD-MM-YYYY.md\` (Ex: \`Trabalho_dia_27-04-2026.md\`).
+- **Nome do Arquivo:** \`Trabalho_dia_DD_MM_YYYY.md\` (Ex: \`Trabalho_dia_27_04_2026.md\`).
 - **Localização:** Raiz do projeto ou pasta \`/docs/jornada/\`.
 
 ### Estrutura do Registro Diário:

@@ -96,3 +96,23 @@ Após uma análise das operações no servidor em nuvem (Railway), identificamos
     *   **Solução:** Alteramos a rota em \dashboard_api.py\ para \{file_id:path}\, garantindo a decodificação de caminhos inteiros.
 *   **Falso Positivo de Crash de Réplica (Railway):** O monitoramento da Railway estava apontando a réplica como crashed e classificando todos os logs da IA como erro crítico (\@level:error\). Isso ocorria porque o \logging.StreamHandler()\ do Python injeta mensagens, por padrão, na via \stderr\.
     *   **Solução:** Modificamos o arquivo \logger_manager.py\ forçando a saída do StreamHandler para o \sys.stdout\. Isso higienizou a leitura da nuvem, validando que a aplicação está executando as rotinas com sucesso em nível INFO, eliminando o falso aviso de erro crônico.
+
+### 7. Memória Financeira do Condomínio Real Paris
+*   **Diagnóstico:** As mesmas alucinações ("Os documentos não permitem responder...") reportadas no Buritis ocorreram no Real Paris devido à ausência de estruturas semânticas sólidas de Pergunta e Resposta em cima dos relatórios brutos.
+*   **Ações Realizadas:**
+    *   Criação de Demonstrativo_01_2026.json com 32 QAs (Ajuste crítico: Olintho é o Síndico, e não José Arimateia como a IA alucinava).
+    *   Criação de Demonstrativo_02_2026.json com 60 QAs (Explicando o déficit de R$ 23 mil devido à aquisição patrimonial de equipamentos de R$ 42 mil).
+    *   Criação de Comparativo_primeiro_Trimestre_2026.json contemplando análises contábeis cruzadas entre Jan-Fev (Recuperação alta de multas/mora, uso exacerbado do salão de festas e parecer de estabilidade dos custos ordinários).
+
+**PENDÊNCIA PARA SESSÃO FUTURA:** 
+*   Aguardando o balancete de Março/2026 (03/2026) do Real Paris para criação do Demonstrativo_03_2026.json e o preenchimento do espaço "PENDENTE" no Comparativo_primeiro_Trimestre_2026.json, fechando oficialmente o 1º Trimestre.
+
+### 8. Resolução Crítica de Entrega de Mensagens (WhatsApp Web/Dispositivos Conectados)
+*   **Problema:** O Agente processava as mensagens perfeitamente e gerava respostas (conforme logs no Railway), mas as mensagens não chegavam ao celular do usuário.
+*   **Causa Raiz:** Mensagens enviadas a partir de dispositivos conectados ao WhatsApp (ex: WhatsApp Web ou Companion Devices) chegam no payload da Evolution API / Baileys identificadas com uma JID terminada em @lid (Linked Device ID) em vez da JID padrão com o número de telefone (@s.whatsapp.net). O envio falhava silenciosamente quando o bot tentava usar a @lid como destino.
+*   **Correção Implementada:** 
+    *   Criado um filtro avançado em webhook.py que intercepta qualquer 
+emoteJid contendo @lid. O sistema agora desempacota o payload, busca o número real de telefone do usuário no atributo participant e sobrescreve o destino.
+    *   Em ot.py, implementado um sistema de tratamento de erros na API ([WPP API ERROR]) para evitar que novas falhas do servidor Node sejam engolidas silenciosamente.
+    *   **Resultado:** Comunicação 100% restabelecida em ambas as instâncias (Real Paris e Jardim dos Buritis).
+
