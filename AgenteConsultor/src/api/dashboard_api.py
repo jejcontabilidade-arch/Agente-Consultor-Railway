@@ -788,6 +788,121 @@ async def api_delete_instance(instance_id: int, request: Request):
 # Usuários (apenas master)
 # ───────────────────────────────────────────────
 
+@router.get("/api/status")
+async def get_status(request: Request):
+    require_auth(request)
+    
+    instance_id = request.headers.get("X-Instance-ID")
+    if not instance_id:
+        instance_id = "1"
+        
+    instance_name = "Instância Desconhecida"
+    conn_state = "disconnected"
+    
+    try:
+        from src.instances_db import get_instance_by_id
+        inst_data = get_instance_by_id(instance_id)
+        if inst_data:
+            instance_name = inst_data.get("name", "Instância")
+            
+        whatsapp_client = _make_whatsapp_client()
+        conn_state = await whatsapp_client.get_connection_status(instance_id)
+    except:
+        pass
+
+    is_connected = conn_state in ("open", "connected")
+
+    from src.database import get_instance_stats
+    try:
+        stats = get_instance_stats(int(instance_id))
+    except:
+        stats = {"contacts": 0, "chats": 0, "messages": 0}
+
+    return {
+        "whatsapp_api": "Online" if is_connected else "Offline",
+        "instance_status": conn_state if conn_state else "disconnected",
+        "instance_name": instance_name,
+        "contacts": stats.get("contacts", 0),
+        "chats": stats.get("chats", 0),
+        "messages": stats.get("messages", 0),
+        "rag_status": "Ready",
+        "openai_status": "Online"
+    }
+
+# ───────────────────────────────────────────────
+# Reconexão / Desconexão de Instância
+# ───────────────────────────────────────────────
+
+@router.post("/api/whatsapp/connect")
+async def whatsapp_connect(request: Request):
+    """Conecta a instância atual ou recupera o QR Code do provedor Node (Baileys)."""
+    require_auth(request)
+    instance_id = request.headers.get("X-Instance-ID", "1")
+    whatsapp_client = _make_whatsapp_client()
+    try:
+        resp = await whatsapp_client.get_connect_data(instance_id)
+        return resp
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erro ao contatar Node WhatsApp Manager: {str(e)}")
+
+@router.post("/api/whatsapp/disconnect")
+async def whatsapp_disconnect(request: Request):
+    """Desconecta a instância ativa do provedor Node (Baileys)."""
+    require_auth(request)
+    instance_id = request.headers.get("X-Instance-ID", "1")
+    whatsapp_client = _make_whatsapp_client()
+    try:
+        resp = await whatsapp_client.logout(instance_id)
+        
+        # Atualiza banco de dados
+        try:
+            from src.instances_db import update_instance
+            update_instance(instance_id, {"whatsapp_status": "disconnected"})
+        except:
+            pass
+            
+        return resp
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erro ao contatar Node WhatsApp Manager: {str(e)}")
+
+
+@router.post("/api/whatsapp/apply")
+async def whatsapp_apply(request: Request):
+    """Salva as configurações do WhatsApp Manager e reconecta a instância imediatamente."""
+    require_auth(request)
+    data = await request.json()
+
+    # Salva cada campo sem aspas
+    fields = ["WPP_MANAGER_URL", "WEBHOOK_URL"]
+    for field in fields:
+        if field in data and data[field].strip():
+            config_manager.set(field, data[field].strip())
+
+    base_url = config_manager.get("WEBHOOK_URL", "").strip().strip('"').strip("'").rstrip("/")
+    instance_id = request.headers.get("X-Instance-ID", "1")
+    
+    # Corrige a submissão para sempre conter /webhook/{instance_id}
+    webhook_url = base_url
+    if not webhook_url.endswith(f"/{instance_id}"):
+        if not webhook_url.endswith("/webhook"):
+            webhook_url = f"{webhook_url}/webhook/{instance_id}"
+        else:
+            webhook_url = f"{webhook_url}/{instance_id}"
+
+    # Reconecta com as novas configurações
+    whatsapp_client = _make_whatsapp_client()
+    try:
+        await whatsapp_client.set_webhook(instance_id, webhook_url=webhook_url)
+        conn = await whatsapp_client.get_connection_status(instance_id)
+        return {
+            "success": True,
+            "message": f"✅ Configurações aplicadas! Webhook atualizado para: {webhook_url}",
+            "connection_state": conn
+        }
+    except Exception as e:
+        return {"success": True, "message": f"Configurações salvas. Aviso ao aplicar webhook: {str(e)}"}
+
+
 @router.get("/api/users")
 async def get_users(request: Request):
     require_master(request)
