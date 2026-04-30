@@ -639,6 +639,33 @@ async def debug_db(request: Request):
         return {"status": "import_error", "message": str(e)}
 
 
+@router.get("/api/indexed-docs")
+async def get_indexed_docs(request: Request):
+    """Retorna a lista de documentos atualmente salvos no banco de dados (KnowledgeMetaModel)."""
+    require_auth(request)
+    try:
+        from src.rag import _carregar_meta
+        instance_id = request.headers.get("x-instance-id", "default")
+        
+        meta = _carregar_meta(instance_id)
+        if not meta:
+            return {"docs": []}
+            
+        docs = [
+            {
+                "id": fid,
+                "source": info.get("source", fid),
+                "modifiedTime": info.get("modifiedTime"),
+                "type": info.get("type", "drive")
+            }
+            for fid, info in meta.items()
+        ]
+        # Ordena por nome
+        docs.sort(key=lambda d: d["source"].lower())
+        return {"docs": docs}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 @router.delete("/api/indexed-docs/{file_id}")
 async def delete_indexed_doc(file_id: str, request: Request):
     """Remove um documento do KnowledgeMetaModel e invalida o cache RAG."""
