@@ -365,6 +365,10 @@ async def handle_text_query(instance_id, user_id, user_name, user_query, prefix=
 
         logger.info(f"Enviando resposta para {target_jid} ({len(final_response)} chars)")
         response_api = await whatsapp_client.send_text(instance_id, target_jid, final_response)
+        
+        if isinstance(response_api, dict) and "error" in response_api:
+            logger.error(f"[WPP API ERROR] Falha ao enviar para {target_jid}: {response_api['error']}")
+            
         save_message(user_id, user_name, user_name, "assistant", final_response, instance_id=instance_id)
 
 

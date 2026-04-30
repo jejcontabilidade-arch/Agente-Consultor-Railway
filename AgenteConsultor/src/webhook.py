@@ -124,6 +124,16 @@ async def whatsapp_webhook(instance_id: str, request: Request, background_tasks:
                 key        = msg_to_process.get("key", {})
                 from_me    = key.get("fromMe", False)
                 remote_jid = key.get("remoteJid", "")
+                
+                # BUG FIX: Conversão de @lid para @s.whatsapp.net
+                participant = key.get("participant", "") or msg_to_process.get("participant", "")
+                if "@lid" in remote_jid:
+                    if participant and "@" in participant:
+                        logger.info(f"[Webhook] Corrigindo JID de {remote_jid} para {participant}")
+                        remote_jid = participant
+                        key["remoteJid"] = participant
+                    else:
+                        logger.warning(f"[Webhook] Mensagem de @lid sem participant definido. Tentando continuar...")
                 msg_content = msg_to_process.get("message", {})
                 msg_types  = list(msg_content.keys()) if isinstance(msg_content, dict) else []
                 push_name  = msg_to_process.get("pushName", "Desconhecido")
