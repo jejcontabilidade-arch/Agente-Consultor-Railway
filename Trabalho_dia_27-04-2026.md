@@ -107,3 +107,30 @@ Refatoração concluída e enviada ao Git. O painel (Dashboard) foi atualizado p
 Como o Railway usa armazenamento efêmero e havíamos acabado de migrar para o **PostgreSQL** no Padrão 12-Factor App, o arquivo local não existia mais. 
 
 Refatoramos ambas as rotas para chamarem `_carregar_meta(instance_id)`, que busca diretamente da tabela `knowledge_meta` no banco de dados. Agora o card inicial exibe a contagem correta e a lista "📋 Documentos Aprendidos (Drive e Aprendizado Manual)" é perfeitamente renderizada, permitindo que o administrador possa apagar ou visualizar a memória diretamente do banco, mantendo o sistema 100% limpo e coeso.
+
+---
+
+## 🚨 Diagnóstico: Falha de Download de Múltiplos Arquivos (SSLError / Thread-Safety)
+**Demanda:** O usuário relatou que a Ingestão em Massa do Google Drive (ex: processar 12 arquivos) seguia apresentando instabilidade e logs de erro constantes: `[Download] Tentativa 1/3 falhou (SSLError)`.
+
+**Diagnóstico (Causa Raiz Arquitetural):**
+Após auditoria minuciosa, foi constatada uma condição de corrida (*Race Condition / Thread-Safety*) na classe nativa da API do Google. 
+O sistema cria uma única sessão `service = build("drive", "v3", credentials=creds)` e passa a MESMA sessão para o `ThreadPoolExecutor` com 8 workers paralelos. 
+Como o módulo HTTP subjacente (`httplib2`) da biblioteca oficial do Google **não é thread-safe**, quando múltiplos workers tentam negociar os certificados SSL da nuvem na mesma sessão simultaneamente, a conexão colapsa, resultando no bloqueio da transferência e acionando incorretamente a rotina de Blocklist de OCR para o arquivo.
+
+**Solução a ser implementada na próxima refatoração:**
+1. Instanciar `service_local = build("drive", "v3", credentials=creds)` diretamente dentro do escopo isolado da função `_processar_arquivo`, garantindo túneis HTTPS exclusivos e independentes por Thread.
+2. Afrouxar a sensibilidade da rotina de *Failed Cache* (Blocklist), evitando banir documentos apenas por problemas transitórios de handshake de rede.
+
+---
+
+## 💡 Brainstorm de Funcionalidade: Skill de Geração Automática de Sumário (Índice de Tópicos)
+**Idéia Discutida:** O usuário questionou se seria possível usar uma "Skill Personalizada" para identificar e listar os tópicos/capítulos contidos nos arquivos.
+
+**Conceito a ser desenvolvido futuramente:**
+Aproveitando que as nossas extrações de OCR (via `Docling` e conversão local) convertem arquivos em formato Markdown formatado estruturalmente (com Títulos `#` e Subtítulos `##`), os nossos chunks mantêm preservada a hierarquia dos capítulos.
+**Ação Proposta:**
+Criar uma instrução no comportamento padrão do RAG que:
+1. No momento do *Upload* de qualquer arquivo (Drive ou Local), gere imediatamente um **Índice Mestre de Tópicos**.
+2. Salve este índice como um metadado "Invisível".
+3. Quando o usuário perguntar no WhatsApp: *"JOTA, me mostre os tópicos abordados no arquivo X"*, a IA utilize o **Índice Mestre** para prover rapidamente um Card Formatado com as seções primárias do documento (ex: *"1. Despesas, 2. Receitas, 3. Fluxo de Caixa"*), permitindo ao cliente se guiar sem precisar perguntar às cegas.

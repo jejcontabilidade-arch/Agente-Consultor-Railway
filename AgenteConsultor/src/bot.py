@@ -285,7 +285,7 @@ async def handle_text_query(instance_id, user_id, user_name, user_query, prefix=
         from langchain_core.messages import HumanMessage, AIMessage
 
         # Histórico reduzido: 10 mensagens = contexto suficiente + menos tokens
-        chat_history = get_chat_history(user_id, limit=10, instance_id=instance_id)
+        chat_history = get_chat_history(user_id, limit=50, instance_id=instance_id)
         if not chat_history:
             chat_history = "Sem histórico anterior."
 
@@ -302,10 +302,16 @@ async def handle_text_query(instance_id, user_id, user_name, user_query, prefix=
         messages = []
         if chat_history != "Sem histórico anterior.":
             for line in chat_history.split('\n'):
-                if line.startswith('Usuário:'):
-                    messages.append(HumanMessage(content=line.replace('Usuário:', '').strip()))
-                elif line.startswith('JOTA:'):
-                    messages.append(AIMessage(content=line.replace('JOTA:', '').strip()))
+                if "] Usuário:" in line or "] Usurio:" in line or "] Usu\ufffdrio:" in line:
+                    try:
+                        parts = line.split("] Usuário:") if "] Usuário:" in line else (line.split("] Usurio:") if "] Usurio:" in line else line.split("] Usu\ufffdrio:"))
+                        if len(parts) > 1: messages.append(HumanMessage(content=parts[1].strip()))
+                    except: pass
+                elif "] Jota:" in line or "] JOTA:" in line:
+                    try:
+                        parts = line.split("] Jota:") if "] Jota:" in line else line.split("] JOTA:")
+                        if len(parts) > 1: messages.append(AIMessage(content=parts[1].strip()))
+                    except: pass
         
         messages.append(HumanMessage(content=user_query))
 
