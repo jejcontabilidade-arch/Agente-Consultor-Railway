@@ -72,3 +72,27 @@ Isso garante que tabelas e relatórios de datas sempre entrem no contexto da IA 
     * Multa e Acordos agrupados (R$ 5.560,12).
     * Subdivis�o precisa dos Encargos Sociais entre INSS sobre folha (R$ 2.663,61) e Reten��o INSS Servi�os (R$ 11.898,89).
     * O Q&A interno de 100 perguntas tamb�m foi recalculado com estes novos valores para evitar desvios durante as consultas da IA.
+
+### Atualizações de Interface e Correção de Rotas de Instância (Dashboard)
+* **Títulos Dinâmicos (UI):** Injeção de JavaScript no index.html para exibir dinamicamente o nome da instância ativa (em verde #6ee7b7) em todas as páginas do painel, facilitando a identificação do contexto (ex: DASHBOARD - Jardim dos Buritis).
+* **Restauração de API (/api/status):** Identificada e corrigida a exclusão acidental da rota /api/status e das rotas de conexão/desconexão do WhatsApp no arquivo dashboard_api.py. Isso resolveu o problema onde o painel mostrava apenas traços (-) ao invés do número real de contatos, chats e mensagens, restabelecendo a comunicação com o WhatsApp Manager na nuvem (Baileys).
+* **Restauração de API (/api/indexed-docs):** Diagnosticada e restaurada a rota GET /api/indexed-docs que lista os arquivos contidos no KnowledgeMetaModel. Essa rota também havia sido removida em um expurgo de código incorreto, causando a ausência de listagem na aba 'Google Drive & Índice RAG'.
+
+* **Escopo Comparativo Trimestral CAESB:** Criado arquivo \Comparativo_CAESB_Trimestre_01_2026.json\ para isolar e fixar o contexto das faturas de água do 1º Trimestre (Jan, Fev, Mar) na memória vetorial do Agente JOTA, eliminando o cruzamento errôneo e a alucinação entre o valor da conta de Janeiro (R$ 68.721,60) e Março (R$ 61.916,48).
+
+### 5. Otimização e Prevenção de Alucinação do RAG (Memória Financeira)
+Nesta etapa, o foco foi estruturar as memórias financeiras locais para o Condomínio Jardim dos Buritis referentes ao primeiro trimestre de 2026.
+
+*   **Diagnóstico de Alucinação:** Foi identificado que a IA estava respondendo incorretamente o valor da fatura da CAESB de Março de 2026 como R$ 68.721,60. Constatou-se que esse valor, na verdade, pertencia a Janeiro de 2026. O sistema de busca semântica do FAISS/Pinecone estava sobrepondo o dado devido à forte semelhança de palavras-chave, induzindo a IA ao erro.
+*   **Criação do Demonstrativo de Março/2026:** Criado o arquivo \Demonstrativo_03_2026.json\ extraindo dados minuciosos de imagens enviadas. O documento foi enriquecido com os dados do Termo de Abertura (Síndica, CNPJ, Contabilidade, total de 849 páginas) e alimentado com 147 pares de Q&A treinados exaustivamente para cada linha de receita e despesa.
+*   **Criação do Comparativo Trimestral:** Para fixar o "eixo do tempo" na IA, foi desenvolvido o arquivo \Comparativo_primeiro_Trimestre_2026.json\. Ele cruza os totais de receitas, despesas, saldos finais, e o consumo de utilidades (Água, Energia e Telefonia) entre Janeiro, Fevereiro e Março. Foram injetadas 28 Q&As comparativas para sanar qualquer confusão de períodos.
+*   **Criação do Demonstrativo de Fevereiro/2026:** Elaborado o \Demonstrativo_02_2026.json\ do zero através de leitura OCR de cinco imagens. O arquivo consolidou as informações do balancete, incluindo desdobramentos minuciosos como multas por descumprimento de acordo judicial, aluguéis de salão/churrasqueira e restituição de custas processuais. Foram injetadas 58 Q&As hiper focadas nos gastos de Fevereiro.
+*   **Ação Requerida (Usuário):** O usuário foi orientado a subir estes arquivos locais via Dashboard (aba Google Drive & Índice RAG) e apagar as injeções manuais erradas via botão da lixeira para "resetar" a memória correta na nuvem.
+
+### 6. Correção de Rota de API e Falso Positivo de Logs no Railway
+Após uma análise das operações no servidor em nuvem (Railway), identificamos e corrigimos duas falhas operacionais:
+
+*   **Erro na Lixeira (Dashboard):** A exclusão de arquivos aprendidos estava falhando com erro 404/500 porque a rota FastAPI (\/api/indexed-docs/{file_id}\) não lidava adequadamente com IDs que representavam diretórios de arquivos Windows/Linux contendo barras (\/\ ou \\).
+    *   **Solução:** Alteramos a rota em \dashboard_api.py\ para \{file_id:path}\, garantindo a decodificação de caminhos inteiros.
+*   **Falso Positivo de Crash de Réplica (Railway):** O monitoramento da Railway estava apontando a réplica como crashed e classificando todos os logs da IA como erro crítico (\@level:error\). Isso ocorria porque o \logging.StreamHandler()\ do Python injeta mensagens, por padrão, na via \stderr\.
+    *   **Solução:** Modificamos o arquivo \logger_manager.py\ forçando a saída do StreamHandler para o \sys.stdout\. Isso higienizou a leitura da nuvem, validando que a aplicação está executando as rotinas com sucesso em nível INFO, eliminando o falso aviso de erro crônico.

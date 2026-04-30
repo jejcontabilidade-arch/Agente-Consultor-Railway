@@ -666,7 +666,7 @@ async def get_indexed_docs(request: Request):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.delete("/api/indexed-docs/{file_id}")
+@router.delete("/api/indexed-docs/{file_id:path}")
 async def delete_indexed_doc(file_id: str, request: Request):
     """Remove um documento do KnowledgeMetaModel e invalida o cache RAG."""
     require_auth(request)
