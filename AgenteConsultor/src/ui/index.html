@@ -1198,7 +1198,7 @@
             <!-- DASHBOARD -->
             <div class="section active" id="section-dashboard">
                 <div class="page-header">
-                    <h1>Painel de Controle</h1>
+                    <h1>DASHBOARD - <span class="instance-name-display"></span></h1>
                     <p>Visão geral do sistema JOTA em tempo real.</p>
                 </div>
 
@@ -1254,7 +1254,7 @@
             <!-- LOGS -->
             <div class="section" id="section-logs">
                 <div class="page-header">
-                    <h1>Logs do Sistema</h1>
+                    <h1>Logs do Sistema - <span class="instance-name-display"></span></h1>
                     <p>Monitoramento técnico em tempo real (atualiza a cada 4s).</p>
                 </div>
                 <div class="card">
@@ -1265,7 +1265,7 @@
             <!-- GOOGLE DRIVE & RAG -->
             <div class="section" id="section-drive">
                 <div class="page-header">
-                    <h1>Google Drive & Índice RAG</h1>
+                    <h1>Google Drive & Índice RAG - <span class="instance-name-display"></span></h1>
                     <p>Gerencie as pastas do Drive e o índice vetorial do bot.</p>
                 </div>
                 <div class="card">
@@ -1466,7 +1466,7 @@
             <!-- WHATSAPP CONNECTION (WPP-MANAGER) -->
             <div class="section" id="section-whatsapp">
                 <div class="page-header">
-                    <h1>WhatsApp Connect (QR Code)</h1>
+                    <h1>WhatsApp Connect (QR Code) - <span class="instance-name-display"></span></h1>
                     <p id="qr-subtitle">Conecte o número desta instância via celular.</p>
                 </div>
 
@@ -1489,7 +1489,7 @@
             <!-- OPENAI & EMBEDDINGS -->
             <div class="section" id="section-openai">
                 <div class="page-header">
-                    <h1>OpenAI & Embeddings</h1>
+                    <h1>OpenAI & Embeddings - <span class="instance-name-display"></span></h1>
                     <p>Chave de API e parâmetros de chunking para o RAG.</p>
                 </div>
                 <div class="card">
@@ -1533,7 +1533,7 @@
             <!-- OCR -->
             <div class="section" id="section-ocr">
                 <div class="page-header">
-                    <h1>OCR (Google Vision)</h1>
+                    <h1>OCR (Google Vision) - <span class="instance-name-display"></span></h1>
                     <p>Configurações de reconhecimento óptico de caracteres para PDFs escaneados e imagens.</p>
                 </div>
                 <div class="card">
@@ -1568,7 +1568,7 @@
             <!-- TTS -->
             <div class="section" id="section-tts">
                 <div class="page-header">
-                    <h1>Voz (TTS)</h1>
+                    <h1>Voz (TTS) - <span class="instance-name-display"></span></h1>
                     <p>Configurações de texto-para-voz usando OpenAI TTS.</p>
                 </div>
                 <div class="card">
@@ -1612,7 +1612,7 @@
             <!-- PROMPTS -->
             <div class="section" id="section-prompts">
                 <div class="page-header">
-                    <h1>Prompt & IA</h1>
+                    <h1>Prompt & IA - <span class="instance-name-display"></span></h1>
                     <p>Edite o comportamento e personalidade do bot diretamente pelo painel.</p>
                 </div>
                 
@@ -1640,7 +1640,7 @@
             <!-- SISTEMA & DEBUG -->
             <div class="section" id="section-system">
                 <div class="page-header">
-                    <h1>Sistema & Debug</h1>
+                    <h1>Sistema & Debug - <span class="instance-name-display"></span></h1>
                     <p>Configurações avançadas da infraestrutura e integrações.</p>
                 </div>
                 <div class="card">
@@ -1672,7 +1672,7 @@
             <!-- USERS -->
             <div class="section" id="section-users">
                 <div class="page-header">
-                    <h1>Gerenciar Usuários</h1>
+                    <h1>Gerenciar Usuários - <span class="instance-name-display"></span></h1>
                     <p>Apenas o usuário mestre pode adicionar ou remover Admins (máx. 3).</p>
                 </div>
                 <div class="card">
@@ -1927,6 +1927,7 @@
             const nameEl = document.getElementById('dash-instance-name');
             const instName = d.instance_name || 'Desconhecida';
             if (nameEl) nameEl.textContent = instName;
+            document.querySelectorAll('.instance-name-display').forEach(el => el.textContent = instName);
 
             // Subtítulo do QR
             const qrSub = document.getElementById('qr-subtitle');
@@ -3014,6 +3015,7 @@
             currentInstanceId = String(id);
             localStorage.setItem('jota_active_instance', currentInstanceId);
             document.getElementById('dash-instance-name').innerHTML = `⚡ JOTA - <strong>${name}</strong>`;
+            document.querySelectorAll('.instance-name-display').forEach(el => el.textContent = name);
             toast(`Contexto alterado para Instância: ${name}`, 'info');
 
             // Redireciona para o dashboard
