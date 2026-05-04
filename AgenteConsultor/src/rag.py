@@ -309,8 +309,12 @@ def _carregar_vectorstore(instance_id: str):
     embeddings = _get_embeddings()
     index_name = os.getenv('PINECONE_INDEX_NAME', 'jota-rag')
     try:
+        from pinecone import Pinecone
+        pc = Pinecone(api_key=os.getenv("PINECONE_API_KEY"))
+        idx = pc.Index(index_name)
+        
         vs = PineconeVectorStore(
-            index_name=index_name,
+            index=idx,
             embedding=embeddings,
             namespace=str(instance_id)
         )
@@ -319,7 +323,6 @@ def _carregar_vectorstore(instance_id: str):
     except Exception as e:
         print(f'[Pinecone] Erro ao carregar vectorstore: {e}')
         return None
-    return None
 
 
 def _salvar_vectorstore(instance_id: str, vs) -> None:
@@ -393,12 +396,16 @@ def build_brain(instance_id: str, rebuild: bool = False) -> Tuple[any, Dict]:
                 try:
                     if vs is None:
                         index_name = os.getenv('PINECONE_INDEX_NAME', 'jota-rag')
-                        vs = PineconeVectorStore.from_documents(
-                            documents=lote,
+                        from pinecone import Pinecone
+                        pc = Pinecone(api_key=os.getenv("PINECONE_API_KEY"))
+                        idx = pc.Index(index_name)
+                        
+                        vs = PineconeVectorStore(
+                            index=idx,
                             embedding=embeddings,
-                            index_name=index_name,
                             namespace=str(instance_id)
                         )
+                        vs.add_documents(lote)
                     else:
                         vs.add_documents(lote)
                     print(f"  OK Lote {i} indexado com sucesso.")
