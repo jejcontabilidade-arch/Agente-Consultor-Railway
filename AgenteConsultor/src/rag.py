@@ -661,29 +661,42 @@ def _hybrid_search(
     # Reranking final com FlashRank, trazendo os 5 mais relevantes
     reranked = _rerank_docs(query, candidates, top_n=5)
 
-    # ── Busca explícita de chunks financeiros ─────────────────────────────────
-    # O FlashRank (treinado em inglês) penaliza tabelas numéricas PT-BR.
+    # ── 1. INJEÇÃO DE MEMÓRIA (Aprendizado Manual) ───────────────────────────
+    # Dados curtos injetados via /aprender costumam ser descartados pelo FlashRank.
+    # Fazemos uma busca direta no Pinecone e os injetamos com prioridade máxima.
+    try:
+        # Busca direta no vector store
+        manual_docs = vs.similarity_search(query, k=3, filter={"type": "conhecimento_local"})
+        
+        # Filtra apenas os que vieram do banco de dados (manual)
+        manual_novos = [
+            d for d in manual_docs 
+            if d.metadata.get("source", "").startswith("db_manual") or d.metadata.get("source") == "whatsapp_aprendizado"
+        ]
+        
+        # Remove duplicatas
+        manual_novos = [d for d in manual_novos if d.page_content[:200] not in {r.page_content[:200] for r in reranked}]
+        
+        if manual_novos:
+            for d in manual_novos:
+                # Adiciona a tag explícita que o Prompt do LLM reconhece
+                d.page_content = f"**CORREÇÃO OU FATO APRENDIDO DIRETAMENTE**: {d.page_content}"
+            print(f"[HybridSearch] +{len(manual_novos)} aprendizados manuais injetados no topo da memória")
+            reranked = manual_novos + reranked
+    except Exception as e:
+        print(f"[HybridSearch] Aviso: Falha na injeção de memória manual: {e}")
+
+    # ── 2. INJEÇÃO FINANCEIRA (Anti-amnésia Numérica) ────────────────────────
+    # O FlashRank penaliza tabelas numéricas PT-BR.
     # Garantimos que dados financeiros sempre cheguem ao LLM se forem relevantes.
     try:
         fin_docs = vs.similarity_search(query, k=8, filter={"type": "memoria_financeira"})
         fin_novos = [d for d in fin_docs if d.page_content[:200] not in {r.page_content[:200] for r in reranked}]
         if fin_novos:
             print(f"[HybridSearch] +{len(fin_novos)} chunks financeiros adicionados explicitamente")
-            reranked = fin_novos[:3] + reranked  # financeiro primeiro (limitado a 3 p/ nao explodir tokens)
+            reranked = reranked + fin_novos[:3]  # Financeiro no final do contexto para não empurrar memórias manuais
     except Exception as e:
-        # Fallback se o vectorstore não suportar filter
-        try:
-            fin_docs = vs.similarity_search("saldo receita despesa " + query, k=8)
-            fin_novos = [
-                d for d in fin_docs
-                if d.metadata.get("type") == "memoria_financeira"
-                and d.page_content[:200] not in {r.page_content[:200] for r in reranked}
-            ]
-            if fin_novos:
-                print(f"[HybridSearch] +{len(fin_novos)} chunks financeiros via fallback")
-                reranked = fin_novos[:3] + reranked
-        except Exception as e2:
-            print(f"[HybridSearch] Busca financeira falhou: {e2}")
+        pass
 
     return reranked
 
