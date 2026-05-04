@@ -115,7 +115,7 @@ async function sendWebhookWithRetry(instance, url, payload, config, retries = 3)
 function sendWebhook(instance, payload) {
     let url = sessions[instance]?.webhookUrl;
     if (!url) {
-        url = `http://localhost:5001/webhook/${instance}`; // default fallback
+        url = process.env.WEBHOOK_URL ? `${process.env.WEBHOOK_URL.replace(/\/$/, '')}/webhook/${instance}` : `http://localhost:5001/webhook/${instance}`;
     } else if (url.includes("{instance_id}")) {
         url = url.replace("{instance_id}", instance);
     }
