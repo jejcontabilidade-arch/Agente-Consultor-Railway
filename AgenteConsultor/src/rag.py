@@ -366,7 +366,13 @@ def build_brain(instance_id: str, rebuild: bool = False) -> Tuple[any, Dict]:
         fid = d.metadata.get("id")
         mtime = d.metadata.get("modifiedTime")
         if fid:
-            drive_state[fid] = {"modifiedTime": mtime, "source": d.metadata.get("source")}
+            drive_state[fid] = {"modifiedTime": mtime, "source": d.metadata.get("source"), "type": d.metadata.get("type")}
+
+    # SALVAGUARDA CRÍTICA: Se a nuvem/Drive falhou e não retornou os documentos,
+    # não devemos apagar o Pinecone para não causar amnésia no bot.
+    if not docs and meta:
+        print(f"[{instance_id}] AVISO: Nenhum documento de conteúdo recebido. Abortando recriação do Pinecone para proteger a memória atual.")
+        return PineconeVectorStore(index_name=os.getenv('PINECONE_INDEX_NAME', 'jota-rag'), embedding=embeddings, namespace=str(instance_id)), meta
 
     if rebuild:
         import traceback as _tb
