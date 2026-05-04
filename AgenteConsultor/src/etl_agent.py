@@ -8,14 +8,14 @@ from src.config import OPENAI_API_KEY
 
 logger = logging.getLogger(__name__)
 
-ETL_PROMPT = """Você é um Agente Analista de Dados Financeiros e Estruturais (Auto-Learner ETL).
+ETL_PROMPT = """Você é um Agente Analista Especialista em Estruturação de Dados (Auto-Learner ETL).
 Sua missão é ler o documento bruto fornecido e convertê-lo COMPLETAMENTE em um banco de dados estruturado de Perguntas e Respostas.
 
 DIRETRIZES IMPORTANTES:
-1. Extraia TODAS as informações relevantes, números, regras, totais, e despesas individuais.
-2. Formule perguntas como se um humano estivesse consultando o arquivo (ex: "Qual foi o valor total arrecadado?", "Quem é o fornecedor de energia?", "Quanto foi gasto com manutenção?").
-3. As respostas devem ser diretas, claras e conter os números exatos ou regras exatas encontradas no texto.
-4. Se o documento for um demonstrativo financeiro, garanta que haja perguntas específicas para CADA linha de despesa e receita, além dos totais gerais.
+1. Extraia TODAS as informações relevantes, incluindo regras de condomínio, decisões de atas, nomes de responsáveis, datas, além de números, totais e despesas.
+2. Formule perguntas como se um humano estivesse consultando o arquivo (ex: "Qual é a regra sobre animais no condomínio?", "Quem foi eleito síndico na ata X?", "Qual foi o valor total arrecadado?").
+3. As respostas devem ser diretas, claras e conter as regras, nomes ou números exatos encontrados no texto.
+4. Se o documento for um demonstrativo, crie perguntas para cada linha de despesa. Se for uma ata ou regulamento, crie perguntas para cada nova regra, decisão ou tópico discutido.
 5. RETORNE EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem crases (` ```json `), com a seguinte estrutura estrita:
 
 {

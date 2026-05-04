@@ -745,14 +745,11 @@ def _processar_arquivo(file: dict, service, creds, instance_id: str = "1", progr
         # ======== MÓDULO ETL AGENTIC ========
         from src.config import ETL_AUTO_LEARN
         if ETL_AUTO_LEARN and mime not in ("application/json", "application/vnd.google-apps.document") and not file_name.lower().endswith(".json"):
-            palavras_fin = ["finan", "razao", "balan", "extrato", "recibo", "nota", "despesa", "receita", "custo", "pagamento", "demonstrativo"]
-            is_financial = any(p in file_name.lower() for p in palavras_fin)
-            if mime in ("application/vnd.google-apps.spreadsheet", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/csv") or is_financial:
-                from src.etl_agent import auto_structure_content
-                structured_content = auto_structure_content(content, file_name)
-                if structured_content:
-                    content = structured_content
-                    mime = "application/json"
+            from src.etl_agent import auto_structure_content
+            structured_content = auto_structure_content(content, file_name)
+            if structured_content:
+                content = structured_content
+                mime = "application/json"
         # ====================================
         
         print(f"  OK {file_name} ({len(content)} chars, {elapsed_ms}ms)")
@@ -945,14 +942,11 @@ def load_single_local_file(filepath: str, file_name: str, mime: str, instance_id
         from src.config import ETL_AUTO_LEARN
         ext_lower = ext.lower() if ext else ""
         if ETL_AUTO_LEARN and ext_lower not in ("json", "md", "txt"):
-            palavras_fin = ["finan", "razao", "balan", "extrato", "recibo", "nota", "despesa", "receita", "custo", "pagamento", "demonstrativo"]
-            is_financial = any(p in file_name.lower() for p in palavras_fin)
-            if ext_lower in ("csv", "xlsx", "xls") or is_financial:
-                from src.etl_agent import auto_structure_content
-                structured_content = auto_structure_content(content, file_name)
-                if structured_content:
-                    content = structured_content
-                    ext = "json"
+            from src.etl_agent import auto_structure_content
+            structured_content = auto_structure_content(content, file_name)
+            if structured_content:
+                content = structured_content
+                ext = "json"
         # ====================================
 
         print(f"  OK {file_name} ({len(content)} chars, {elapsed_ms}ms)")
