@@ -681,10 +681,26 @@ async def delete_indexed_doc(file_id: str, request: Request):
         source = meta[file_id].get("source", file_id)
         _deletar_meta(instance_id, file_id)
         
-        # --- REMOÇÃO PROFUNDA DO FAISS ---
+        # --- REMOÇÃO PROFUNDA DOS VETORES ---
         from src.rag import get_instance_lock
         with get_instance_lock(instance_id):
             try:
+                # Tenta deletar no Pinecone primeiro
+                import os
+                if os.getenv('PINECONE_API_KEY'):
+                    from pinecone import Pinecone
+                    pc = Pinecone(api_key=os.getenv('PINECONE_API_KEY'))
+                    index_name = os.getenv('PINECONE_INDEX_NAME', 'jota-rag')
+                    index = pc.Index(index_name)
+                    # Deleta todos os vetores que tenham metadado source == source ou id == file_id
+                    try:
+                        # Em Pinecone, a deleção por metadata requer que seja feita pelo namespace
+                        index.delete(filter={"source": {"$eq": source}}, namespace=str(instance_id))
+                        print(f"[Pinecone] Deletados fragmentos referidos ao '{source}' no namespace {instance_id}")
+                    except Exception as e:
+                        print(f"[Pinecone] Erro ao deletar {source}: {e}")
+                        
+                # Para retrocompatibilidade, tenta FAISS se existir
                 vector_store_path = get_vector_store_path(instance_id)
                 faiss_index_path = os.path.join(vector_store_path, "index.faiss")
                 if os.path.exists(faiss_index_path):
@@ -703,7 +719,6 @@ async def delete_indexed_doc(file_id: str, request: Request):
                         embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
 
                     vs = FAISS.load_local(vector_store_path, embeddings, allow_dangerous_deserialization=True)
-                    
                     ids_to_delete = []
                     for docstore_id, doc_meta in vs.docstore._dict.items():
                         if doc_meta.metadata.get("source") == source or doc_meta.metadata.get("id") == file_id:
@@ -712,9 +727,9 @@ async def delete_indexed_doc(file_id: str, request: Request):
                     if ids_to_delete:
                         vs.delete(ids_to_delete)
                         vs.save_local(vector_store_path)
-                        print(f"[{instance_id}] Deletados {len(ids_to_delete)} fragmentos referidos ao '{source}'")
+                        print(f"[FAISS] Deletados {len(ids_to_delete)} fragmentos referidos ao '{source}'")
             except Exception as e:
-                print(f"[AVISO] Erro na tentadiva de deletar vetores do drive para {source}: {str(e)}")
+                print(f"[AVISO] Erro na tentadiva de deletar vetores para {source}: {str(e)}")
         # ---------------------------------
         
         # _deletar_meta já remove do banco de dados

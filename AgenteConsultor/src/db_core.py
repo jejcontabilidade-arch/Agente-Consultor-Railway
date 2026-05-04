@@ -17,7 +17,7 @@ if "containers-us-west-XX" in DATABASE_URL:
     DATABASE_URL = "sqlite:///fallback.db"
 
 try:
-    engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+    engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=1800, pool_size=10, max_overflow=20)
     SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     Base = declarative_base()
 except Exception as e:
