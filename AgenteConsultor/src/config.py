@@ -29,6 +29,9 @@ OCR_MAX_PAGINAS = int(os.getenv("OCR_MAX_PAGINAS", "999"))  # sem limite prátic
 OCR_DPI = int(os.getenv("OCR_DPI", "200"))
 OCR_WORKERS = int(os.getenv("OCR_WORKERS", "8"))  # workers paralelos
 
+# --- ETL Agentic ---
+ETL_AUTO_LEARN = os.getenv("ETL_AUTO_LEARN", "1") == "1"
+
 # --- Chunking / Embeddings ---
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "1000"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "120"))
