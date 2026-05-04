@@ -649,8 +649,8 @@ def _hybrid_search(
     for q in all_queries:
         # FAISS-MMR (semântica com diversidade)
         try:
-            faiss_docs = vs.max_marginal_relevance_search(
-                q, k=fetch_k // len(all_queries), fetch_k=fetch_k, lambda_mult=0.6
+            faiss_docs = vs.similarity_search(
+                q, k=fetch_k // len(all_queries)
             )
             for d in faiss_docs:
                 key = d.page_content[:200]
@@ -658,7 +658,7 @@ def _hybrid_search(
                     seen_contents.add(key)
                     candidates.append(d)
         except Exception as e:
-            print(f"[HybridSearch] Erro no FAISS para '{q}': {e}")
+            print(f"[HybridSearch] Erro no Pinecone para '{q}': {e}")
 
     # BM25 removido devido à migração para Pinecone.
 
