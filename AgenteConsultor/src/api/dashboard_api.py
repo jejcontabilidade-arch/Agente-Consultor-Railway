@@ -111,18 +111,8 @@ def _run_reindex_single(instance_id: str, file_ids_raw: str):
     print(f"[SingleFile] Iniciando indexação de {total} arquivo(s)...")
 
     try:
-        # Carrega embeddings (HuggingFace local → OpenAI como fallback)
-        try:
-            from langchain_community.embeddings import HuggingFaceEmbeddings
-            embeddings = HuggingFaceEmbeddings(
-                model_name="sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
-                model_kwargs={"device": "cpu"},
-                encode_kwargs={"normalize_embeddings": True},
-            )
-        except Exception:
-            from langchain_openai import OpenAIEmbeddings
-            from src.config import OPENAI_API_KEY
-            embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
+        from src.rag import get_instance_lock, _get_embeddings
+        embeddings = _get_embeddings()
 
         from src.rag import get_instance_lock
         with get_instance_lock(instance_id):
@@ -155,8 +145,10 @@ def _run_reindex_single(instance_id: str, file_ids_raw: str):
                 total_chunks += len(chunks)
 
                 if vs is None:
-                    from langchain_community.vectorstores import FAISS
-                    vs = FAISS.from_documents(chunks, embeddings)
+                    import os
+                    from langchain_pinecone import PineconeVectorStore
+                    index_name = os.getenv('PINECONE_INDEX_NAME', 'jota-rag')
+                    vs = PineconeVectorStore.from_documents(chunks, embeddings, index_name=index_name, namespace=str(instance_id))
                 else:
                     # Previne duplicação (canibalização de contexto): remove versão anterior se existir
                     doc_fid = doc.metadata.get("id", fid)
@@ -471,18 +463,8 @@ def _run_upload_background(instance_id: str, files_info: list):
             _carregar_meta, _salvar_meta, invalidate_cache
         )
         
-        _upload_status[instance_id]["progress"] = "Carregando modelo IA de codificação..."
-        try:
-            from langchain_community.embeddings import HuggingFaceEmbeddings
-            embeddings = HuggingFaceEmbeddings(
-                model_name="sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
-                model_kwargs={"device": "cpu"},
-                encode_kwargs={"normalize_embeddings": True},
-            )
-        except Exception:
-            from langchain_openai import OpenAIEmbeddings
-            from src.config import OPENAI_API_KEY
-            embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
+        from src.rag import get_instance_lock, _get_embeddings
+        embeddings = _get_embeddings()
 
         from src.rag import get_instance_lock
         with get_instance_lock(instance_id):
@@ -521,8 +503,10 @@ def _run_upload_background(instance_id: str, files_info: list):
                         print(f"[AVISO UPLOAD] Falha ao limpar fragmentos antigos: {e}")
 
                 if vs is None:
-                    from langchain_community.vectorstores import FAISS
-                    vs = FAISS.from_documents(chunks, embeddings)
+                    import os
+                    from langchain_pinecone import PineconeVectorStore
+                    index_name = os.getenv('PINECONE_INDEX_NAME', 'jota-rag')
+                    vs = PineconeVectorStore.from_documents(chunks, embeddings, index_name=index_name, namespace=str(instance_id))
                 else:
                     vs.add_documents(chunks)
                     
@@ -704,19 +688,8 @@ async def delete_indexed_doc(file_id: str, request: Request):
                 vector_store_path = get_vector_store_path(instance_id)
                 faiss_index_path = os.path.join(vector_store_path, "index.faiss")
                 if os.path.exists(faiss_index_path):
-                    from langchain_community.embeddings import HuggingFaceEmbeddings
-                    from langchain_community.vectorstores import FAISS
-                    
-                    try:
-                        embeddings = HuggingFaceEmbeddings(
-                            model_name="sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
-                            model_kwargs={"device": "cpu"},
-                            encode_kwargs={"normalize_embeddings": True},
-                        )
-                    except Exception:
-                        from langchain_openai import OpenAIEmbeddings
-                        from src.config import OPENAI_API_KEY
-                        embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
+                    from src.rag import _get_embeddings
+                    embeddings = _get_embeddings()
 
                     vs = FAISS.load_local(vector_store_path, embeddings, allow_dangerous_deserialization=True)
                     ids_to_delete = []

@@ -776,17 +776,7 @@ def get_qa_chain(instance_id: str) -> Optional["JotaChain"]:
     if vs is None:
         # Cria um FAISS oco/vazio em memória para não explodir o Chat nem travar a API rodando build_brain sync
         from langchain_community.vectorstores import FAISS
-        try:
-            from langchain_community.embeddings import HuggingFaceEmbeddings
-            embeddings = HuggingFaceEmbeddings(
-                model_name="sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
-                model_kwargs={"device": "cpu"},
-                encode_kwargs={"normalize_embeddings": True},
-            )
-        except Exception:
-            from langchain_openai import OpenAIEmbeddings
-            embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY, chunk_size=100)
-            
+        embeddings = _get_embeddings()
         vs = FAISS.from_texts(["O índice desta instância ainda está vazio ou nenhum RAG foi configurado."], embeddings)
 
     llm = ChatOpenAI(
