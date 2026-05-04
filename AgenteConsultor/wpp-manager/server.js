@@ -51,7 +51,7 @@ async function startSession(instance) {
 
     sock.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect, qr } = update;
-        
+
         if (qr) {
             sessions[instance].qr = await qrcode.toDataURL(qr);
             sessions[instance].status = 'qr';
@@ -63,14 +63,14 @@ async function startSession(instance) {
             const errorMsg = lastDisconnect?.error?.message || String(lastDisconnect?.error);
             const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
             console.log(`[Baileys] Conexão fechada para ${instance}. Code: ${statusCode}, Error: ${errorMsg}. Reconnectar: ${shouldReconnect}`);
-            
+
             if (shouldReconnect) {
                 sessions[instance].status = 'reconnecting';
                 setTimeout(() => startSession(instance), 3000);
             } else {
                 sessions[instance].status = 'closed';
                 sessions[instance].qr = null;
-                try { fs.rmSync(sessionDir, { recursive: true, force: true }); } catch (e) {}
+                try { fs.rmSync(sessionDir, { recursive: true, force: true }); } catch (e) { }
             }
         } else if (connection === 'open') {
             console.log(`[Baileys] Conexão ESTABELECIDA para ${instance}`);
@@ -126,7 +126,7 @@ function sendWebhook(instance, payload) {
     }
 
     // Fire and forget, mas internamente tenta até 3 vezes (retry)
-    sendWebhookWithRetry(instance, url, payload, config).catch(() => {});
+    sendWebhookWithRetry(instance, url, payload, config).catch(() => { });
 }
 
 // ============================================
@@ -152,14 +152,14 @@ app.get('/webhook/find/:instance', (req, res) => {
 app.post('/message/sendText/:instance', async (req, res) => {
     const { instance } = req.params;
     const { number, text } = req.body;
-    
+
     if (!sessions[instance] || sessions[instance].status !== 'open') {
         return res.status(400).json({ error: "Instancia nao conectada." });
     }
-    
+
     const sock = sessions[instance].sock;
     const jid = number.includes('@') ? number : number + "@s.whatsapp.net";
-    
+
     try {
         console.log(`[API] SendText ${instance} -> ${jid}`);
         const result = await sock.sendMessage(jid, { text });
@@ -173,18 +173,18 @@ app.post('/message/sendText/:instance', async (req, res) => {
 /* GET CONNECTION STATE */
 app.get('/instance/connectionState/:instance', async (req, res) => {
     const { instance } = req.params;
-    
+
     // Inicia a sessão sob demanda se não existir.
     if (!sessions[instance] || sessions[instance].status === 'closed') {
         await startSession(instance);
     }
-    
+
     let user = null;
     if (sessions[instance] && sessions[instance].sock) {
         user = sessions[instance].sock.user || null;
     }
 
-    res.json({ 
+    res.json({
         instance: { state: sessions[instance]?.status || 'closed' },
         user: user
     });
@@ -193,11 +193,11 @@ app.get('/instance/connectionState/:instance', async (req, res) => {
 /* GET QR CODE OR START */
 app.get('/instance/connect/:instance', async (req, res) => {
     const { instance } = req.params;
-    
+
     if (!sessions[instance] || sessions[instance].status === 'closed') {
         await startSession(instance);
     }
-    
+
     if (sessions[instance]?.status === 'open') {
         res.json({ base64: null, status: 'open' });
     } else {
@@ -228,7 +228,7 @@ app.post('/chat/getBase64FromMediaMessage/:instance', async (req, res) => {
 
     try {
         const msgObject = message.message || message; // sometimes it is wrapped
-        const buffer = await downloadMediaMessage({ key: message.key, message: msgObject }, 'buffer', {}, { 
+        const buffer = await downloadMediaMessage({ key: message.key, message: msgObject }, 'buffer', {}, {
             logger: pino({ level: 'silent' }),
             reuploadRequest: sock.updateMediaMessage
         });
