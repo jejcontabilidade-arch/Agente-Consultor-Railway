@@ -309,7 +309,7 @@ def _carregar_vectorstore(instance_id: str):
     embeddings = _get_embeddings()
     index_name = os.getenv('PINECONE_INDEX_NAME', 'jota-rag')
     try:
-        vs = PineconeVectorStore.from_existing_index(
+        vs = PineconeVectorStore(
             index_name=index_name,
             embedding=embeddings,
             namespace=str(instance_id)
