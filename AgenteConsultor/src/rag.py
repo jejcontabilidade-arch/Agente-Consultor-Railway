@@ -655,16 +655,6 @@ def _hybrid_search(
     # Reranking final com FlashRank, trazendo os 5 mais relevantes
     reranked = _rerank_docs(query, candidates, top_n=5)
 
-    # ── Busca explícita de chunks aprendidos manualmente ─────────────────────
-    try:
-        learned_docs = vs.similarity_search(query, k=5, filter={"source": "whatsapp_aprendizado"})
-        learned_novos = [d for d in learned_docs if d.page_content[:200] not in {r.page_content[:200] for r in reranked}]
-        if learned_novos:
-            print(f"[HybridSearch] +{len(learned_novos)} chunks aprendidos manualmente adicionados explicitamente")
-            reranked = learned_novos[:3] + reranked  # Aprendizado manual no topo!
-    except Exception as e:
-        pass
-
     # ── Busca explícita de chunks financeiros ─────────────────────────────────
     # O FlashRank (treinado em inglês) penaliza tabelas numéricas PT-BR.
     # Garantimos que dados financeiros sempre cheguem ao LLM se forem relevantes.
