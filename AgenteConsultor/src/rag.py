@@ -122,13 +122,13 @@ def load_local_knowledge(instance_id: str) -> List[Document]:
                         
                         has_qa = False
                         if isinstance(data, dict):
-                            for qa_key in ["rag_questions", "perguntas_e_respostas", "perguntas_e_respostas_financeiras"]:
+                            for qa_key in ["rag_questions", "perguntas_e_respostas", "perguntas_e_respostas_financeiras", "qa_pairs"]:
                                 if qa_key in data and isinstance(data[qa_key], list):
                                     has_qa = True
                                     linhas.append(f"\n## PERGUNTAS E RESPOSTAS {prefix}\n")
                                     for qa in data[qa_key]:
-                                        q = qa.get("q", qa.get("pergunta", ""))
-                                        a = qa.get("a", qa.get("resposta", ""))
+                                        q = qa.get("q", qa.get("pergunta", qa.get("question", "")))
+                                        a = qa.get("a", qa.get("resposta", qa.get("answer", "")))
                                         linhas.append(f"P: {prefix}{q}\nR: {a}\n")
 
                             if has_qa:

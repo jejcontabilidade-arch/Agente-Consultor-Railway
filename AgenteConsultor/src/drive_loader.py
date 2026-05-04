@@ -848,14 +848,14 @@ def load_single_local_file(filepath: str, file_name: str, mime: str, instance_id
                     data = json.load(f)
                 
                 linhas = []
-                if isinstance(data, dict) and "perguntas_e_respostas" in data:
+                if isinstance(data, dict) and any(k in data for k in ["perguntas_e_respostas", "qa_pairs"]):
                     linhas.append(f"# {data.get('descricao', 'FAQ Financeiro')}")
                     for campo, valor in data.items():
-                        if campo == "perguntas_e_respostas":
+                        if campo in ["perguntas_e_respostas", "qa_pairs"]:
                             linhas.append("\n## Perguntas e Respostas")
                             for qa in valor:
-                                linhas.append(f"P: {qa.get('pergunta','')}")
-                                linhas.append(f"R: {qa.get('resposta','')}\n")
+                                linhas.append(f"P: {qa.get('pergunta', qa.get('question', ''))}")
+                                linhas.append(f"R: {qa.get('resposta', qa.get('answer', ''))}\n")
                         elif isinstance(valor, dict):
                             linhas.append(f"\n## {campo.replace('_',' ').title()}")
                             for k, v in valor.items():
