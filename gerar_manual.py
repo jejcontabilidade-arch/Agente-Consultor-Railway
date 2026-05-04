@@ -1,10 +1,7 @@
 import os
 import re
-import glob
 
-# Remove a maioria dos emojis usando regex simplificado para ranges Unicode
 def remove_emojis(text):
-    # Match various emoji ranges and symbols
     emoji_pattern = re.compile(
         r'[\U00010000-\U0010ffff]'
         r'|[\u2600-\u27FF]'
@@ -16,77 +13,110 @@ def remove_emojis(text):
         r'|[\u2B00-\u2BFF]',
         flags=re.UNICODE
     )
-    # Alguns emojis residuais podem sobrar, vamos limpar também símbolos comuns e pontuações visuais
     text = emoji_pattern.sub(r'', text)
-    # Remove blocos de código markdown (```language ... ```) para focar na arquitetura
     text = re.sub(r'```[a-zA-Z]*\n[\s\S]*?```', r'\n*[Bloco de código omitido para fluidez da leitura arquitetural]*\n', text)
-    
-    # Remove marcas de Github Alerts caso existam
     text = re.sub(r'> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]', r'', text)
-    # Substitui JOTA por Consultor conforme pedido
-    text = text.replace('Agente JOTA', 'Agente Consultor')
-    text = text.replace('Arquitetura Jota', 'Arquitetura do Sistema: Agente Consultor')
-    
     return text
 
-# Arquivos a serem incluídos na ordem lógica
-arquivos_ordem = [
-    "arquitetura_jota.md",
-    "Análise_de_sistema.md",
-    "Master_Plan_Railway_AgenticRAG.md",
-    "migracao_nuvem.md",
-    "Plano_Multi_Instancias.md",
-    "reaprender arquivos locais.md",
-    "remocao_redis_windows.md",
-    "Estratégia_avançada_rag_larga _escala.md",
-    "automacao_reindexacao.md",
-    "documentacao_memoria_whatsapp.md",
-    "implantação.md",
-    "Etapa 1 Railway.md",
-    "Trabalho 2 fase 2.md",
-    "Trabalho 3 fase 3.md",
-    "passo4e5.md",
-    "tarefa 2 concluida.md",
-    "tarefa 3 concluida.md",
-]
+def gerar_arvore(dir_path, ignore_list, prefix=""):
+    tree_str = ""
+    try:
+        items = sorted(os.listdir(dir_path))
+    except PermissionError:
+        return ""
+        
+    items = [i for i in items if i not in ignore_list and not i.startswith('.')]
+    
+    for index, item in enumerate(items):
+        path = os.path.join(dir_path, item)
+        is_last = (index == len(items) - 1)
+        connector = "└── " if is_last else "├── "
+        tree_str += f"{prefix}{connector}{item}\n"
+        if os.path.isdir(path):
+            extension = "    " if is_last else "│   "
+            tree_str += gerar_arvore(path, ignore_list, prefix + extension)
+    return tree_str
 
-# Procura outros arquivos .md que não estão na lista
-todos_mds = glob.glob("*.md")
-outros_mds = [f for f in todos_mds if f not in arquivos_ordem and f != "Manual_Oficial_Agente_Consultor.md" and "README" not in f.upper()]
+# 1. Define a pasta raiz como o diretório atual onde o script está sendo executado
+root_dir = os.getcwd()
 
-arquivos_finais = arquivos_ordem + outros_mds
+# 2. Extrai o nome do projeto dinamicamente a partir da pasta raiz
+nome_pasta = os.path.basename(root_dir)
+nome_projeto = nome_pasta.replace('_', ' ').replace('-', ' ').title()
 
-# Estrutura do documento consolidado
-conteudo_final = """
+print(f"Iniciando documentação para o projeto: {nome_projeto} na raiz: {root_dir}")
+
+# Pastas a serem ignoradas
+pastas_ignoradas = ['node_modules', '.git', '__pycache__', '.wwebjs_auth', '.wwebjs_cache', 'dist', 'build', 'venv', 'env']
+
+# 3. Gera a árvore do projeto
+print("Mapeando estrutura do sistema...")
+arvore_estrutura = gerar_arvore(root_dir, pastas_ignoradas)
+
+# 4. Procura os arquivos .md recursivamente
+todos_mds = []
+for root, dirs, files in os.walk(root_dir):
+    dirs[:] = [d for d in dirs if d not in pastas_ignoradas and not d.startswith('.')]
+    for file in files:
+        if file.endswith('.md') and "Manual_Oficial" not in file:
+            caminho_completo = os.path.join(root, file)
+            caminho_relativo = os.path.relpath(caminho_completo, root_dir).replace('\\', '/')
+            todos_mds.append(caminho_relativo)
+
+# Organiza deixando README e documentação geral por primeiro, se existirem
+arquivos_finais = sorted(todos_mds, key=lambda x: (
+    0 if 'README' in x.upper() else
+    1 if 'DOCUMENT' in x.upper() else
+    2
+))
+
+# 5. Monta o conteúdo consolidado
+conteudo_final = f"""
 <div style="text-align: center; margin-top: 150px;">
     <h1 style="font-size: 32px; color: #2c3e50;">Manual Técnico e Documentação de Arquitetura</h1>
-    <h2 style="font-size: 24px; color: #34495e;">Sistema Agente Consultor - JOTA</h2>
+    <h2 style="font-size: 24px; color: #34495e;">Sistema {nome_projeto}</h2>
     <br><br><br><br>
     <h3 style="font-size: 18px; color: #7f8c8d;">Autor e Responsável Técnico</h3>
     <p style="font-size: 22px; font-weight: bold; color: #2c3e50;">Willian Batista Oliveira</p>
-    <p style="font-size: 14px; color: #555;">Desenvolvedor Sênior | Engenheiro de Sistemas | Auditor Q&A<br>Designer de Arquitetura | Engenheiro de Prompt</p>
+    <p style="font-size: 14px; color: #555;">Desenvolvedor Sênior | Engenheiro de Sistemas</p>
     <br><br><br><br><br><br><br><br>
-    <p style="font-size: 14px; color: #95a5a6;">Data de Compilação: Abril de 2026</p>
+    <p style="font-size: 14px; color: #95a5a6;">Documentação Gerada Dinamicamente</p>
 </div>
+
+<div style="page-break-after: always;"></div>
+
+# Estrutura e Arquitetura de Diretórios
+Abaixo está o mapeamento automatizado de toda a estrutura do sistema `{nome_projeto}`, identificando os diretórios e arquivos que compõem sua arquitetura atual:
+
+```text
+{nome_pasta}/
+{arvore_estrutura}
+```
 
 <div style="page-break-after: always;"></div>
 """
 
-# Vamos preencher o conteúdo
 corpo_texto = ""
 
-for arquivo in arquivos_finais:
-    if os.path.exists(arquivo):
+for arquivo_relativo in arquivos_finais:
+    caminho_absoluto = os.path.join(root_dir, arquivo_relativo)
+    if os.path.exists(caminho_absoluto):
+        print(f"Incluindo documentação: {arquivo_relativo}")
         try:
-            with open(arquivo, 'r', encoding='utf-8') as f:
+            with open(caminho_absoluto, 'r', encoding='utf-8') as f:
                 texto = f.read()
         except UnicodeDecodeError:
-            with open(arquivo, 'r', encoding='latin-1') as f:
+            with open(caminho_absoluto, 'r', encoding='latin-1') as f:
                 texto = f.read()
             
         texto_limpo = remove_emojis(texto)
-        titulo = arquivo.replace('.md', '').replace('_', ' ').title()
-        # Adiciona no corpo
+        
+        # Ajusta nomenclaturas se necessário
+        texto_limpo = texto_limpo.replace('Ronda Virtual', nome_projeto)
+        texto_limpo = texto_limpo.replace('Agente JOTA', nome_projeto)
+        
+        titulo = os.path.basename(arquivo_relativo).replace('.md', '').replace('_', ' ').title()
+        
         if not texto_limpo.strip().startswith('# '):
             corpo_texto += f"\n# {titulo}\n\n"
         
@@ -95,31 +125,33 @@ for arquivo in arquivos_finais:
 
 conteudo_final += "\n" + corpo_texto
 
-with open("Manual_Oficial_Agente_Consultor.md", "w", encoding="utf-8") as f:
+# Salva os arquivos gerados na pasta atual
+md_output_path = os.path.join(root_dir, f"Manual_Oficial_{nome_pasta}.md")
+pdf_output_path = os.path.join(root_dir, f"Manual_Tecnico_{nome_pasta}.pdf")
+
+with open(md_output_path, "w", encoding="utf-8") as f:
     f.write(conteudo_final)
 
 print("Markdown consolidado gerado com sucesso! Iniciando conversão para PDF...")
 
-# --- ETAPA 2: GERAR O PDF ---
-from markdown_pdf import MarkdownPdf
-from markdown_pdf import Section
+try:
+    from markdown_pdf import MarkdownPdf
+    from markdown_pdf import Section
 
-# Instancia o PDF com metadados sem gerar Índice automático (quebra com hierarquias HTML)
-pdf = MarkdownPdf(toc_level=0)
+    pdf = MarkdownPdf(toc_level=0)
+    pdf.meta["title"] = f"Manual Técnico Oficial - {nome_projeto}"
+    pdf.meta["author"] = "Willian Batista Oliveira"
 
-pdf.meta["title"] = "Manual Técnico Oficial - Sistema Agente Consultor"
-pdf.meta["author"] = "Willian Batista Oliveira"
+    partes = conteudo_final.split('<div style="page-break-after: always;"></div>')
 
-# Divide o conteúdo nas quebras de página para criar seções diferentes
-partes = conteudo_final.split('<div style="page-break-after: always;"></div>')
+    for parte in partes:
+        if parte.strip():
+            parte = parte.replace("<div style='page-break-before: always;'></div>", "")
+            section = Section(parte.strip())
+            pdf.add_section(section)
 
-for parte in partes:
-    if parte.strip():
-        # Limpa page breaks internos se houver
-        parte = parte.replace("<div style='page-break-before: always;'></div>", "")
-        section = Section(parte.strip())
-        pdf.add_section(section)
-
-# Salva
-pdf.save("Manual_Tecnico_Oficial_Willian.pdf")
-print("PDF Oficial gerado com sucesso!")
+    pdf.save(pdf_output_path)
+    print(f"PDF Oficial gerado com sucesso em: {pdf_output_path}")
+except ImportError:
+    print("Aviso: Biblioteca 'markdown-pdf' não encontrada. Apenas o arquivo Markdown foi gerado.")
+    print("Para gerar o PDF, instale a biblioteca com: pip install markdown-pdf")

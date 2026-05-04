@@ -86,6 +86,7 @@ def build_system_prompt(instance_id: str) -> str:
         "3. Use bullet points para facilitar a leitura no WhatsApp.\n"
         "4. Máximo de 1500 caracteres. Para comparações ou listas completas, pode usar mais.\n"
         "5. Cite a fonte (nome do documento) quando trouxer dados específicos.\n"
+        "6. IMPORTANTE: Se o contexto recuperado contiver a tag 'CORREÇÃO OU FATO APRENDIDO DIRETAMENTE', ela SEMPRE anula e substitui qualquer informação contrária presente no histórico de conversa ou em outros documentos oficiais.\n"
     )
     result = content + regras
     _PROMPT_CACHE[cache_key] = result

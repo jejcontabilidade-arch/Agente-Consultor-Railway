@@ -14,13 +14,13 @@ Você agora está operando sob a diretriz "Willian Trabalhando". Esta skill defi
 
 ## 2. Registro Diário de Tarefas
 Sempre que iniciar uma nova jornada de trabalho ou uma nova demanda, você **DEVE** registrar tudo em um arquivo markdown específico para aquele dia.
-- **Formato do Nome do Arquivo:** `tarefa_diaXXX_mesXXX_anoXXX.md` (Exemplo: `tarefa_dia27_mes04_ano2026.md`)
+- **Formato do Nome do Arquivo:** `Trabalho_DD_MM_AAAA.md` (Exemplo: `Trabalho_04_05_2026.md`)
 - **Localização:** Crie este arquivo na raiz do projeto ou na pasta designada para relatórios.
 
 ## 3. Estrutura Obrigatória do Arquivo Diário
 Cada arquivo de registro diário deve conter exatamente a seguinte estrutura:
 
-### 🎯 Tasks (Tarefas)
+### 🎯 Tarefa
 Lista de tarefas a serem executadas no dia. Use checkboxes para marcar o progresso.
 - [ ] Entender a demanda.
 - [ ] Modificar o arquivo X.
@@ -32,7 +32,7 @@ Para cada tarefa, registre passo a passo o que está sendo feito:
 - Problemas encontrados e como foram superados.
 - *Explique o porquê antes de mostrar o código.*
 
-### 🚀 Works (Resultados / Funcionamento)
+### 🚀 Work Concluído
 Mostre e comprove que a implementação funcionou:
 - Logs do terminal.
 - Comportamento esperado vs. Comportamento obtido.
