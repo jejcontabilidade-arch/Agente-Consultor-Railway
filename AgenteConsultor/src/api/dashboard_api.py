@@ -893,7 +893,10 @@ async def whatsapp_apply(request: Request):
         if field in data and data[field].strip():
             config_manager.set(field, data[field].strip())
 
-    base_url = config_manager.get("WEBHOOK_URL", "").strip().strip('"').strip("'").rstrip("/")
+    import os
+    env_url = os.environ.get("WEBHOOK_URL", "").strip().strip('"').strip("'").rstrip("/")
+    db_url = config_manager.get("WEBHOOK_URL", "").strip().strip('"').strip("'").rstrip("/")
+    base_url = env_url if env_url else db_url
     instance_id = request.headers.get("X-Instance-ID", "1")
     
     # Corrige a submissão para sempre conter /webhook/{instance_id}

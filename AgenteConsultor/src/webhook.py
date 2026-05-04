@@ -37,7 +37,10 @@ async def configure_startup():
         logger.warning(f"Aviso: RAG não carregado no startup: {e}")
 
     logger.info("Configurando webhooks no WPP Manager para todas as instâncias...")
-    base_webhook = config_manager.get("WEBHOOK_URL", "").strip('"\'').rstrip("/")
+    import os
+    env_webhook = os.environ.get("WEBHOOK_URL", "").strip('"\'').rstrip("/")
+    db_webhook = config_manager.get("WEBHOOK_URL", "").strip('"\'').rstrip("/")
+    base_webhook = env_webhook if env_webhook else db_webhook
     if base_webhook:
         try:
             from src.instances_db import get_all_instances
