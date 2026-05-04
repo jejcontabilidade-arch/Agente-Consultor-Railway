@@ -671,7 +671,7 @@ def _hybrid_search(
         # Filtra apenas os que vieram do banco de dados (manual)
         manual_novos = [
             d for d in manual_docs 
-            if d.metadata.get("source", "").startswith("db_manual") or d.metadata.get("source") == "whatsapp_aprendizado"
+            if (d.metadata.get("source") or "").startswith("db_manual") or d.metadata.get("source") == "whatsapp_aprendizado"
         ]
         
         # Remove duplicatas
