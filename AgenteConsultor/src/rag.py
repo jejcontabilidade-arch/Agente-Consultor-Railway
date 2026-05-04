@@ -392,7 +392,6 @@ def build_brain(instance_id: str, rebuild: bool = False) -> Tuple[any, Dict]:
             for tentativa_emb in range(1, 4):  # até 3 tentativas por lote
                 try:
                     if vs is None:
-                        import os
                         index_name = os.getenv('PINECONE_INDEX_NAME', 'jota-rag')
                         vs = PineconeVectorStore.from_documents(
                             documents=lote,
