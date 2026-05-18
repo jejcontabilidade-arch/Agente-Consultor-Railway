@@ -74,11 +74,11 @@ arquivos_finais = sorted(todos_mds, key=lambda x: (
 conteudo_final = f"""
 <div style="text-align: center; margin-top: 150px;">
     <h1 style="font-size: 32px; color: #2c3e50;">Manual Técnico e Documentação de Arquitetura</h1>
-    <h2 style="font-size: 24px; color: #34495e;">Sistema {nome_projeto}</h2>
+    <h2 style="font-size: 24px; color: #34495e;">Sistema Agente Consultor - JOTA</h2>
     <br><br><br><br>
     <h3 style="font-size: 18px; color: #7f8c8d;">Autor e Responsável Técnico</h3>
     <p style="font-size: 22px; font-weight: bold; color: #2c3e50;">Willian Batista Oliveira</p>
-    <p style="font-size: 14px; color: #555;">Desenvolvedor Sênior | Engenheiro de Sistemas</p>
+    <p style="font-size: 14px; color: #555;">Desenvolvedor Sênior | Engenheiro de Sistemas | Auditor Q&A | Designer de Arquitetura | Engenheiro de Prompt</p>
     <br><br><br><br><br><br><br><br>
     <p style="font-size: 14px; color: #95a5a6;">Documentação Gerada Dinamicamente</p>
 </div>
@@ -126,8 +126,8 @@ for arquivo_relativo in arquivos_finais:
 conteudo_final += "\n" + corpo_texto
 
 # Salva os arquivos gerados na pasta atual
-md_output_path = os.path.join(root_dir, f"Manual_Oficial_{nome_pasta}.md")
-pdf_output_path = os.path.join(root_dir, f"Manual_Tecnico_{nome_pasta}.pdf")
+md_output_path = os.path.join(root_dir, "Manual_Oficial_Agente_Consultor.md")
+pdf_output_path = os.path.join(root_dir, "Manual_Tecnico_Oficial_Willian.pdf")
 
 with open(md_output_path, "w", encoding="utf-8") as f:
     f.write(conteudo_final)

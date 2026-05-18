@@ -24,16 +24,23 @@ Todo trabalho deve ser documentado em tempo real em um arquivo Markdown diário.
 
 ### Estrutura do Registro Diário:
 
-1. **🎯 Backlog do Dia:** Lista de tarefas (checkboxes) com prioridade.
-2. **🧠 Planejamento & Arquitetura:** Antes de codar, explique a lógica, o fluxo de dados e por que escolheu essa abordagem.
-3. **🛠️ Implementação Detalhada:**
+1. **Backlog do Dia:** Lista de tarefas (checkboxes) com prioridade.
+2. **Planejamento & Arquitetura:** Antes de codar, explique a lógica, o fluxo de dados e por que escolheu essa abordagem.
+3. **Implementação Detalhada:**
    - Registro passo a passo das alterações.
    - **Anotação de Implementação:** Explique o que cada bloco de código faz.
-4. **🔍 Gestão de Incidentes (Causa e Solução):**
+4. **Gestão de Incidentes (Causa e Solução):**
    - **Problema:** Descrição clara do erro ou desafio.
    - **Causa Raiz:** Explicação técnica de por que o problema ocorreu.
    - **Método de Solução:** Passo a passo de como foi resolvido e por que essa solução é definitiva.
-5. **🚀 Validação (Works):** Provas de funcionamento (logs, screenshots de terminal, testes de API).
+5. **Validação (Works) e QA:**
+   - **Testes Automáticos:** Provas de funcionamento (logs, execução de testes unitários, testes de API e integração).
+   - **Testes Manuais:** Validação de comportamento em ambiente real (Ex: testes rigorosos de interação no WhatsApp conversando diretamente com o agente Jota para verificar acurácia, latência e formatação).
+   - **Checklist de Segurança:**
+     - Validação de injeção de prompt mitigada?
+     - Tokens e senhas estão sendo passados por variáveis de ambiente?
+     - Há isolamento de tenant/banco de dados por cliente?
+6. **Ciclo de Vida do Software:** Registro de versionamento, deploy, monitoramento em produção (Railway) e planos de rollback em caso de falha crítica.
 
 ## 3. Padrão de Código e Idioma
 
