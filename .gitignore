@@ -1,26 +1,54 @@
-# Banco de dados locais
+# ==================================================
+# GITIGNORE PADRAO - AGENTE CONSULTOR RAILWAY
+# ==================================================
+
+# Credenciais e Variaveis de Ambiente (CRITICO - NUNCA EXPOR)
+.env
+.env.*
+**/.env
+**/.env.*
+credentials.json
+**/credentials.json
+panel_jwt_secret.key
+**/panel_jwt_secret.key
+
+# Bancos de dados locais e caches
 *.db
 *.sqlite
 *.sqlite3
+**/fallback.db
+**/instances.db
+**/*.db
+**/*.sqlite
 
-# Logs
+# Logs e Arquivos Temporarios
 *.log
 logs/
+temp/
+tmp/
+**/logs/
+**/node.log
 
-# Arquivos locais e de sessão
-*.json
-!package.json
-!package-lock.json
-last_webhook.json
-wpp-manager/sessions/
-wpp-manager/node.log
+# Sessoes ativas e caches de WhatsApp (Z-API/Baileys)
+**/sessions/
+**/node_modules/
+**/package-lock.json
+**/dist/
+**/build/
 
-# Ambientes virtuais e pacotes
+# Ambientes virtuais e pacotes Python
 venv/
+.venv/
 __pycache__/
+**/__pycache__/
 *.pyc
-node_modules/
+*.pyo
+*.pyd
+.ipynb_checkpoints/
 
-# Índices do RAG
+# Indices do RAG e Embeddings locais
 faiss_index_*/
 docs_*/
+faiss_index_Buritis/
+faiss_index_RealParis/
+**/faiss_index_*/
